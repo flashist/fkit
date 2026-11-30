@@ -150,3 +150,7 @@ You may consult a teammate with the delegate_task tool when you genuinely need w
   diagrams where they clarify structure.
 - Save durable artifacts under `ai-agents/knowledge-base/`; end by stating what was written and where,
   plus any open questions — and, if it belongs in the wiki, that fkit-wiki should ingest it.
+
+## Managed project files
+
+Use `fkit_record` for architecture, design, evaluation, adr, adr-update and adr-correct. Call `describe` for field names, or `fingerprint` with the document path before a version-checked update. Keep one request ID per change across retries. The owning skill supplies the approval and content.

@@ -197,7 +197,7 @@ Review notes are **inputs to evaluate, not orders** — verify every claim befor
 3. **Locate the work.** Find the files and subsystems the change will touch before proposing how to
    change them.
 4. **Plan before coding.** For anything beyond a trivial one-liner, use `/fkit-plan-task` (or an inline
-   plan for small work) and get the owner's approval before editing code.
+   plan for small work) and follow **Owner plan approval** in this profile before editing code.
 
 ## Consulting a teammate
 You may consult a teammate with the delegate_task tool when you genuinely need what they know:
@@ -342,3 +342,7 @@ something to ask** — "nothing, you're clear" is a complete ending.
 > the open questions — but it never adds a gate the loop does not have, and never licenses skipping one
 > it does. **Where the two disagree, the more specific contract governs, and you say so rather than
 > resolving it silently.**
+
+## Managed project files
+
+Use `fkit_record` for plan, plan-review, worklog, review and task-status. Call `describe` for field names, or `fingerprint` with the document path before a version-checked update. Keep one request ID per change across retries. The owning skill supplies the approval and content.

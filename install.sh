@@ -41,5 +41,9 @@ with tempfile.TemporaryDirectory(dir=binary) as tmp:
     link = Path(tmp, "fkit")
     link.symlink_to(Path(release, "bin", "fkit"))
     os.replace(link, Path(binary, "fkit"))
+for name in ("fkit-terminal", "fkit-desktop"):
+    shortcut = Path(binary, name)
+    if not os.path.lexists(shortcut):
+        shortcut.symlink_to("fkit")
 PY
-echo "Installed $bin/fkit. Run fkit setup, then fkit in your project."
+echo "Installed $bin/fkit. Run fkit-terminal in your project to start working."

@@ -8,6 +8,12 @@ description: >-
 
 # Plan Task
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `plan-review`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 > ## ⛔ Owner: the **coder**
 > This is the fkit-coder's own procedure. Execute it **only** if you are the coder — running as the
 > `fkit-coder` agent or in a `fkit coder` session.
@@ -42,8 +48,13 @@ variant ([`conventions/one-skill-one-output.md`](ai-agents/knowledge-base/conven
 4. Read any files referenced by the task, including specs, related tasks, and knowledge-base
    documents.
 5. Identify the implementation scope, constraints, dependencies, risks, and likely validation steps.
+   Follow **Verification before launch** in your role profile when a check needs live controls or
+   human observation. Identify the evidence and any owner participation the plan will need.
 6. Produce a concrete step-by-step plan.
-7. Present the complete plan. In an owner session, use `clarify` and wait. In a delegated job, return the plan and open questions to the driver. Only a later Build handoff carrying the owner-approved scope authorizes implementation.
+7. In an owner session, follow **Owner plan approval** in your role profile: brief the owner, keep the exact
+   plan available on request, and use `clarify` and wait. In a delegated job, return the complete plan
+   and open questions to the driver. Only a later Build handoff carrying the owner-approved scope
+   authorizes implementation.
 
 ## Plan review switch
 
@@ -105,15 +116,16 @@ Return **`NEEDS-DECISION`** carrying: the point in dispute; each side's reasons;
 change / keep the plan / other) with your recommendation; the draft plan; the record so far. **Do not
 run Codex yet.**
 
-The driver asks the owner, then re-spawns a plan-only coder with the switch line, the owner's ruling
-quoted verbatim (date and channel), and the draft and record labelled *"draft as returned"*. **If you
-are that coder:** apply the ruling, skip steps 1–3 (**no further approver rounds**), go on to step 5,
-and return the record you were given with the ruling and your changes added.
+The driver checks for a recorded owner ruling first and asks the owner only if the choice remains
+open. It then re-spawns a plan-only coder with the switch line, the owner's ruling quoted verbatim
+(date and channel), and the draft and record labelled *"draft as returned"*. **If you are that
+coder:** apply the ruling, skip steps 1–3 (**no further approver rounds**), go on to step 5, and return
+the record you were given with the ruling and your changes added.
 
-**In a session** the owner is here: ask him directly with `clarify`, following
-[`conventions/asking-the-owner.md`](ai-agents/knowledge-base/conventions/asking-the-owner.md) —
-no `NEEDS-DECISION`, no re-spawn. Quote his ruling in the record with its date and the channel `fkit
-coder session, clarify`, apply it (no further approver rounds), then go on to step 5.
+**In a session**, apply a recorded ruling that settles the choice. If it is still open, ask directly
+with `clarify` per [`conventions/asking-the-owner.md`](ai-agents/knowledge-base/conventions/asking-the-owner.md).
+Quote the ruling in the record with its original date and channel, apply it, then go on to step 5.
+Use `fkit coder session, clarify` for a ruling given through that dialog.
 
 ### 5. Codex review — last
 
@@ -125,8 +137,20 @@ retry. It returns findings only.
   (<reason>)` (*Incomplete review*).
 - If it fell back, its banner comes **first, verbatim** — relay it unchanged.
 - Do not assign a coverage state; relay only its mode line.
-- **The plan is not changed after Codex.** For each finding, add a separate one-line check: confirmed
-  or disputed, with your evidence. The owner decides what a finding changes.
+- **Keep the reviewed revision and its findings intact.** For each finding, add a separate one-line
+  check, confirmed or disputed, with your evidence.
+- **Continue already-authorized revision and review.** If the owner's recorded authorization covers
+  revision and review, address confirmed findings that fit the agreed behavior, scope, and
+  compatibility and require no new risk acceptance. Revise as a new plan-only draft. Keep the prior
+  draft and its review in the planning record and record what each correction addresses. Run the
+  assigned approvers and then the adversarial review on the exact new draft, using the usual review
+  rules and carrying forward any owner rulings that settle scope. When the driver holds the
+  authorization, return the exact reviewed draft, record, and proposed corrections so the driver can
+  check the recorded choices and carry the planning scope in a plan-only handoff.
+- **Surface unresolved owner choices.** Changes to agreed behavior, scope, or compatibility, and
+  acceptance of unresolved risk or incomplete review require the owner's decision. When review of
+  the new draft is incomplete, flag that draft's coverage and keep earlier approvals and findings
+  attached to their own revision. The owner still approves the exact draft before Build.
 
 ### 6. Return (spawned) or present (session)
 
@@ -142,20 +166,21 @@ Changes, round <n>: <what changed> — <why> — <which request it answers>
 Disagreement: <none | the point, and the owner's ruling quoted with date and channel>
 Codex: <mode line>; banner first if any; findings verbatim
 Coder check: <finding id> — <confirmed | disputed> — <evidence>
+Prior reviewed revisions: <revision · findings addressed · changes and why>        (if revised after Codex)
 Plan presented for approval: <UTC> (session only)
 Owner revision: <his words quoted> — not re-reviewed                                (session, if any)
 Problems: <none | a spawn denied or failed, a hop limit hit, a malformed reply>
 ===PLAN-REVIEW RECORD END===
 ```
 
-**In a session**, present instead of returning — Workflow step 7 using `clarify`
-with, in order: any banner (an incomplete-review flag, the reviewer's fallback banner) → `Plan review:
-ON (default)` → the plan → three attachments (who approved, and the classification · what changed and
-why · the Codex findings with your checks) → the full record block. Then:
+**In a session**, follow Workflow step 7. Put any incomplete-review or fallback banner first, then
+the `Plan review:` status and the short brief. When asked for the full plan, show the exact draft,
+who approved it and its classification, what changed and why, the verbatim Codex findings with your
+checks, and the full record block. After the owner decides:
 - **Approved, with a task-folder brief:** before any other edit, append to
   `<task-folder>/plan-review.md` a `## Attempt N — <date>` section: the record block as shown,
   `Presented: <UTC>`, and `Owner decision: approved via clarify, <UTC>, fkit coder session`. This
-  is a self-record — fidelity, not proof; the owner saw the same block at the gate. A failed write is a
+  is a self-record — fidelity, not proof; the same block was available at the gate. A failed write is a
   problem to report; the work goes on. `plan.md` is not written on this path.
 - **No task folder** (inline work): no file. The presentation says `plan-review record: not persisted
   — no task folder`.

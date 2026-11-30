@@ -9,6 +9,12 @@ description: >-
 
 # Adversarial Review — the adversarial reviewer's procedure
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `review-prompt`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 **Model independence.** Record the effective model of the author (when known), Hermes reviewer
 and Codex pass. Inspect actual run metadata. If the reviewer or author shares the adversarial
 model, or diversity cannot be established, lead with **PARTIAL — model independence unverified**
@@ -41,26 +47,9 @@ plan hunt list below.
 ## Primary mode — run the pass on Codex
 
 1. **Probe:** `command -v codex`. If missing, use the fallback below.
-2. **Assemble the prompt** into a per-run file, `.fkit/tmp/<key>-<run-id>-adversarial-prompt.md`
-   (gitignored — the only file you ever write).
-   ⚠️ **One prompt file per run — never a shared name.** Codex does not fail on a prompt another
-   review overwrote: it returns a confident, well-formed review of the wrong diff, and no degradation
-   branch fires.
-   - `<key>` is a readable label, first match wins: the task ID `<NNNN>` if you were given a task
-     (for a plan, from the brief path's task folder → `<NNNN>-plan`); else the current branch name
-     (`git branch --show-current`) with every character outside `A–Z a–z 0–9 . _ -` replaced by `-`;
-     else `review` (detached HEAD).
-   - `<run-id>` is the UTC time to the second plus the shell's process number. It is what makes the
-     name unique: your pass and the lead reviewer's can run on one task at once. Resolve the whole
-     path once, with this command:
-     ```bash
-     mkdir -p .fkit/tmp && echo ".fkit/tmp/<key>-$(date -u +%Y%m%dT%H%M%SZ)-$$-adversarial-prompt.md"
-     ```
-     Then use the printed path **verbatim** — shell variables do not carry between Bash calls, so
-     never rebuild it. Write the prompt through a Bash heredoc to that path, quoted, with an end marker
-     carrying the same run id — an inlined file's own `EOF` line would end a fixed marker early and run
-     the rest as commands: `cat > ".fkit/tmp/<key>-<run-id>-adversarial-prompt.md" <<'FKIT_PROMPT_<run-id>'`,
-     closed by the line `FKIT_PROMPT_<run-id>`.
+2. **Assemble the prompt** and pass the complete text to `fkit_record` with operation
+   `review-prompt`. Use a unique request ID for this pass, including the task or branch key and
+   the round for a stateful review. Keep the returned path for the Codex command.
 
    The prompt contains:
    - The **output contract** below, verbatim.
@@ -73,7 +62,7 @@ plan hunt list below.
      plus the brief's path, the plan hunt list below and its location rule.
 3. **Run it** with the exact path printed in item 2, quoted (expect several minutes; allow 600 seconds; poll a returned process ID to completion):
    ```bash
-   codex exec --sandbox read-only --cd "$PWD" - < ".fkit/tmp/<key>-<run-id>-adversarial-prompt.md"
+   codex exec --sandbox read-only --cd "$PWD" - < "<path returned by review-prompt>"
    ```
 4. **Relay Codex's findings verbatim**, labeled `[codex]`. Do not soften, reinterpret, or filter them —
    deduping and verification are the lead reviewer's job.

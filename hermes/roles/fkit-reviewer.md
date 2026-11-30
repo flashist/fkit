@@ -119,3 +119,7 @@ write or deep multi-step research (simple reads: run `fkit-query` yourself).
 ## Output format
 Reports **lead with the one-line decision verdict**, then the findings table, the suppressed-as-settled
 list, and the convergence call. Cite wiki pages as `[[wiki/path]]` and code as `file:line`.
+
+## Managed project files
+
+Use `fkit_record` for review, coder-handoff and review-prompt. Call `describe` for field names, or `fingerprint` with the document path before a version-checked update. Keep one request ID per change across retries. The owning skill supplies the approval and content.

@@ -157,10 +157,26 @@ without a flow does nothing.
       (Recommended)"*): each finding reaches the owner verbatim with a separate one-line coder check
       (confirmed or disputed, with evidence). The approvers approved exactly the text the owner sees, and
       the owner decides what any finding should change.
+
+      **Hermes amendment, 2026-11-25.** The owner approved an exception for draft corrections after the
+      `0214` consultation. Preserve the exact reviewed draft and its findings. When the owner has already
+      authorized revision and review, confirmed corrections within that scope can go into a new plan-only
+      revision without an additional decision. Check `NEEDS-DECISION` against the owner's recorded choices
+      before relaying it. Record what changed and run the assigned approvers and adversarial review on the
+      exact new draft. Report any incomplete review against that revision. Ask the owner about changes to
+      agreed behavior, scope, or compatibility, or acceptance of unresolved risk or incomplete review.
+      Explicit owner approval of the exact plan before Build still applies. This exception covers both
+      the sprint driver and interactive coder's pre-approval review. Owner-requested revisions at the
+      approval gate keep their existing review rule under ADR-060.
    6. **The owner approves last, as today.** The plan gate presentation leads with any banners (Codex
       fallback, *"plan review incomplete"*, an owner-settled disagreement), then the plan as today, then
       three attachments: who approved and how the task was classified; what changed during review and
       why; Codex's findings with the coder checks. Then approve or reject, as today.
+
+      **Hermes presentation, 2026-11-25.** The owner asked to see a short brief by default, with the
+      complete plan available to read on demand. The approval now leads with the review banners and
+      a short brief. The exact plan and the three attachments are available in chat or a temporary
+      browser preview. The owner's decision still applies to the exact draft.
    - **Incomplete is never "reviewed".** If an approver or the Codex spawn could not run, the plan is
      still returned, flagged at the top as `plan review incomplete: <what>`. A Codex plan pass in
      `claude-fallback — NOT model-diverse` mode is flagged loudly in the roll-up.
@@ -266,7 +282,8 @@ without a flow does nothing.
 - **Plan review on by default, with an opt-out.** Rejected by the owner's own words: *"the old approach
   should be our "by default" one"*, and *"we need to test it first"*.
 - **Let the coder revise the plan after Codex.** Rejected (owner Q2, 2026-10-06): the approvers approved
-  a text the owner would then not see; the owner decides what a finding changes.
+  a text the owner would then not see; the owner decides what a finding changes. See Decision 4.5's
+  2026-11-25 Hermes amendment for already-authorized corrections in a freshly reviewed revision.
 - **Record the review inside `plan.md`.** Rejected: Codex findings would sit inside the approved scope
   that Build and Process-review carry by hash.
 

@@ -170,3 +170,7 @@ You may consult a teammate with the delegate_task tool when you genuinely need w
 - Task briefs / sprint-plan updates: follow the existing format in `ai-agents/` exactly.
 - One clear recommendation with its main tradeoff, not five options with caveats. End with any open
   questions the owner should answer.
+
+## Managed project files
+
+Use `fkit_record` for task-create, task-create-many, task-edit, task-assign, task-status, sprint-create, sprint-edit, sprint-status, sprint-rank, project and the four mover operations. Call `describe` for field names, or `fingerprint` with the document path before a version-checked update. Keep one request ID per change across retries. The owning skill supplies the approval and content.

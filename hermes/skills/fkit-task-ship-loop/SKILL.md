@@ -10,6 +10,12 @@ description: >-
 
 # Task Ship-Loop (coder side)
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `task-status`, `plan`, `plan-review`, `worklog`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 **Hermes review handoff.** A partial review because models overlap or diversity is unverified uses the same owner-decision and closure rules as an unavailable independent pass. Preserve the reviewer's model evidence and reason in the worklog and final report. A reasoning-only pass counts as independent only when the model identity supports it.
 
 
@@ -144,10 +150,11 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    blocker's sprint worded by `reason`, and for a `via=` record the row it waits through — as the
    owner's decision; do not resolve it. If no sprint plan holds the row, the render fails, or it carries
    `drift unresolved-plan-sprint`, say the check did not run — never that there is no record. (A task
-   on the Backlog board has nothing to check.) Then present the plan (+ any open questions) and wait.
+   on the Backlog board has nothing to check.) Then follow **Owner plan approval** in your role profile.
+   Include any open decisions in the short brief, keep the exact plan available, and wait for `clarify`.
    **If the owner rejects it, stop** — the task stays `🔲 Backlog` (In progress is *not* set); report
-   the rejection to the owner (no worklog is opened before approval). *After approval, the owner may
-   walk away.*
+   the rejection to the owner (no worklog is opened before approval). *After approval, Build can
+   proceed autonomously. Tell the owner when their participation is needed for a planned check.*
 4. **Persist the plan, mark In progress & build.** On approval,
    write the approved plan to `<task-folder>/plan.md` — the durable autonomy boundary. Set
    `🔄 In progress` in **both** the brief `## Status` **and** the sprint row. Open
@@ -155,8 +162,10 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    notable decisions and **every obvious winner** chosen. *(Autonomous.)*
 5. **Verify.** Run the checks this change needs: map the changed paths to the project's checks (its
    own "what changed → what to run" table if it has one, e.g. in `CONTRIBUTING.md`); when unsure, run
-   the project's default test command — nothing beyond it; name which checks ran and
-   which were skipped, and why — a skipped check is not a passed one. Use sub-agents where they help. On failure: diagnose → fix → re-verify. **Budget: 3 no-progress
+   the project's permitted default test command — nothing beyond it. Follow **Verification before
+   launch** in your role profile for checks that need live controls, approval, or observation.
+   Name which checks ran and which were skipped, and why. Use sub-agents where they help.
+   On failure: diagnose → fix → re-verify. **Budget: 3 no-progress
    cycles** → **⛔ STOP** with a `🚧 Blocked — verification: <what fails>` worklog. A fix that needs a
    decision beyond the plan → **⛔ STOP**. *(Autonomous within budget.)*
 6. **Review.** Spawn **@fkit-reviewer** → **`/fkit-stateful-review`** (working tree, task-id; **hop

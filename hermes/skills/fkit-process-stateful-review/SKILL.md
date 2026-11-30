@@ -11,6 +11,12 @@ description: >-
 
 # Process Stateful Review (coder side)
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `review`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 > ## ⛔ Owner: the **coder**
 > This is the fkit-coder's own procedure. Execute it **only** if you are the coder — running as the
 > `fkit-coder` agent or in a `fkit coder` session.

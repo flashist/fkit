@@ -6,15 +6,19 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "hermes"))
 from setup import TEAM, setup
 
-HELP = """Usage: fkit [role [prompt]] | init | setup | board [options] | update | --version
+HELP = """Usage: fkit [--fresh | role [prompt]] | desktop [--fresh] | init | setup | record [options] | board [options] | update | --version
 Roles: """ + ", ".join(TEAM) + """
-A fresh project opens with the producer. An initialized project opens the role menu.
+Run fkit or fkit-terminal in your project to work in the terminal.
+A new project starts with an intake. An initialized project opens the role menu.
+Use --fresh to start a new terminal interview with the producer, even with an existing brief.
+For Hermes Desktop, run fkit desktop [--fresh] or fkit-desktop [--fresh].
 Use fkit coder --no-plan-review to skip independent review of the plan for that session.
 Use hermes -p fkit-ROLE to access native profile settings and session history."""
 
@@ -45,6 +49,9 @@ def main(args):
             raise SystemExit("Source checkout: update this checkout to change versions.")
         os.environ.update(json.loads(meta.read_text()))
         execute("sh", ROOT / "install.sh")
+    if action == "record":
+        from records import main as records_main
+        return records_main(args)
     if action == "board":
         execute("node", ROOT / "bin/fkit-board.mjs", *args)
     if action == "helper":
@@ -61,9 +68,9 @@ def main(args):
         if helper == "check":
             execute("bash", skills / "fkit-heal/check.sh", "--share", ROOT, *args)
         raise SystemExit("Expected dashboard, throughput, check, or repair propose|apply.")
-    if action not in (None, "setup", "init", *TEAM):
+    if action not in (None, "--fresh", "setup", "init", "desktop", *TEAM):
         raise SystemExit(HELP)
-    if action in ("setup", "init") and args:
+    if (action in ("setup", "init", "--fresh") and args) or (action == "desktop" and args not in ([], ["--fresh"])):
         raise SystemExit(HELP)
     hermes = shutil.which(os.getenv("HERMES_BIN", "hermes"))
     if not hermes and action != "init":
@@ -77,7 +84,17 @@ def main(args):
                    stdout=subprocess.DEVNULL)
     if action == "init":
         return
+    if action == "desktop":
+        session = subprocess.check_output([hermes, "-p", "fkit-lead", "fkit-project-session", *args], text=True)
+        session_id = json.loads(session)["session"]
+        url = "hermes://open/" + quote(session_id, safe="")
+        execute("open" if sys.platform == "darwin" else "xdg-open", url)
     interface = ["--tui"] if sys.stdin.isatty() and sys.stdout.isatty() else []
+    if action == "--fresh":
+        action = "producer"
+        args = ["Start a fresh onboarding interview using fkit-initiate-project. "
+                "Ask the owner the first product question here and wait for their answer. "
+                "Use earlier intake and project documents only as background."]
     if action is None:
         if fresh():
             if sys.stdin.isatty() and Path(".fkit/interview").is_file():
@@ -121,6 +138,9 @@ def main(args):
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1:])
+        args = sys.argv[1:]
+        if Path(sys.argv[0]).name == "fkit-desktop" and (not args or args[0] not in ("--help", "-h", "--version")):
+            args = ["desktop", *args]
+        main(args)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"fkit: {error}")

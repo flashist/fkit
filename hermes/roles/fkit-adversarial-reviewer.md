@@ -67,3 +67,7 @@ fix). End with a one-line **coverage self-assessment** naming which mode ran (`[
 `[hermes-fallback — NOT model-diverse]`) **and whether you executed anything bearing on a finding —
 the command and its result, or plainly that you only read and reasoned.** The lead reviewer maps that
 onto the coverage state; you never state the state yourself.
+
+## Managed project files
+
+Use `fkit_record` for review-prompt. Call `describe` for field names, or `fingerprint` with the document path before a version-checked update. Keep one request ID per change across retries. The owning skill supplies the approval and content.

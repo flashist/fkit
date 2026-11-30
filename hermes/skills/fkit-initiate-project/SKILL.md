@@ -3,11 +3,17 @@ name: fkit-initiate-project
 description: >-
   Guided first-run onboarding for a fresh fkit project. Interview the owner about the product, have
   the fkit-architect agent survey the codebase, then write PROJECT.md and the architecture doc into
-  the knowledge-base so the project is ready for real work. Run once, at the very start of a new
-  project. Makes no commits.
+  the knowledge-base so the project is ready for real work. Also handles an explicitly requested
+  fresh onboarding interview in an existing project. Makes no commits.
 ---
 
 # Initiate project (first-run onboarding)
+
+**Project file operations.** Use the Hermes `fkit_record` tool for `project`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
 
 > ## ⛔ Owner: the **producer**
 > This is the fkit-producer's own procedure. Execute it **only** if you are the producer — running as the
@@ -25,8 +31,15 @@ can work on — by **interviewing the owner about the product** and **having the
 survey the codebase**, then writing both pictures into the knowledge-base and proposing concrete
 next steps.
 
-Run this **once**, when the project is uninitialized (PROJECT.md missing, carrying the
+The normal first run begins when the project is uninitialized (PROJECT.md missing, carrying the
 `fkit:uninitialized` marker, or still titled `# <Project name>`).
+
+**Explicit fresh onboarding.** Restart the interview when the owner requests it, including a
+request relayed by the lead. Use answers from this new chat, starting with any the lead already
+collected. Previous intake and project documents are background. Skip the saved-intake shortcut
+in Step 1. Ask the remaining questions, then update the existing brief and survey in place,
+preserving owner-written material and confirming any conflicts. Leave task, sprint and wiki
+history in place. Wiki ingestion in Step 5 still requires the owner's agreement.
 
 > **You write the product picture; the architect writes the technical one.** `PROJECT.md` (product
 > brief) is yours. `architecture.md` is the fkit-architect agent's — you get it by invoking that

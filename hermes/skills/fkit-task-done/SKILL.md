@@ -8,6 +8,12 @@ description: >-
 
 # Task Done
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `task-done`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 > ## ⛔ Owner: the **producer**
 > This is the fkit-producer's own procedure. Execute it **only** if you are the producer — running as
 > the `fkit-producer` agent or in a `fkit producer` session. Since

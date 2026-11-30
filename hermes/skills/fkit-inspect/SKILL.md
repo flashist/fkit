@@ -8,6 +8,12 @@ description: >-
 
 # Inspect (architecture investigation)
 
+**Project file operations.** Use the Hermes `fkit_record` tool for `architecture`.
+Call `describe` with `fields.operation` for the parameters. Reuse the same `request_id` on retry.
+Treat file-edit steps and shell examples below as the expected effects of this operation.
+Use the returned paths to verify and report the result. On error, stop and resolve the cause.
+
+
 > ## ⛔ Owner: the **architect**
 > This is the fkit-architect's own procedure. Execute it **only** if you are the architect — running as the
 > `fkit-architect` agent or in a `fkit architect` session.
