@@ -10,7 +10,7 @@ Sprint 12
 P13
 
 ## Status
-🔄 In progress
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -139,7 +139,6 @@ Per ADR-060 Decisions 2–8 and report §3 (the design is there in full; this br
 6. `git diff` on ADR-019/056/059/060 shows additions only (any dated note).
 
 ## Notes
-
 - **Depends on:** 0542
 - **Blocks:** 0544
 - **Precondition (not a link):** the owner's Tier-2 probe, recorded as report §8a — see the top of
@@ -163,3 +162,5 @@ Per ADR-060 Decisions 2–8 and report §3 (the design is there in full; this br
 - **Filed 2026-10-24** by a spawned `fkit-producer` (no owner channel, ADR-021) at the direction of
   `fkit-sprint-ship-loop` (driven by `fkit-lead`), on the owner's placement ruling quoted in *Context*,
   from report §7 and ADR-060 Decision 11. ⛔ No commit.
+- **Close waiver (2026-12-01):** In the live `fkit lead` session, the owner selected via `clarify`: “Close 0543 without the live check and continue Sprint 12”. This supersedes the 2026-10-27 hold recorded in [the worklog](worklog.md#open-questions). Brief verification steps 4–5 were not confirmed; no Hermes interactive pass was run. The waiver permits closing, but is neither a test pass nor owner verification.
+

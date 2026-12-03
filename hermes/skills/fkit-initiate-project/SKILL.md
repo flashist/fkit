@@ -41,6 +41,44 @@ in Step 1. Ask the remaining questions, then update the existing brief and surve
 preserving owner-written material and confirming any conflicts. Leave task, sprint and wiki
 history in place. Wiki ingestion in Step 5 still requires the owner's agreement.
 
+**When delegated by the lead**, the owner is in the lead chat, not yours. Use the saved
+`.fkit/intake.md` unless this is explicitly fresh onboarding, and use current answers relayed by
+the lead. Before any onboarding spawn or write, require the lead's relayed explicit confirmation
+for this project and attempt, with the owner's actual words, date and channel. If absent or not
+an approval, return without spawning or writing. Return only required unanswered or ambiguous
+questions to the lead for relay. Wait for relayed answers or required approval before continuing
+past an unresolved requirement; do not
+guess or write an incomplete brief. If the owner says “skip setup,” stop without starting further
+onboarding writes and return control to the lead. Relay the optional wiki offer through the lead
+as well.
+
+When returning control for an answer or approval, include the onboarding mode, confirmation,
+project and attempt, accumulated answers, pending question, last completed step, and verified
+path and version (content hash) of any
+artifact already written, and next action. Carry this checkpoint in the handoff, not on disk.
+On return, apply the relayed answer and resume at the recorded step. Verify a recorded architecture
+survey against its path and version and reuse it if it matches. If it is missing or changed,
+report that to the lead instead of silently resurveying or overwriting it. After the optional wiki
+offer, resume at ingestion if approved or finish if declined; do not repeat discovery.
+
+**In a direct producer session**, collect the current product answers, then explain in chat that
+the architect will write `ai-agents/knowledge-base/architecture.md` and you will write `PROJECT.md`
+in the same directory and fill the eligible scaffold Project Overview in `AGENTS.md`. Launcher
+scaffolding and saved intake are outside this approval, and wiki ingestion is a separate opt-in.
+Before any onboarding spawn or write, use `clarify` to ask “Start onboarding and let the workers
+write these project documents?” Offer `Continue setup` (recommended), `Skip setup`, and
+`Explain more, then ask again` last. Record the actual approval, date, channel, project and attempt
+in the conversation. `--fresh`, saved answers, silence and non-choice replies are not approval.
+Explain a non-choice in chat without reopening the dialog that turn. If `clarify` is unavailable or
+the owner skips, do not spawn or write. Reuse approval only for normal continuation of this attempt;
+it does not settle later conflicts or authorize wiki ingestion.
+
+**Skip ends this attempt.** Before the first dispatch, record a baseline for `PROJECT.md`,
+`architecture.md` and the Project Overview in `AGENTS.md`, including absence. On skip, start no
+further onboarding dispatch, write, retry or wiki work. Return control to the lead if delegated.
+Compare observed artifact state with the baseline and report changes and uncertainty. Do not retry,
+roll back, or claim that a write already in flight cannot land.
+
 > **You write the product picture; the architect writes the technical one.** `PROJECT.md` (product
 > brief) is yours. `architecture.md` is the fkit-architect agent's — you get it by invoking that
 > agent, not by writing it yourself. Anything destined for the wiki goes through the fkit-wiki
@@ -61,9 +99,9 @@ straight to work.
 
 ## Step 1 — Get the product picture
 
-**First, check for `.fkit/intake.md`.** On first run the launcher asks the owner a short intake
-questionnaire *on the terminal, before you start*, and writes the answers there. If that file
-exists, **read it and treat it as the product brief** — do **not** re-ask what it already answers.
+**First, check for `.fkit/intake.md`.** The interactive terminal launcher may have saved answers
+from a short intake before opening the lead chat. If that file exists, **read it and treat it as
+the product brief** — do **not** re-ask what it already answers.
 Briefly confirm you've got it, then follow up **only** on fields left blank (shown as `—`) or
 genuinely ambiguous answers, in one short round. Then go to Step 2. (The intake covers: project
 name, what it is, who it's for, stage, near-term goal, constraints/non-goals.)
@@ -98,10 +136,18 @@ just gathered so its survey is grounded, and be explicit about the contract:
 > *"Run your fkit-survey-project procedure on this project. Product context: `<2–4 sentence summary from
 > Step 1>`. Do a non-interactive, evidence-first survey — do NOT interview the owner; instead return
 > any open questions to me. Write `ai-agents/knowledge-base/architecture.md`, then reply with a
-> concise technical overview (stack, structure, how to build/run/test, main risks) and your open
-> questions."*
+> concise technical overview (stack, structure, how to build/run/test, main risks), open questions,
+> and the canonical path and SHA-256 verified from disk after the record write."*
 
 The agent's reply comes back directly. When it returns:
+- Require a successful survey with the exact path `ai-agents/knowledge-base/architecture.md` and
+  a reported SHA-256. Independently fingerprint that file from disk and require a matching digest
+  before using the survey. Check it again before the first `fkit_record` `project` call and when
+  resuming from a checkpoint before reusing the survey or advancing (including to wiki ingestion).
+  A failed survey, wrong path, missing digest, missing/unreadable file or changed digest stops the
+  attempt: report the reason, do not write the brief or overview, offer or start wiki ingestion, or
+  automatically resurvey. If the brief has not been written, cold start remains uninitialized and
+  explicit fresh leaves the existing brief intact.
 - If it raised **open questions**, relay the important ones to the owner, get answers, and record
   them in `PROJECT.md` (or note that a follow-up architect pass should fold them into
   `architecture.md` if they'd change it).
@@ -123,6 +169,8 @@ existing section shape:
 - **Links** — repo, related docs, dashboards, tickets the owner mentioned.
 
 Never put secrets (DSNs, endpoints, keys) in `PROJECT.md` — it goes to git.
+Use the existing record version check when updating a document and reuse the request ID for a
+retry of the same record operation; a stopped attempt does not authorize retries.
 
 ## Step 4b — Fill the Project Overview in AGENTS.md
 

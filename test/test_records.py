@@ -186,6 +186,40 @@ class Records(unittest.TestCase):
         self.assertIn("A useful observation.", log.read_text())
         self.assertIn("## Progress\nTested.", log.read_text())
 
+    def test_project_overview_cli(self):
+        path = self.ai / "knowledge-base/PROJECT.md"
+        path.parent.mkdir()
+        original = (ROOT / "claude/scaffold/ai-agents/knowledge-base/PROJECT.md").read_bytes()
+        agents = self.project / "AGENTS.md"
+        placeholder = "_One-paragraph overview of this project — fill in._"
+        heading = "## Project Overview\n"
+        prose = "Owner prose.\n\n## Other guidance\nKeep this.\n"
+        cases = [
+            ("one", heading + f"  {placeholder}  \n" + prose, True,
+             heading + "An example project.\n" + prose),
+            ("zero", heading + prose, True, None),
+            ("multiple", heading + (placeholder + "\n") * 2 + prose, True, None),
+            ("missing-heading", prose, False, None),
+            ("duplicate-heading", heading + placeholder + "\n" + heading + prose, False, None),
+            ("omitted", prose, True, None),
+        ]
+        for name, body, succeeds, expected_agents in cases:
+            with self.subTest(name=name):
+                path.write_bytes(original)
+                agents.write_bytes(body.encode())
+                data = dict(title="Example", sections={k: "Project content" for k in docs.LAYOUTS["project"]},
+                            expected_sha256=hashlib.sha256(original).hexdigest())
+                if name != "omitted":
+                    data["overview"] = "An example project."
+                result = self.cli("project", "producer", name, data)
+                self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
+                if succeeds:
+                    self.assertTrue(path.read_bytes().startswith(b"# Example\n"))
+                else:
+                    self.assertIn("Expected exactly one ## Project Overview heading", result.stdout + result.stderr)
+                    self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(agents.read_bytes(), (expected_agents or body).encode())
+
     def test_validation_preserves_existing_records(self):
         r = self.do("task-create", self.brief())
         path = self.project / r["path"]

@@ -16,7 +16,8 @@ from setup import TEAM, setup
 HELP = """Usage: fkit [--fresh | role [prompt]] | desktop [--fresh] | init | setup | record [options] | board [options] | update | --version
 Roles: """ + ", ".join(TEAM) + """
 Run fkit or fkit-terminal in your project to work in the terminal.
-A new project starts with an intake. An initialized project opens the role menu.
+The terminal launcher opens the lead directly. A new project in an interactive terminal starts with a short intake.
+Use fkit-terminal coder (or another explicit role) to open a specialist directly.
 Use --fresh to start a new terminal interview with the producer, even with an existing brief.
 For Hermes Desktop, run fkit desktop [--fresh] or fkit-desktop [--fresh].
 Use fkit coder --no-plan-review to skip independent review of the plan for that session.
@@ -94,25 +95,19 @@ def main(args):
         action = "producer"
         args = ["Start a fresh onboarding interview using fkit-initiate-project. "
                 "Ask the owner the first product question here and wait for their answer. "
-                "Use earlier intake and project documents only as background."]
+                "Use earlier intake and project documents only as background. "
+                "After collecting answers, get explicit onboarding confirmation before spawning workers or writing."]
     if action is None:
-        if fresh():
-            if sys.stdin.isatty() and Path(".fkit/interview").is_file():
-                subprocess.run(["sh", ".fkit/interview"], check=True)
-            subprocess.run([hermes, "-p", "fkit-producer", "chat", "--in", str(Path.cwd()), *interface, "-q",
-                            "Run fkit-initiate-project. Read .fkit/intake.md if present."], check=True)
-            if fresh():
-                return
-            action = "lead"
-        elif sys.stdin.isatty():
-            roles = list(TEAM)
-            print("   ".join(f"{i}. {r}" for i, r in enumerate(roles, 1)))
-            value = input("Role [lead] ").strip() or "lead"
-            action = roles[int(value)-1] if value in map(str, range(1, len(roles)+1)) else value
-            if action not in TEAM:
-                raise SystemExit(HELP)
-        else:
-            action = "lead"
+        action = "lead"
+        if interface and fresh():
+            if Path(".fkit/interview").is_file():
+                try:
+                    subprocess.run(["sh", ".fkit/interview"], check=True)
+                except KeyboardInterrupt:
+                    raise SystemExit(130) from None
+            args = ["This project needs onboarding. Use .fkit/intake.md if present and collect any "
+                    "missing product answers in this lead chat without re-asking answered questions. "
+                    "Then ask for explicit onboarding confirmation before dispatching any workers, and honor skip setup."]
     prompt = []
     literal = []
     if "--" in args:

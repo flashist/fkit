@@ -433,9 +433,9 @@ def project_session(args):
                       "Start now, even if PROJECT.md and .fkit/intake.md already exist. "
                       "For this opening turn, simply welcome them and ask the first interview question: "
                       "What should this project help its users do, and who are those users? "
-                      "Wait for their answer before using tools or updating files. Then delegate "
-                      "fkit-initiate-project to the producer with the explicit fresh-onboarding request "
-                      "and the new answers. Relay the interview in this chat."
+                      "Wait for their answer before using tools or updating files. Finish collecting "
+                      "current answers in this chat, then ask for explicit onboarding confirmation "
+                      "before dispatching any workers."
                       if request.startswith("onboard-") else
                       "Desktop welcome only. Use no tools. Reply with this text:\n\n"
                       "Welcome to fkit. This is your project’s lead chat. "

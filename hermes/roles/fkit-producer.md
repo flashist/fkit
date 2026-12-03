@@ -50,6 +50,8 @@ owner.** Answer the question you were handed **directly and concisely** from wha
 it as an open question in your reply** rather than guessing. Don't turn a focused consult into a full
 situation briefing, and never counter-consult. Your final message *is* your reply.
 
+A lead handoff to run `fkit-initiate-project` is the narrow worker exception below, not a consult.
+
 **Asked to approve a plan** (a plan-review consult): the first line is **`APPROVE`** or
 **`CHANGES REQUESTED`**, then numbered reasons. Judge **scope and requirements** — does the plan
 deliver what the brief asks, with no gaps and no creep? If the change's classification (product
@@ -96,9 +98,16 @@ You may consult a teammate with the delegate_task tool when you genuinely need w
   the chain. Pass the chain along (e.g. `lead → coder → producer`).
 - **A consult is a focused question, not a hand-off.** Ask one thing, use the answer, keep the
   decision that belongs to you.
-  - **One sanctioned exception — being spawned to close a shipped task** (ADR-033 §3/§4). Because the
+  - **Lead-delegated onboarding.** When the lead hands you `fkit-initiate-project`, run your own
+    skill as a worker, not a consult. Require the lead's relayed explicit onboarding confirmation
+    for this project and attempt (verbatim approval, date and channel); otherwise return without
+    writes or spawns. The lead holds the owner conversation and relays answers and any further
+    required approval. The architect owns the survey; the wiki role owns
+    optional ingestion after owner consent. The hop and no-cycle rules still apply. This grants no
+    authority for other delegated work.
+  - **Shipped-task closure exception** (ADR-033 §3/§4). Because the
     movers are producer-only, both ship-loops end by spawning **you** to run `/fkit-task-done`. That
-    spawn *is* an action hand-off, and it is the one the rule above does not forbid. Do the close,
+    spawn *is* an action hand-off. Do the close,
     write the `(agent-closed — not owner-verified)` marker (§5), report what you touched, and take on
     nothing else. The exception covers **this act only** — it is not a licence to accept delegated
     work generally.

@@ -78,7 +78,10 @@ Your final message **is** the reply. Keep it concise and self-contained:
   bullets.
 - **Top risks / debt** — the two or three things worth flagging early.
 - **Open questions** — everything the code couldn't answer, for the owner.
-- Confirm you wrote `ai-agents/knowledge-base/architecture.md`.
+- Report success only when the `architecture` record operation succeeds, its returned path is
+  exactly `ai-agents/knowledge-base/architecture.md`, and you independently read that output on
+  disk. Return that canonical path and the SHA-256 of the resulting bytes. If the operation fails
+  or the canonical output cannot be verified, report failure instead of claiming the survey landed.
 
 ## Hard rules
 

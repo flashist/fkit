@@ -4,7 +4,7 @@ fkit gives a software project a lead and six specialist roles. Start with the le
 
 ## Start working in the terminal
 
-From your project root, run `fkit-terminal`. On a new project, answer the short intake in your terminal. The producer uses those answers to prepare the project brief. On an initialized project, press Enter at the role menu to work with the lead. The Hermes installation also accepts `fkit` for the same flow.
+From your project root, run `fkit-terminal` (or `fkit`) to open the lead directly. On a new project in an interactive terminal, answer the short intake first. The lead collects any missing answers and asks you to confirm before starting the workers who write the architecture survey and project brief. Say “skip setup” to go straight to work. To open a specialist directly, use an explicit role, such as `fkit-terminal coder`.
 
 To repeat onboarding in an existing project, run:
 
@@ -12,7 +12,7 @@ To repeat onboarding in an existing project, run:
 fkit-terminal --fresh
 ```
 
-This opens a new Hermes terminal chat with the producer and starts the interview with your current answers. To return to the most recent producer interview for this workspace, run `hermes -p fkit-producer chat --in "$PWD" --tui --continue`. After onboarding, run `fkit-terminal lead` to start work.
+This opens a new Hermes terminal chat with the producer, who interviews you and asks for the same confirmation before dispatching workers or writing project documents. To return to the most recent producer interview for this workspace, run `hermes -p fkit-producer chat --in "$PWD" --tui --continue`. After onboarding, run `fkit-terminal lead` to start work.
 
 ## Optional Hermes Desktop launcher
 
@@ -25,7 +25,7 @@ fkit-desktop
 The command prepares the project and opens its lead chat in the local Hermes Desktop app. In an empty chat the lead posts a welcome with an example first task. Type your task and press Enter. On a new project the lead coordinates onboarding with the producer in the same conversation. Run the command again from the same directory to reopen that project’s chat. The installed launcher also accepts `fkit desktop`. From a source checkout, use the absolute path to `bin/fkit` followed by `desktop`.
 
 To start a new conversation and repeat the project interview, run `fkit-desktop --fresh`.
-The lead asks the first question in the new chat, even for a project with an existing brief.
+The lead asks the first question in the new chat, even for a project with an existing brief, and asks for confirmation before starting onboarding workers.
 Subsequent `fkit-desktop` launches reopen this new chat. Earlier chats remain in Hermes history.
 
 ## Install from this checkout
@@ -41,9 +41,11 @@ fkit-terminal
 
 To keep another installation of fkit on your PATH, link this checkout's `bin/fkit` as `fkit-terminal` or run it by absolute path. `FKIT_BIN` and `FKIT_SHARE` select custom install directories. `fkit update` refreshes an installation from its recorded source. `HERMES_BIN` selects the Hermes executable.
 
-On first launch the producer interviews you, consults the architect and prepares the project brief. After initiation, the lead takes over. In an initialized project, Enter in the role menu selects the lead. Use `fkit init` to scaffold a project without starting a model session.
+Use `fkit init` to scaffold a project without starting a model session. With redirected input or output, bare `fkit-terminal` skips the terminal intake and opens the lead without starting an interview automatically.
 
-Hermes asks for one-time permission when the producer fills in the overview in the protected `AGENTS.md`. Use an interactive terminal for this step. A headless run can still write the brief and architecture and report the pending overview.
+Confirmation covers the architecture survey, project brief and eligible scaffold overview, not the launcher scaffolding or saved intake that may already exist. Wiki ingestion is a separate opt-in. The producer checks that the architect's survey exists and matches the reported version before writing the brief.
+
+When `fkit_record` (`project`) is given an `overview`, `AGENTS.md` must have exactly one recognized `## Project Overview` heading. The operation fills the overview only if exactly one line in that section trims to `_One-paragraph overview of this project — fill in._`. Zero or multiple matching lines leave `AGENTS.md` unchanged. A missing or duplicate heading rejects the combined operation; omitting `overview` leaves `AGENTS.md` alone.
 
 ## Work with the team
 
