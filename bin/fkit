@@ -11,9 +11,9 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parent.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "hermes"))
-from setup import TEAM, setup
+from setup import TEAM, remove_private_designer, setup
 
-HELP = """Usage: fkit [--fresh | role [prompt]] | desktop [--fresh] | init | setup | record [options] | board [options] | update | --version
+HELP = """Usage: fkit [--fresh | role [prompt]] | desktop [--fresh] | init | setup [--remove-private-designer] | record [options] | board [options] | update | --version
 Roles: """ + ", ".join(TEAM) + """
 Run fkit or fkit-terminal in your project to work in the terminal.
 The terminal launcher opens the lead directly. A new project in an interactive terminal starts with a short intake.
@@ -21,6 +21,8 @@ Use fkit-terminal coder (or another explicit role) to open a specialist directly
 Use --fresh to start a new terminal interview with the producer, even with an existing brief.
 For Hermes Desktop, run fkit desktop [--fresh] or fkit-desktop [--fresh].
 Use fkit coder --no-plan-review to skip independent review of the plan for that session.
+Use fkit setup --remove-private-designer for one-time cleanup, not uninstall or opt-out.
+Normal setup or launch recreates an absent designer directory but refuses one left without its bundle.
 Use hermes -p fkit-ROLE to access native profile settings and session history."""
 
 
@@ -44,6 +46,8 @@ def main(args):
         return
     os.environ["FKIT_RUNTIME"] = "hermes"
     os.environ["PATH"] = str(ROOT / "bin") + os.pathsep + os.environ.get("PATH", "")
+    if action == "setup" and args == ["--remove-private-designer"]:
+        return remove_private_designer()
     if action == "update":
         meta = ROOT / ".install.json"
         if not meta.exists():

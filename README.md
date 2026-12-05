@@ -69,6 +69,10 @@ Coders review plans by default. `fkit coder --no-plan-review` turns off the seco
 
 ## Models and existing projects
 
+The private designer is not a team role or delegation target. Its `fkit_design_request` tool is disabled pending live checks. It accepts only `sample` and `request` text and returns advice to the caller; it does not fetch references or apply edits. Supply only text suitable for the model provider.
+
+`fkit setup --remove-private-designer` is one-time cleanup, not an uninstall or opt-out. It removes only the recognized private bundle and its directory if empty; team profiles and their configuration stay in place. The next normal setup or launch recreates an absent designer directory. If other files remain, setup refuses to claim that directory without its ownership record.
+
 `fkit setup` installs seven profiles under the Hermes root's `profiles/` directory. Each fkit launch refreshes their shared model and provider from the default Hermes configuration. With the `openai-codex` provider, fkit uses the OpenAI model selected in `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`), including a selected Codex profile’s model. If Codex has no applicable model, fkit uses the Hermes model. New sessions pick up changes. To give a role its own model, use `hermes -p fkit-reviewer model` (substitute the role name). fkit preserves a role whose route differs from its last inherited settings. On upgrade, older roles adopt inheritance when they match the current Hermes defaults.
 
 For custom provider definitions or profile-scoped API keys, configure that route and its credentials in each profile that uses it. Hermes handles supported shared OAuth logins. To resume, run `hermes -p fkit-lead chat --in "$PWD" --continue`. [Hermes profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles)

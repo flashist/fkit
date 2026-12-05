@@ -13,6 +13,7 @@ from hermes_constants import get_hermes_home
 HERE = Path(__file__).parent
 TEAM = json.loads((HERE / "team.json").read_text())
 LEAD_SHORTCUTS = {}
+DESIGNER_ACCEPTED = False
 
 VERIFICATION_TEXT_FIELDS = {
     "target": "Exact revision and project or disposable copy to verify.",
@@ -195,7 +196,8 @@ def guard(tool_name, args, **kwargs):
     if role not in TEAM or profile.name != "fkit-" + role or not (profile / ".fkit-profile-v1").is_file():
         return None
     if role == "adversarial-reviewer" and tool_name not in {
-        "read_file", "search_files", "terminal", "process", "skill_view", "skills_list", "fkit_record"
+        "read_file", "search_files", "terminal", "process", "skill_view", "skills_list", "fkit_record",
+        *(["fkit_design_request"] if DESIGNER_ACCEPTED else []),
     }:
         return {"action": "block", "message": "The adversarial reviewer returns findings only."}
     if role != "wiki" and tool_name in ("write_file", "patch"):
@@ -456,6 +458,10 @@ def register(ctx):
                   "operation": {"type": "string"}, "request_id": {"type": "string"},
                   "fields": {"type": "object"}}, "required": ["operation"]}}
     profile = get_hermes_home().name
+    if DESIGNER_ACCEPTED and profile in {"fkit-" + role for role in TEAM} and (get_hermes_home() / ".fkit-profile-v1").is_file():
+        from . import designer
+        ctx.register_tool(name=designer.NAME, toolset="file", schema=designer.SCHEMA,
+                          handler=lambda args, **kwargs: designer.handle(args, get_hermes_home(), TEAM))
     if profile in {"fkit-" + role for role in TEAM if role != "wiki"}:
         ctx.register_tool(name="fkit_record", toolset="file", schema=schema, handler=project_record)
     if profile in ("fkit-lead", "fkit-coder"):

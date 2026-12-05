@@ -11,10 +11,11 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Added local support for a private, sample-only designer. Its request tool stays disabled pending live verification across all seven callers, including the reviewer at maximum depth.
 - Hermes onboarding now asks for confirmation before starting workers that write the project documents. The producer stops if the architecture survey is missing, unverified, or changed; wiki ingestion still needs separate consent.
 - Bare `fkit` and `fkit-terminal` now open the Hermes lead without a role picker. On a new project, interactive terminal intake still runs first, and the lead coordinates onboarding in the same chat. Use `fkit-terminal coder` for a specialist or `fkit-terminal --fresh` for a direct producer interview.
 - The Hermes lead answers directly, says what is done or blocked, and makes clear who acts next.
-- The lead chooses routine verification methods for authorized checks, such as running a read-only status check or delegating tests to the coder. Required owner consent and participation still apply. The lead resumes when background results arrive.
+- The Hermes lead routes verification to the role that owns it and relays results without setting test strategy. The owning role defaults to one representative end-to-end check on the user's current machine for runtime behavior; required checks and approvals still apply.
 - Hermes port on the `fkit-hermes` branch. Seven native profiles run the complete skill catalog, delegate through Hermes and share the existing project records. Install from the checkout with `FKIT_SOURCE="$PWD" sh install.sh`.
 - `fkit coder` sessions now do plan review by default too: `/fkit-plan-task` drafts the plan, has
   agents approve it and Codex attack it, then shows it to you with the review record. The draft and

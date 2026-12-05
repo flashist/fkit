@@ -56,6 +56,8 @@ not set.*
 | ✅ Done (agent-closed — not owner-verified) | P13 | **Turn plan review on by default in `fkit coder` sessions and plain `/fkit-plan-task`: launcher session line, `fkit coder --no-plan-review`, and `--no-plan-review` per command (provisional owner ruling)** *(Added out of band 2026-10-24 on the owner's placement answer "Sprint 12" for `0542`'s build briefs. Depends on `0542`, same sprint. ⛔ Do not plan until the owner's Tier-2 probe is recorded as report §8a. ⚠️ P13 is append rank — see the note below. Owner `fkit-coder`)* | [`0543-turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task`](../tasks/done/0543-turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task/brief.md) |
 | 🔄 In progress | P14 | **Turn plan review on by default in `/fkit-task-ship-loop`: forward `--no-plan-review`, show the review record at the plan gate, write `plan-review.md` at approval (provisional owner ruling)** *(Added out of band 2026-10-24, same ruling. Depends on `0543`, same sprint. ⛔ Do not plan until the owner's Tier-2 probe is recorded as report §8a. ⚠️ P14 is append rank — see the note below. Owner `fkit-coder`)* | [`0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop`](../tasks/backlog/0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md) |
 | 🔲 Backlog | P15 | **Correct fkit's "plan mode is a structural write-wall" wording: plan mode blocks `Write`/`Edit`, not shell commands (no behaviour change)** *(Added out of band 2026-10-24 on the owner's Q7 "Wording fix after probe (Recommended)" and placement "Sprint 12". Depends on nothing; advised to land after `0543` and `0544` (shared files — ordering, not a link). ⛔ Do not plan until the owner's Tier-2 probe is recorded as report §8a. ⚠️ P15 is append rank — see the note below. Owner `fkit-coder`, ADR notes by a `fkit-architect` consult)* | [`0545-correct-the-plan-mode-is-a-structural-write-wall-wording`](../tasks/backlog/0545-correct-the-plan-mode-is-a-structural-write-wall-wording/brief.md) |
+| 🚧 Blocked — Owner chose to hold 0546 and keep Designer activation off (2026-12-04, lead TUI). No supported Codex route established for bounded streaming without credential refresh; no Designer-only exposure path established for coding mode. | P16 | Return a useful FKit Designer proposal directly to the calling role | [`0546-return-designer-proposals-directly-to-the-calling-role`](../tasks/backlog/0546-return-designer-proposals-directly-to-the-calling-role/brief.md) |
+| 🔲 Backlog | P17 | Build FKit Tester to propose and run minimum useful checks | [`0547-build-fkit-tester-for-minimum-useful-checks`](../tasks/backlog/0547-build-fkit-tester-for-minimum-useful-checks/brief.md) |
 
 ## ⚠️ Notes for the driver
 
@@ -134,3 +136,15 @@ not set.*
   Knock-on: `0543` waits on `0542` (this sprint, done); `0544` waits on `0543` (this sprint); `0545`
   waits on no task. None waits on a later sprint. No open task waits on any of the three (checked). No
   other row touched.
+
+## Addendum — task 0546 added out of band (2026-12-04)
+
+⚠️ Priority 16 is append rank, NOT a merit ranking — flagged for owner confirmation.
+
+**On merit this belongs directly below 0545**, because the remaining plan-review work keeps its existing order and Designer is the first deliverable of this separate approved pair. Knock-on: the Tester implementation in Sprint 12 waits for this card; this card does not wait on another task. Placement approved in the lead TUI on 2026-12-04; filing does not start the work.
+
+## Addendum — task 0547 added out of band (2026-12-04)
+
+⚠️ Priority 17 is append rank, NOT a merit ranking — flagged for owner confirmation.
+
+**On merit this belongs directly below 0546**, because Tester follows Designer in the approved delivery order but has its own launcher, runtime behavior and acceptance. Knock-on: Tester waits on Designer in Sprint 12, not on a later sprint. Placement approved in the lead TUI on 2026-12-04; filing does not start the work.
