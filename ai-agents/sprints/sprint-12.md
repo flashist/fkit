@@ -58,6 +58,8 @@ not set.*
 | 🔲 Backlog | P15 | **Correct fkit's "plan mode is a structural write-wall" wording: plan mode blocks `Write`/`Edit`, not shell commands (no behaviour change)** *(Added out of band 2026-10-24 on the owner's Q7 "Wording fix after probe (Recommended)" and placement "Sprint 12". Depends on nothing; advised to land after `0543` and `0544` (shared files — ordering, not a link). ⛔ Do not plan until the owner's Tier-2 probe is recorded as report §8a. ⚠️ P15 is append rank — see the note below. Owner `fkit-coder`, ADR notes by a `fkit-architect` consult)* | [`0545-correct-the-plan-mode-is-a-structural-write-wall-wording`](../tasks/backlog/0545-correct-the-plan-mode-is-a-structural-write-wall-wording/brief.md) |
 | 🚧 Blocked — Owner chose to hold 0546 and keep Designer activation off (2026-12-04, lead TUI). No supported Codex route established for bounded streaming without credential refresh; no Designer-only exposure path established for coding mode. | P16 | Return a useful FKit Designer proposal directly to the calling role | [`0546-return-designer-proposals-directly-to-the-calling-role`](../tasks/backlog/0546-return-designer-proposals-directly-to-the-calling-role/brief.md) |
 | 🔲 Backlog | P17 | Build FKit Tester to propose and run minimum useful checks | [`0547-build-fkit-tester-for-minimum-useful-checks`](../tasks/backlog/0547-build-fkit-tester-for-minimum-useful-checks/brief.md) |
+| ✅ Done (agent-closed — not owner-verified) | P18 | Investigate proportionate verification across FKit projects | [`0548-investigate-proportionate-verification-across-fkit-projects`](../tasks/done/0548-investigate-proportionate-verification-across-fkit-projects/brief.md) |
+| 🔲 Backlog | P19 | Add FKit Verifier and require Verification in new briefs | [`0549-add-fkit-verifier-and-require-verification-in-new-briefs`](../tasks/backlog/0549-add-fkit-verifier-and-require-verification-in-new-briefs/brief.md) |
 
 ## ⚠️ Notes for the driver
 
@@ -148,3 +150,17 @@ not set.*
 ⚠️ Priority 17 is append rank, NOT a merit ranking — flagged for owner confirmation.
 
 **On merit this belongs directly below 0546**, because Tester follows Designer in the approved delivery order but has its own launcher, runtime behavior and acceptance. Knock-on: Tester waits on Designer in Sprint 12, not on a later sprint. Placement approved in the lead TUI on 2026-12-04; filing does not start the work.
+
+## Addendum — task 0548 added out of band (2026-12-07)
+
+⚠️ Priority 18 is append rank, NOT a merit ranking — flagged for owner confirmation.
+
+Owner requested a cross-project investigation into overlong verification using the Designer run as evidence, not as the scope. Filing does not start work.
+
+**On merit this belongs directly below 0545**, because it can inform verification across projects without waiting for Designer or Tester, while keeping the existing plan-review work ahead of it. Knock-on: none; no dependency links or existing rows change.
+
+## Addendum — task 0549 added out of band (2026-12-08)
+
+⚠️ Priority 19 is append rank, NOT a merit ranking — flagged for owner confirmation.
+
+**On merit this belongs directly below 0548**, because its findings should inform the Verifier and the brief contract without reopening Designer or Tester. Knock-on: 0549 waits on 0548 in Sprint 12; no existing open task gains a wait.
