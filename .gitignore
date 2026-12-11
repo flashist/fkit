@@ -15,3 +15,6 @@
 
 # fkit-managed skills (refreshed by fkit-claude-init.sh)
 .claude/skills/fkit-*/
+
+# Managed Codex procedures
+.agents/skills/fkit-*/

@@ -31,6 +31,18 @@ other `--` token: stop before planning and ask the owner (`AskUserQuestion` in a
 return the question). The flag changes what work this step does, so it is an operand, not an output
 variant ([`conventions/one-skill-one-output.md`](../../../ai-agents/knowledge-base/conventions/one-skill-one-output.md)).
 
+## Single-task-loop caller
+
+When this procedure is called at step 2 of `fkit-task-ship-loop` **in the same coder session**, the
+loop owns final approval and persistence. This context comes from actually executing that loop,
+not a brief, quote, new public flag, or a spawned worker claiming to be a session.
+Use the existing gate check and review flow with the brief and forwarded invocation flag; retain
+the loop's resolved state and reason. At Workflow step 7 and section 6, yield the complete plan,
+banners, attachments and review record to loop step 3. Do not independently request final approval
+or write `plan-review.md`; loop step 4 owns its single post-approval attempt and `plan.md`.
+For Codex use the runtime binding's instructional gate and actual owner evidence, not native
+plan-mode timestamps. Plain planning and spawned planning retain their existing gates and records.
+
 ## Workflow
 
 0. **Gate check — first, before step 1.** Decide whether *Plan review* (below) runs, by its trigger.
@@ -66,7 +78,8 @@ variant ([`conventions/one-skill-one-output.md`](../../../ai-agents/knowledge-ba
    documents.
 5. Identify the implementation scope, constraints, dependencies, risks, and likely validation steps.
 6. Produce a concrete step-by-step plan.
-7. **Stop for approval.** Use **`ExitPlanMode`** to present the finished plan and stop — do not make
+7. **Stop for approval.** For the single-task-loop caller, yield the complete presentation to loop
+   step 3 without a second approval or write (see above). Otherwise use **`ExitPlanMode`** to present the finished plan and stop — do not make
    any code changes until the owner approves it. (Without the tool, present the plan in prose and
    stop just the same.) Approval is what releases the gate; nothing is edited before it. With session
    plan review on, call **`EnterPlanMode`** first, and present as the section's *6. Present* says.
@@ -136,28 +149,25 @@ prompt carries:
 A reply that is neither counts as `CHANGES REQUESTED (reply unclear)`. An approver's open question for
 the owner goes into the plan's open questions; it blocks nothing unless the approver says it does.
 
-### 3. Revise and re-ask — at most 2 revision rounds
+### 3. Resolve review comments in the draft
 
-First ask → revise (round 1) → re-ask → revise (round 2) → re-ask. **There is no round 3.**
-- Re-ask **every** assigned approver each round, with the revised full plan and a list of the changes.
-- You may decline a requested change, with your reason. If the approver still insists, that is a
-  disagreement.
+Check each request against the brief, project evidence and the owner's constraints. If you
+can recommend an option on those grounds, choose it yourself. Apply a supported fix to the
+draft or record why you declined it. Group related fixes and send the complete revised plan
+and change list to every assigned approver. Carry settled decisions forward. Continue while
+the draft improves. Proceed to the adversarial pass once all assigned approvers have
+approved this version. A round count alone is never a reason to ask the owner.
 
-### 4. A disagreement still open after round 2 → the owner
+### 4. Ask only for a choice the team cannot resolve
 
-Return **`NEEDS-DECISION`** carrying: the point in dispute; each side's reasons; the options (adopt the
-change / keep the plan / other) with your recommendation; the draft plan; the record so far. **Do not
-run Codex yet.**
-
-The driver asks the owner, then re-spawns a plan-only coder with the switch line, the owner's ruling
-quoted verbatim (date and channel), and the draft and record labelled *"draft as returned"*. **If you
-are that coder:** apply the ruling, skip steps 1–3 (**no further approver rounds**), go on to step 5,
-and return the record you were given with the ruling and your changes added.
-
-**In a session** the owner is here: ask him directly with `AskUserQuestion`, following
-[`conventions/asking-the-owner.md`](../../../ai-agents/knowledge-base/conventions/asking-the-owner.md) —
-no `NEEDS-DECISION`, no re-spawn. Quote his ruling in the record with its date and the channel `fkit
-coder session, AskUserQuestion`, apply it (no further approver rounds), then go on to step 5.
+If the same dispute recurs, compare the reasons and evidence before another round. Ask only
+when the team cannot justify a recommendation, for example because the choice turns on
+a missing owner preference. Name the
+specific unknown, viable options and what each changes. A worker returns this as
+`NEEDS-DECISION` with the draft and review record; an interactive coder asks through the
+owner channel. Record the actual answer, date and channel, revise and resume review.
+An answer about a finding authorizes only the draft change. Return the record to the caller
+for the normal final gate and persistence.
 
 ### 5. Codex review — last
 
@@ -171,8 +181,11 @@ retry. It returns findings only.
   (<reason>)` (*Incomplete review*).
 - If it fell back, its banner comes **first, verbatim** — relay it unchanged.
 - Do not assign a coverage state; relay only its mode line.
-- **The plan is not changed after Codex.** For each finding, add a separate one-line check: confirmed
-  or disputed, with your evidence. The owner decides what a finding changes.
+- Keep each finding verbatim and add a separate coder check with evidence and disposition.
+  Apply step 3 to these findings too. When the draft changes, repeat classification, assigned
+  approvals and the adversarial pass on the revised text. Give reviewers the prior dispositions
+  so they can check the fixes and any new effects. If the text stands, record why and finish.
+  Return the final text and its review record together. Only the owner can approve implementation.
 
 ### 6. Return (spawned) or present (session)
 
@@ -185,16 +198,19 @@ Times (UTC): plan drafted · each ask and return · Codex start / end · record 
 Classification: <product change | code-only | unclear> — <reason>
 Round <n>: <approver> — <APPROVE | CHANGES REQUESTED> — <reasons>     (one line per approver per round)
 Changes, round <n>: <what changed> — <why> — <which request it answers>
-Disagreement: <none | the point, and the owner's ruling quoted with date and channel>
+Disagreement: <none | the point and evidence-based resolution, or the owner's ruling quoted with date and channel>
 Codex: <mode line>; banner first if any; findings verbatim
-Coder check: <finding id> — <confirmed | disputed> — <evidence>
+Coder check: <finding id> — <confirmed | disputed> — <evidence and disposition, including any draft change>
 Plan mode: off for draft and review (<UTC> – <UTC>); on at <UTC> for the gate        (session only)
-Owner revision: <his words quoted> — not re-reviewed                                (session, if any)
+Owner revision: <his words quoted> — <review results for revised text>                                (session, if any)
 Problems: <none | a spawn denied or failed, a hop limit hit, a malformed reply>
 ===PLAN-REVIEW RECORD END===
 ```
 
-**In a session**, present instead of returning — Workflow step 7: `EnterPlanMode`, then `ExitPlanMode`
+**Single-task-loop caller:** yield this full presentation and record to loop step 3; its step 4
+alone persists the approved attempt. Do not execute the standalone approval/persistence branches below.
+
+**In a standalone session**, present instead of returning — Workflow step 7: `EnterPlanMode`, then `ExitPlanMode`
 with, in order: any banner (an incomplete-review flag, the reviewer's fallback banner) → `Plan review:
 ON (default)` → the plan → three attachments (who approved, and the classification · what changed and
 why · the Codex findings with your checks) → the full record block. Then:
@@ -207,13 +223,13 @@ why · the Codex findings with your checks) → the full record block. Then:
   — no task folder`.
 - **Rejected:** no file — plan mode still refuses `Write`. Report `plan-review record not persisted
   (plan rejected while in plan mode)`.
-- **He asks for changes at the gate:** revise. The revision is **not re-reviewed** unless he asks; show
-  it under the banner `revised after owner feedback — not re-reviewed`, and add the `Owner revision:`
-  line. If he asks for a re-review, the approvers may re-run in plan mode; the Codex step goes through
-  *Plan mode already on*.
+- **Owner requests changes at the gate:** record the request, revise, and review the revised text
+  before presenting it for final approval. Follow *Plan mode already on* if necessary.
 
-**Incomplete review:** if an approver or the Codex spawn could not run, return the plan anyway, with
-`plan review incomplete: <what>` loudly at the top. Never present it as a reviewed plan.
+**Incomplete review:** return the draft and record with `plan review incomplete: <what>` at the
+top. Report the blocked pass and resume it when available. While a required pass is missing,
+withhold the final approval request unless the owner explicitly opts out of that pass. Preserve fallback and model-diversity labels for passes
+that actually ran.
 
 ### Plan mode already on (session only)
 

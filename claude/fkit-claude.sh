@@ -22,6 +22,12 @@ if [ "${FKIT_NO_SELF_HOST:-0}" != 1 ] \
   exec "$proj/claude/fkit-claude.sh" "$@"
 fi
 
+# Older installed wrappers already forward to this checkout. Hand that entry to its current runtime.
+if [ "${FKIT_NO_SELF_HOST:-0}" = 1 ] && [ "${FKIT_CODEX_DISPATCHED:-0}" != 1 ] \
+   && [ "$here" = "$proj/claude" ] && [ -x "$proj/bin/fkit" ]; then
+  exec "$proj/bin/fkit" "$@"
+fi
+
 ROLES="lead producer coder architect reviewer adversarial-reviewer wiki"
 
 # Self-update NOTIFIES only (ADR-009 Decision 3). Unless FKIT_NO_UPDATE_CHECK=1 or in a checkout, every launch
@@ -146,6 +152,11 @@ case "${1:-}" in
         exit 1
       fi
     fi
+    checkout="$(_fkit_verfield checkout "$src")"
+    if [ -n "$checkout" ]; then
+      [ -f "$checkout/install.sh" ] || { echo "fkit: local source checkout has moved: $checkout" >&2; exit 1; }
+      FKIT_SHARE="$fkit_share" FKIT_BIN="$fkit_bin" exec sh "$checkout/install.sh" --local
+    fi
     printf '  fkit: updating from %s@%s...\n' "$fkit_repo" "$fkit_ref"
     if _fkit_reinstall; then
       share="$fkit_share"            # an env FKIT_SHARE moved the install: read and clean the new copy
@@ -158,7 +169,7 @@ case "${1:-}" in
 esac
 
 # Automatic: a throttled check that only ever PRINTS. Silent when current; silent when offline.
-if [ "${FKIT_NO_UPDATE_CHECK:-0}" != 1 ] && ! _fkit_is_source_checkout; then
+if [ "${FKIT_NO_UPDATE_CHECK:-0}" != 1 ] && ! _fkit_is_source_checkout && [ -z "$(_fkit_verfield checkout)" ]; then
   stamp="$share/.update-check"
   interval="${FKIT_UPDATE_INTERVAL_MIN:-60}"
   due=1
@@ -189,6 +200,9 @@ if [ "${FKIT_NO_UPDATE_CHECK:-0}" != 1 ] && ! _fkit_is_source_checkout; then
     fi
   fi
 fi
+
+# The Codex dispatcher shares the install update notice.
+[ "${FKIT_MANAGEMENT_ONLY:-0}" != 1 ] || exit 0
 
 case "${1:-}" in
   -h|--help)

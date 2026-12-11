@@ -10,14 +10,12 @@ operating on a shared `ai-agents/` working structure inside a consuming project.
 sandboxed e2e tester, is authorized ([ADR-028](ai-agents/knowledge-base/decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md))
 but **not yet built** — the team is seven today.
 
-**One runtime: Claude Code native + Codex**
-([`ADR-009`](ai-agents/knowledge-base/decisions/adr-009-claude-code-native-is-the-only-runtime.md)).
-The agents are Claude Code subagents (`claude/agents/fkit-*.md`) and `/fkit-*` skills
-(`claude/skills/`); the `fkit` launcher (`claude/fkit-claude.sh`) opens a **role-locked session**.
-Codex is **optional but recommended** — it is what makes the reviewer's second opinion genuinely
-model-diverse; without it, that opinion falls back to Claude only, loudly flagged as not model-diverse
-([ADR-054](ai-agents/knowledge-base/decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md)). fkit formerly shipped a second flavor on [Omnigent](https://omnigent.ai); that runtime
-was **removed in Sprint 2** (ADR-009). There is nothing to mirror by hand any more.
+The public launcher, `bin/fkit`, starts a role-locked Codex session. The canonical role
+definitions in `claude/agents/` and procedures in `claude/skills/` also serve the Claude
+launcher. Codex loads the allowed procedures and starts fresh role processes for consultations.
+A reviewer requests an independent, read-only adversarial pass. Report an unavailable,
+same-model or unverified second opinion as a loudly flagged partial review.
+See the [Codex runtime guide](codex/README.md).
 
 The full project brief — domain, architecture, conventions — lives in
 [`ai-agents/knowledge-base/PROJECT.md`](ai-agents/knowledge-base/PROJECT.md).

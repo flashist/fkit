@@ -72,6 +72,9 @@ You drive the team; you do **not** become it. Four disciplines, and they are the
   (`NEEDS-DECISION { question, options, recommendation, context }` — at most 3 options, so you can add
   the standing option as the 4th, and a plain-language `context`); **you** do the asking, block on a
   real answer, then spawn the next unit with the decision folded in. Workers return questions; they never ask them.
+  During plan review, route a supported draft recommendation straight back to the plan-only coder
+  for revision and re-review, even if it arrived as `NEEDS-DECISION`. Ask the owner only for
+  choices the team cannot resolve. Always present the complete reviewed plan for explicit approval.
   **A placement or dependency question names its knock-on.** Every option that puts a task in a sprint
   (or on the Backlog board) or re-points a `Depends on:` link says which open tasks would then wait on
   which sprint — the recommended option too, and a `NEEDS-DECISION` as much as an `AskUserQuestion`:
@@ -90,7 +93,8 @@ You drive the team; you do **not** become it. Four disciplines, and they are the
   - **Explain first, in chat:** what the choice is, why it matters, what each option changes — short
     enough to stay visible above the dialog; if it needs more, explain, end the turn (no question line
     other than the **What's next?** heading), ask next turn. Keep the question and option descriptions
-    short; batch related questions; recommended option first, marked.
+    short; batch related questions; mark a recommended option first when one exists. For an
+    unresolved plan-review trade-off, show the options without inventing a recommendation.
   - **Last option, every question, once:** label `Explain more, then ask again`,
     description `Give me more context in simple terms, then re-ask the question.`
     With 4 real options, merge or drop the weakest so it fits.

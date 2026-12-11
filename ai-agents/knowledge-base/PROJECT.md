@@ -9,10 +9,9 @@ fkit is a **team of seven role-scoped AI agents for software development** — a
 reviewer (with an adversarial second opinion), an architect, a wiki librarian, and an orchestrating lead —
 operating on a shared `ai-agents/` working structure inside a consuming project. An **eighth** role, a
 sandboxed e2e tester, is authorized ([ADR-028](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md))
-but **not yet built** — the team is seven today. It runs on **one
-runtime: Claude Code native + Codex** (see
-[`ADR-009`](decisions/adr-009-claude-code-native-is-the-only-runtime.md)), as custom subagents and
-`/fkit-*` skills under `claude/`. This repository *is* the framework: it dogfoods itself (its own
+but **not yet built** — the team is seven today. The public `bin/fkit` launcher runs them in Codex.
+Both runtime adapters draw on the canonical roles and procedures under `claude/`.
+See the [Codex runtime guide](../../codex/README.md). This repository *is* the framework: it dogfoods itself (its own
 `ai-agents/` tree is the one you're reading right now). It's built for software developers, vibe
 coders, and anyone using AI to build software, who want a structured multi-agent workflow instead of
 one undifferentiated coding assistant.

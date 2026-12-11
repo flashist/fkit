@@ -10,7 +10,7 @@ Sprint 12
 P13
 
 ## Status
-🔄 In progress
+⛔ Cancelled (agent-closed — not owner-verified) (2026-12-10) — Owner replaced the remaining Claude live-check with an analogous Codex task (live fkit lead ruling, 2026-12-10).
 
 ## Owner
 fkit-coder

@@ -1,5 +1,9 @@
 # fkit — Architecture
 
+The current launcher is `bin/fkit`. The [Codex runtime guide](../../codex/README.md) covers
+role setup, fresh worker processes, model selection, and the independent reviewer. The
+Claude-specific topology below describes the original runtime and its shared file contracts.
+
 **The architecture of the system as it exists today** (last refreshed 2026-07-23; originally
 2026-07-11, post-Omnigent-removal). One runtime, **seven built roles** (an eighth, a sandboxed e2e
 tester, is authorized in [ADR-028](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md)

@@ -11,15 +11,32 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Codex consults now record a bounded local timeline and return a run ID with a
+  short failure diagnostic. Nested events explain observed work and termination
+  without storing prompts, answers, or raw process output.
+
+- `fkit` now runs all seven roles on Codex by default and reuses existing project records.
+  The reviewer launches a separate read-only model and flags a missing or unverified independent
+  opinion. Run `./bin/fkit` from the checkout or install it with `./install.sh --local`.
+
 - `fkit coder` sessions now do plan review by default too: `/fkit-plan-task` drafts the plan, has
   agents approve it and Codex attack it, then shows it to you with the review record. The draft and
-  review run with plan mode off (only the coder's instructions stop a write in that stretch, ~17 min);
-  plan mode comes on for your approval. Start with `fkit coder --no-plan-review` to turn it off for the
-  session, or add `--no-plan-review` to one `/fkit-plan-task`; either gives the old flow, plan mode from
-  the start. On a task-folder brief the record is saved as `plan-review.md` when you approve. `fkit
-  coder` now refuses your own `--append-system-prompt-file` (use `--append-system-prompt`), and the
-  plan-review flags after any other role. Provisional, like the sprint-loop default. `/fkit-task-ship-loop`
-  gets its own flag and record in a follow-up.
+  review obey an instructional no-write gate in Codex until your actual approval. Start with
+  `fkit coder --no-plan-review` to turn review off for the session, or add `--no-plan-review` to one
+  `/fkit-plan-task`. On an approved task-folder plan the record is saved as `plan-review.md`.
+  `/fkit-task-ship-loop` now forwards its invocation opt-out, presents the plan and review for one
+  final owner decision, and alone persists `plan.md` and one review-on attempt after approval.
+  Its evidence packet keeps the plan-pass mode separate from code-review coverage. Rejection writes
+  no new task artifacts; opted-out runs keep their off reason. Fresh-session acceptance is pending;
+  source and automated checks alone do not certify the interactive sequence.
+- `/fkit-task-ship-loop` uses the task folder's four-digit ID for the sprint row, review ledger
+  and producer hand-off, and stops before planning if the ID is missing, conflicting or ambiguous.
+  Fresh runs require a brief in `backlog/`, with ID conflicts checked across all three lifecycle folders.
+  The loop records its intent before handing off to the producer so an interrupted close can be
+  checked from the moved Done brief. Recovery without the producer's report is read-only and
+  checks any declared parent epic. Other post-approval exits finalize the worklog when writable.
+  Plan review continues through supported revisions before approval. An edit requested at the final
+  gate is shown as `not re-reviewed` unless the owner asks for a fresh review.
 - `/fkit-sprint-ship-loop` runs now do plan review by default: agents approve each plan and Codex
   attacks it before the owner sees it. Start a run with `--no-plan-review` to turn it off for that run;
   the old `--plan-review` is still accepted and changes nothing. Each run's report says which path it

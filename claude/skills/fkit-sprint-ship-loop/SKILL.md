@@ -303,10 +303,13 @@ unchanged: it is still the one human checkpoint, and **the owner approves last**
   and is skipped for the rest of the run — the *Plan rejected* stop row) and the re-presentation of an
   orphaned, already-approved `plan.md` run no plan review. A task planned afresh in a later
   run with plan review on is a new plan step, and is reviewed.
-- **`NEEDS-DECISION` after round 2** (an approver disagreement still open): relay it via
-  `AskUserQuestion` (§3), then re-spawn a plan-only coder with the switch line, the owner's ruling
-  quoted verbatim with its date and channel, and the draft plan and record pasted, labelled *"draft as
-  returned"*. That coder applies the ruling, runs no further approver rounds, and goes on to Codex.
+- **During plan review**, when a worker returns a supported recommendation for a draft change,
+  send it back to a plan-only coder to apply and re-review, carrying the switch line, draft and
+  record. This also applies to a recommendation wrapped in `NEEDS-DECISION`. Record it as
+  the team's choice. Relay only a question the team cannot resolve from the brief and evidence;
+  include the unresolved trade-off. Use `recommendation: none` when the evidence does not
+  favor an option. Carry an actual owner answer back into review.
+  Wait for the final text to complete all required passes before requesting final approval.
 - **At the plan gate**, present in this order:
   1. **Banners first:** the Codex fallback banner (verbatim), `plan review incomplete: <what>`,
      `plan review not run — hop budget`, and any owner-settled disagreement.
@@ -335,7 +338,7 @@ A spawned worker **never asks the owner** — it **returns** its final message a
 
 ```
 DONE           { result, changeSurface?, evidence? }              → driver advances
-NEEDS-DECISION { question, options[], recommendation, context }   → driver relays via AskUserQuestion
+NEEDS-DECISION { question, options[], recommendation, context }   → plan amendments follow §2; other decisions go to the owner
 BLOCKED        { reason, whatFails }                              → driver records status, skips/stops
 ```
 
@@ -355,7 +358,7 @@ driver to explain the choice without asking the worker back — the driver adds 
 the 4th ([`conventions/asking-the-owner.md`](../../../ai-agents/knowledge-base/conventions/asking-the-owner.md)).
 Say so in each worker's spawn prompt too, beside the envelope, the same way as the knock-on rule.
 
-On `NEEDS-DECISION` the driver:
+For a plan-review amendment, use the plan-review routing in §2 first. On a remaining `NEEDS-DECISION` the driver:
 
 1. calls **`AskUserQuestion`** with the returned options (recommendation pre-marked) — relaying a
    worker's options, it drops each `knock-on: none (checked)` note, and a placement option with neither

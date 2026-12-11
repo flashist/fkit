@@ -1,0 +1,15 @@
+#!/bin/sh
+# fkit-runtime-dispatch
+set -eu
+kit="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+if [ "${FKIT_NO_SELF_HOST:-0}" != 1 ] && [ "$PWD" != "$kit" ] && [ -f "$PWD/codex/fkit.mjs" ] && [ -x "$PWD/bin/fkit" ]; then
+  FKIT_NO_SELF_HOST=1 exec "$PWD/bin/fkit" "$@"
+fi
+export FKIT_CODEX_DISPATCHED=1
+case "${1:-}" in
+  board|update|--update|upgrade|--upgrade|self-update)
+    exec sh "$kit/claude/fkit-claude.sh" "$@" ;;
+esac
+command -v node >/dev/null 2>&1 || { echo 'fkit requires Node.js on PATH.' >&2; exit 1; }
+FKIT_MANAGEMENT_ONLY=1 FKIT_NO_SELF_HOST=1 sh "$kit/claude/fkit-claude.sh"
+exec node "$kit/codex/fkit.mjs" "$@"

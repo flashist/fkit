@@ -1,6 +1,10 @@
 # ADR-056: Opt-in plan review — agents approve the plan and Codex attacks it before the owner does, switched per sprint-loop run, off by default
 
 - **Status:** accepted
+- **Owner amendment (2026-12-10):** During plan review, agents resolve amendments for which they
+  have a supported recommendation, including adversarial findings. Ask the owner only when the team
+  cannot recommend a choice. Review the revised plan before the mandatory final owner approval.
+  This supersedes the earlier round-count escalation and post-Codex freeze below.
 - **Amended by:** [ADR-059](adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md)
   (2026-10-24, provisional) — plan review is now **on by default in `/fkit-sprint-ship-loop` runs**,
   off for one run with `--no-plan-review`; the owner also wants it on the session paths, which stay as
