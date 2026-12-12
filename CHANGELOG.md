@@ -37,6 +37,8 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
   checks any declared parent epic. Other post-approval exits finalize the worklog when writable.
   Plan review continues through supported revisions before approval. An edit requested at the final
   gate is shown as `not re-reviewed` unless the owner asks for a fresh review.
+  Headless launches and spawned consults stop at the loop's session guard before reading the brief
+  or drafting a plan. Separate planning and verification workers remain available.
 - `/fkit-sprint-ship-loop` runs now do plan review by default: agents approve each plan and Codex
   attacks it before the owner sees it. Start a run with `--no-plan-review` to turn it off for that run;
   the old `--plan-review` is still accepted and changes nothing. Each run's report says which path it

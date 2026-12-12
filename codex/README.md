@@ -56,7 +56,12 @@ reminders that require local hook trust. The dispatcher checks skills independen
 ## Single-task loop
 
 In an interactive Codex coder session, select `fkit-task-ship-loop` or ask for that procedure with
-one task-folder brief. `/fkit-task-ship-loop <brief>` names the same procedure. Add `--no-plan-review`
+one task-folder brief. `/fkit-task-ship-loop <brief>` names the same procedure. The loop checks the
+launcher-supplied mode first and refuses headless launches and spawned consults before reading the
+brief or planning. This boundary is instructional. Standalone planning and verification remain
+available to workers under their own procedures.
+
+Add `--no-plan-review`
 to skip plan review for that invocation; `--plan-review` is a harmless no-op. A session started with
 `fkit coder --no-plan-review` stays opted out. Conflicting or unknown flags stop before planning.
 The loop checks that a task folder's four-digit ID matches its brief and identifies one task across
@@ -76,7 +81,7 @@ Rejection creates no plan/review/worklog artifacts and changes no status; older 
 
 The close-out packet names the plan-review state and actual plan-pass mode separately from the code
 review's coverage. Incomplete or unverified model diversity stays visibly partial. Plan review cannot
-replace code review or authorize an agent close. The loop is session-only; worker switch rules and
+replace code review or authorize an agent close. Worker switch rules and
 producer-only task movers still apply. Verify this sequence in a fresh session; source or preview
 inspection alone is not live acceptance evidence.
 

@@ -10,7 +10,7 @@ Sprint 12
 P14
 
 ## Status
-🔄 In progress
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -37,7 +37,7 @@ requirement for a native slash-command parser. Canonical procedure text currentl
 Claude runtime support or a Claude live-check part of this task.
 
 **Underlying behavior, not a task-completion gate.**
-[`0546`](../0546-complete-and-verify-default-plan-review-in-codex-coder-sessions-and-plain-plan-task/brief.md)
+[`0546`](../../backlog/0546-complete-and-verify-default-plan-review-in-codex-coder-sessions-and-plain-plan-task/brief.md)
 is on the Backlog board and covers the wider Codex session/plain-plan contract. Its filing inventory
 reports existing launcher/session-line/generated-plan-flow behavior from source inspection only;
 it is not a live acceptance result. This task must inventory and check the underlying review path

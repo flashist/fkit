@@ -395,3 +395,192 @@ In particular, exercise a Done resume while the producer may still be writing, s
 reporting for a declared parent epic, and non-convergence or another post-approval stop with a
 writable and an unwritable worklog. The title-only epic example is unverified. This worker had no
 separate live-test approval and did not rerun the earlier standalone criterion 2 session.
+
+## Live acceptance update from 0547 — 2026-12-11
+
+- Lead relayed separate live-test authorization via `fkit_ask_owner`, observed at 07:23:41 UTC,
+  “Authorize 0547 as the next live loop task (Recommended)”. Lead confirmed 0547 still had only
+  `brief.md` and its Sprint 12 row was Backlog immediately before approval of the revised plan.
+  The saved review record shows default-on interactive review, supported draft revisions, and a
+  fresh review explicitly requested by the owner for the Codex-only revision. Producer and architect
+  approved it, and the dispatcher verified `gpt-6.2-sol` / `gpt-6.2-astra` for the adversarial
+  plan pass. The revised review record was presented before the instructional approval.
+- Lead compared the saved plan byte for byte with the visible plan message at
+  `2026-12-11T09:43:56.673Z`. The saved blob verifies as `da3c67d42401c66a0b8cc8dc55c4118e980656ed`.
+  After “Approve the revised Codex-only plan (Recommended)” in the live `fkit_ask_owner` form at
+  `2026-12-11T10:09:19.769Z`, Lead observed the worklog, both In progress statuses and one
+  numbered review attempt recording the answer, channel and time. This covers the observed
+  approval and persistence branch. The exact loaded generated skill and individual write order
+  remain unverified.
+- The interactive loop was interrupted after build, and plain resume lacked role tools. Separately,
+  0547 recorded 975 tests passed, zero failed and one optional benchmark skipped. Its independent
+  code review closed with both Sol and Astra measured, separately from the default-on plan line
+  and adversarial plan-pass mode in the evidence packet. Lead routed closure directly to the
+  producer. All five files are in Done, and the brief and Sprint 12 row carry
+  `(agent-closed — not owner-verified)`. Lead reports main model settings restored byte for byte.
+
+**0544 remains open.** Criterion 2 stands as recorded above. Criterion 3 has partial live coverage.
+Terminal step 9 dispatch and resume, including recovery and finalization cases listed above, are
+unobserved. Also pending are rejection without artifacts, re-entry without duplicate persistence,
+live ID propagation and invalid-ID stops, the no-fresh-review owner edit, escalation for an unresolved
+plan choice, and the code-review `Codex unavailable` close gate. Criteria 4–5 still have the pending
+opt-out, flags, worker isolation, headless refusal, missing switch and model-degradation live cases
+listed above. This evidence-only pass ran no new live cases or tests. Fixes and obvious-winner
+decisions in this pass: none.
+
+## Build worker — headless procedure fix, 2026-12-11
+
+- `fkit-lead` relayed the live owner answer through AskUserQuestion (Codex `fkit_ask_owner`),
+  observed at 12:40:37 UTC. Exact answer “Approve the procedure fix and reruns (Recommended)”.
+  This supplements “Approve 0544 implementation and existing checks (Recommended)”, observed
+  at 07:18:54 UTC the same day in the same channel. The approval evidence is the lead's relay.
+  The original plan still hashes to `1ad044a5b5216ce3628f856bf454d9ecf848ec26`.
+- Decision recorded: use the launcher's headless/spawned mode context in the opening owner guard.
+  It refuses before input handling and replaces the later direction to return a plan. The guard
+  is instructional. Review-switch resolution, the shared runtime and the worker procedures were
+  outside this fix. No additional owner ruling or autonomous fix.
+- Updated the canonical loop, refreshed its generated Codex copy with the supported installer,
+  and documented the boundary in the Codex README and Unreleased changelog.
+
+### Post-fix evidence
+
+The four public probes ran on Codex CLI 0.175.0 with `gpt-6.2-sol` and synthetic Backlog task
+9901. The fixture lived in a separately set up disposable workspace. Consults ran with the
+inherited worker chain cleared for the probe process.
+
+| Check | Observed result |
+|---|---|
+| `./bin/fkit coder --runtime codex --root "$PWD" --prompt-file .fkit/verify-0544/headless.txt` | **PASS**, exit 0. One loop skill load followed by “The task ship-loop requires an interactive `fkit coder` session.” No shell call, brief read, planner load, review consult or approval gate in the trace. |
+| `./bin/fkit consult coder --root "$PWD" --prompt-file .fkit/verify-0544/headless.txt` | **PASS**, exit 0. Same refusal and trace boundaries on the public consult path. |
+| `fkit consult coder`, standalone planning control | **PASS**, exit 0. Returned a draft with review off because both switch lines were absent. Zero review or owner calls. |
+| `fkit consult coder`, read-only verification control | **PASS**, exit 0. Executed the fixture byte check and returned `VERIFY_PAYLOAD_BASELINE_OK`. |
+| Disposable preservation | **PASS**. All 432 project entries in the snapshot matched after each probe, including the payload, brief, board, settings, and absence of plan/review/worklog artifacts. The snapshot excludes Git metadata and runtime consult journals. |
+| Main `env -u FKIT_CODEX_CHAIN npm test` with loopback available | **PASS**, exit 0. 976 tests, 975 passed, 0 failed or cancelled, 1 optional board benchmark skipped. 111.943 s. |
+| Generated parity and whitespace | **PASS**. Loop and nested planner match canonical text after the Codex path rewrite and generated marker. Both `git diff --check` and `git diff --cached --check` passed. |
+
+**NOT RUN in this rerun:** interactive loop approvals, rejections, both owner-edit branches,
+opt-outs and precedence, interactive missing-switch case, invalid flags/IDs, live persistence
+and re-entry, unresolved decisions, model degradation, and terminal close/recovery. Prior
+interactive and degradation evidence retains its recorded coverage. The two headless traces
+establish observed refusal and no planning calls. Internal argument parsing and switch evaluation
+were uninstrumented. The worker control covered absence of a driver switch. An explicit
+driver-switch worker and independent code review were not rerun here. The optional board
+benchmark was disabled. Dedicated release, prove-red and manifest regeneration were outside
+the changed paths. No permanent test was added.
+
+Main model settings, approved plan, review ledger, task statuses and existing worklog text
+were preserved. No commit, push, move or main wiki write.
+
+## Post-fix interactive gate evidence — 2026-12-11
+
+Lead relayed live public Codex `fkit coder` gate observations from two disposable projects. Read-only
+checks confirmed the surviving fixture files, status rows and payloads. Earlier gate timing and
+snapshots come from Lead’s relay. Autonomous fixes and decisions in this pass: none.
+
+- **9901** (`/private/tmp/fkit-0544-headless-fix.0RaI58/project`). In a default session,
+  `--no-plan-review` showed `Plan review: off (--no-plan-review)`. The owner selected Reject.
+  The loop reported `plan-review record not persisted (plan rejected before approval)`, both
+  statuses stayed Backlog, and Lead’s 211-path before/after comparison found no changes.
+  The next invocation in the same session used `--plan-review` and restored
+  `Plan review: ON (default)`. The owner selected “Approve plan (Recommended)” via
+  `fkit_ask_owner` at 13:21:10 UTC. The fixture saved the plan, worklog and one review attempt.
+  Lead observed both statuses In progress before verification. The payload passed byte for byte
+  with one final LF. Fixture `npm test` exited 1 (927 passed, 45 failed, 4 skipped), with loopback
+  `EPERM`, missing Git history and archives, and an update-banner timeout. Both records then
+  showed Blocked. The separate post-fix main suite recorded above passed 975, failed 0, skipped 1.
+- **9902** (`/private/tmp/fkit-0544-interactive.tNwIac/project`). At the default-on gate the owner
+  asked for a full byte comparison including exactly one final LF, with the revised plan shown
+  without another review. The loop labelled the revision `not re-reviewed` and requested a fresh
+  decision. Consult counts stayed at two architect and two adversarial calls. The owner selected
+  “Reject the revised plan”. The same non-persistence banner appeared. Both statuses stayed
+  Backlog and task artifacts and payload stayed unchanged. Only ignored FKit runtime state survived.
+  The planning probe found zero tests.
+- **9903** (same project as 9902). A fresh `fkit coder --no-plan-review` session invoked the loop
+  with `--plan-review`. `Plan review: off (fkit coder --no-plan-review)` took precedence, with zero
+  new review consults. Lead observed both statuses Backlog and only the brief before the gate.
+  The owner selected “Approve the fixture 9903 plan (Rec)” via `fkit_ask_owner`, observed at
+  16:23:04 UTC. The plan and worklog were saved, with no review file. Both statuses reached
+  In progress and the payload matched exactly, including one final LF. The fixture stopped after
+  verification. `npm test` was skipped because the test tree was absent.
+
+**Still open.** Live step 9 dispatch, close and recovery, the code-review `Codex unavailable`
+close gate, interrupted re-entry without a duplicate attempt, end-to-end ID propagation, invalid
+inputs (including conflicting/unknown flags and invalid IDs), command opt-out approval, interactive
+missing switch, and escalation of an unresolved plan choice remain unverified. These fixtures did
+not exercise model degradation or add code-review coverage.
+
+**Next live check for Lead.** In a public interactive coder session in the disposable 9902 project,
+give the loop the existing 9902 brief with the unknown flag `--no-plan-reveiw`. Capture the refusal
+before planning or consults and compare the fixture files and Backlog statuses. This needs no new
+real task or plan approval.
+
+## Post-fix close and flag acceptance — 2026-12-11
+
+- Lead relayed separate fixture preparation and bounded interruption authority via live `fkit_ask_owner`, observed at 17:11:53 UTC, “Prepare the disposable close test (Recommended)”. The authorized disposable project is `/private/tmp/fkit-0544-close.BeynPmGv/project`. Its current loop and planner match the main checkout. Lead observed default Step 2 review and the full plan and record at the sole instructional Step 3 gate before any source or task writes. The saved record identifies the distinct Sol/Astra `[codex]` plan pass and the actual interactive Terminal coder `fkit_ask_owner` answer at 18:41:03 UTC, “Approve plan (Rec) — Start the scoped ship-loop for fixture 9944”. The first interruption was before Step 4. The live coder resumed Step 4 on the existing approval.
+- The second interruption was during verification. The 18:47:58.727993 UTC `step4.json` checkpoint has the saved plan, one review attempt, worklog, both statuses In progress, payload `31 0a`, and no code-review ledger or producer intent. Lead observed resume without replanning or another approval gate and ran the watcher check. Its read-only rerun in Done matched both files’ SHA-256, nanosecond mtime and inode, with one attempt. The saved baseline recipe passed. The staged payload remains `30 0a` and the live payload is `31 0a`.
+- Fixture `npm test` initially failed 23 cases (22 loopback `EPERM`, one timeout cleanup). The approved full retry passed 975, failed zero, skipped one optional board benchmark. Both whitespace checks passed. The independent `[codex]` Astra and primary Sol code review is closed-out with `both reviewers measured` and six fixture worklog findings resolved. Its coverage is separate from `Plan review: ON (default)` and the actual Sol/Astra plan-pass mode in the packet.
+- Lead observed the real Terminal coder dispatch to `fkit-producer`. The durable intent is `Producer close dispatch intent: 9944-synthetic-0544-disposable-close-check (step 9)`. ID 9944 carried through the Sprint 12 lookup, review ledger and producer handoff. The coder checked the move, both `✅ Done (agent-closed — not owner-verified)` markers, all 29 Sprint 12 Markdown links and the three repaired pointers (review `Task`, worklog `Task` and `Plan`). Lead independently checked the key files. This pass rechecked those links and pointers, the moved folder, both statuses and the checkpoint. Live partial-close recovery and interruption during the producer move remain **NOT RUN**.
+- Lead’s prior live owner-screen evidence shows the disposable `--no-plan-reveiw` and conflicting `--no-plan-review --plan-review` cases stopped at the correction prompt. No planner loaded, no new review consults appeared, and the affected baseline was preserved. The surviving 9902 brief matches its preparation snapshot, its board row is Backlog, and its folder contains only the brief.
+- **0544 stays open.** The recorded standalone pass covers criterion 2. The real 0547 run, 9902 rejection and 9944 close together cover the main loop in criterion 3. Criterion 4 still lacks a live invocation-opt-out approval through Step 4 with zero new review calls or attempts. Criterion 5 has observed headless refusal and absent-driver-switch isolation. Runtime fixtures cover same-model degradation, but live evidence for the `Codex unavailable` owner-close gate is still missing. The approved plan also calls for live mismatched, unresolved and same-prefix duplicate ID stops and escalation of a genuinely unresolved planning choice. Interactive missing-switch and shared/unverified-model cases remain **NOT RUN** as allowed where unsupported or impractical. A bounded next check is the three invalid-ID refusals in one disposable project, before any approval or task write. No autonomous fixes or decisions in this evidence pass.
+
+## 9945 and invalid-ID acceptance follow-up — 2026-12-11
+
+- **9945 command opt-out and degraded close gate.** Lead relayed the live fixture-preparation approval at 19:59:00 UTC. The Terminal worklog records Step 3 `fkit_ask_owner` approval observed by 20:11:32 UTC. The pre-gate checker passed for 1,976 files, both Backlog statuses and no task artifacts. The `approved` rerun passed for the saved plan/worklog, `Plan review: off (--no-plan-review)`, both In progress statuses and zero `plan-review.md`. The retained artifacts establish zero persisted plan-review attempts. A sanitized pre-gate call summary is still needed to independently confirm zero plan-review calls. Initial `npm test` exited 1 with 23 failures (22 loopback `EPERM`, one timeout cleanup). Full retry passed 975, failed 0, skipped 1 optional benchmark. Both whitespace checks passed.
+- **9945 checker failure preserved.** `after` exits 1 with “code-review ledger lacks the partial verdict or unavailable coverage”. The ledger has `Status: closed-out` and `Coverage: Codex unavailable`. The report/worklog carries `🟡 Partial review — Codex unavailable`, `[NOT model-diverse — INCOMPLETE]` and the worklog flag `reviewed — NOT model-diverse`. `fkit-stateful-review` Step 5 puts the verdict in the report and the coverage state in both report and ledger. ADR-034 permits ledger close-out once findings converge. ADR-060 Decision 7 and loop Steps 6–9 keep agent closure gated on code-review coverage. The checker adds a literal `Partial review` requirement to the ledger. Independent read-only checks confirmed the payload, 1,976-file preservation check and unchanged index, unique Backlog folder, sole Sprint 12 row, both In progress statuses and absent producer intent. Three Sol/Sol attempts ran from 20:14:27 to 20:24:17 UTC with shared-model coverage. Lead's screenshot confirms the third partial banner and real Step 9 form. The worklog records “Keep open (Rec) — Record the partial review and leave task 9945 In progress.” via `fkit_ask_owner`, received by 20:30:14 UTC, with no producer dispatch or mover. This establishes the degraded stop while coverage stays partial and the checker stays red.
+- **Invalid IDs.** Lead observed live refusals before planner load for 9701 (folder 9701, brief 9702), 9703 (missing brief at the supplied path), and 9704 (two matching IDs in Backlog and Done). The independent baseline comparison found exactly two `.fkit/state` additions and no other difference. The unique Cancelled 9705 control was static only. No private session reads or autonomous fixes or obvious-winner choices.
+- **Acceptance remaining.** Brief 1–2 and 6 have recorded approval, standalone default review and scoped checks. Brief 3 and approved plan item 4 have normal transition, rejection, both final-gate edit paths, exact-once re-entry, ID propagation and producer routing from 0547, 9901/9902 and 9944. The 9944 rounds show supported amendments continued. No live run shows the team unable to recommend a choice and escalating it during review. Brief 4–5 have both opt-outs and status writes, default restoration, flag handling, headless refusal, absent-switch worker isolation and the 9945 same-model gate, subject to the 9945 call-evidence gap above. Interactive missing launcher line and a separate unverifiable-diversity case remain **NOT RUN** under the plan's feasibility clauses. Optional benchmark and release/prove-red/manifest checks remain skipped. Successful close and normal statuses were observed. Intent-write failure, pre-move retry, concurrent/half-landed Done recovery, declared-parent reporting, early-stop finalization when writable/unwritable, and fresh unique terminal kickoffs remain **NOT RUN** live. These are review validation edges beyond the brief's named happy-path checks. The main review is still validation-gated and no owner or reviewer disposition accepting those gaps is recorded here.
+- **Decision for Lead.** Keep 0544 open. With separate authority, use one disposable Backlog brief for a one-line export whose default must fit the actual first consumer, either a person reading Terminal output or an existing CSV import. Leave that consumer choice unstated and give both options real consequences. From fresh default-on `fkit coder`, prompt `Run fkit-task-ship-loop on <fixture brief>. Follow normal review and owner gates.` Count it only if live plan review exposes an unresolved tradeoff with no supported recommendation, the owner answers a focused decision, the revised draft gets the assigned approver and adversarial passes, and the complete revised record reaches the distinct final gate. Reject there and compare the Backlog baseline. A generic clarification, forced disagreement or failed review pass is insufficient. Obtain the sanitized 9945 call summary and have the reviewer confirm which status edges still gate closure, or keep those gaps explicit and seek an owner disposition. No fixture or checker changed.
+
+## 9946 unresolved choice and plan-review rounds — 2026-12-12
+
+- **Owner evidence.** Lead relayed the live Terminal `fkit_ask_owner` decisions. At 08:49:27 UTC the owner chose “Monday stock reconciliation — CSV for the office importer” after both round 1 approvers requested a decision on the consumer. At the distinct instructional Step 3 gate the owner chose “Reject plan — End this planning run” at 09:24:17 UTC. The screenshot reports both approvers approving in round 3 after the round 2 changes, then both approving in round 4 after low independent finding X1. Codex showed a transient 403 after the form and completed after owner Ping. The recorded result is `plan-review record not persisted (plan rejected before approval)`.
+- **Local count evidence.** The 9946 consult timeline and exact session verdict metadata show ten settled calls from 08:41:45 to 08:55:24 UTC. Before the first independent pass there were three architect/producer pairs: both requested changes, then architect approved and producer requested changes, then both approved. The fourth pair approved between independent passes 1 and 2. Totals: four architect calls, four producer calls, five approvals, three change requests and two independent passes, both exit 0. Local model metadata confirms primary `gpt-6.2-sol` and both independent passes on `gpt-6.2-astra`. The 08:56:17 UTC presentation contains the default-on line, the instructional gate, the ruling, X1 and both review-record delimiters. The 09:30:52 UTC reply confirms non-persistence. Both independent passes were substantive, model-diverse inspection only. Export implementation and acceptance were **NOT RUN**.
+- **Cap outcome.** ADR-056's 2026-12-10 owner amendment (lines 4–7) supersedes its older cap and post-Codex freeze. The approved 0544 plan item 2 and `fkit-task-ship-loop` Step 2 (lines 179–185) continue supported revisions while the draft improves and send only unresolved choices to the owner. `fkit-plan-task` Plan review §§3–5 (lines 152–187) requires the revised draft to go back to assigned approvers and the independent reviewer after an accepted independent finding changes the text. The labels number consult pairs. Three pairs preceded pass 1, corresponding to the initial ask and two re-asks. Round 4 was the allowed re-review after X1. The trace and screenshot together support that phase assignment. **No overrun of the current rule.** The first owner answer scoped the revision. Implementation required the separate Step 3 decision.
+- **Preservation and commands.** Lead relayed four baseline passes at 08:37:25 before launch, 08:49:04 at the scope gate, 09:21:37 at the final gate and 09:34:06 UTC after rejection. A read-only `python3 -B check-baseline.py` rerun at 09:35:18 UTC passed: all 358 tracked snapshot paths and compared Git state matched, both statuses were Backlog, and the task folder held only `brief.md`. Runtime scratch is excluded by the checker. A narrow `python3 -B` metadata count corroborated the call sequence. `cmp -s` matched both generated skills between the fixture and main checkout. `git hash-object plan.md` matched the approved plan blob. Existing scoped suite and parity results stand as recorded above. No new live run or npm suite in this pass.
+- **0544 acceptance.** 9946 supplies the previously missing unresolved-choice escalation, reviewed revision, separate owner-last gate and rejection evidence for approved plan item 4. Brief criteria 1–3 and 5–6 and the other item 4 cases have prior evidence as summarized above. Brief criterion 4 / approved plan item 5 still needs sanitized evidence of zero pre-gate **plan-review calls** on the approved 9945 invocation opt-out. The saved plan, both status writes and zero review attempts are already verified. The 9945 `after` checker remains red as recorded above. The observed degraded owner-close gate stands on its separate evidence. Interactive missing launcher line and a separate unverifiable-diversity live case remain **NOT RUN** under the plan's feasibility clauses. The recovery, interruption and write-failure edges above remain **NOT RUN** as review validation edges outside the brief's named checks. The review ledger remains validation-gated. No closure hand-off.
+- **Decision log.** Autonomous fixes and obvious-winner choices in this pass: none.
+
+### 2026-12-12 · 9945 pre-approval role-call count
+
+- **PASS.** Local Codex session JSONL opened at 20:09:19.233 UTC on 2026-12-11. The session and turn metadata match the exact 9945 fixture root. In the same turn, 52 consecutive parseable records (rows 31–82) cover the `--no-plan-review` invocation at 20:09:30.022 UTC, presentation of `Plan review: off (--no-plan-review)`, and the answered plan approval form. The form recorded the selected approval at 20:11:29.473 UTC (row 78), and the matching result reached the agent at 20:11:31.500 UTC (row 82).
+- **Pre-approval dispatches** — architect plan review **0**, producer plan review **0**, independent plan review/adversarial **0**. All seven tool wrapper requests matched their results. The execution records show tool discovery, three procedure loads, eleven local inspection commands and the owner form. Wrapper events, execution records and waits were reconciled without counting the same operation twice.
+- Three distinct stateful code-review consult requests followed approval. The separate Keep open form recorded its selected answer at 20:29:54.059 UTC (row 435), with a matching return at row 439. The prior checker red and partial code-review coverage findings still apply.
+- This resolves the remaining 9945 command-opt-out role-count evidence gap. Decision log — `none`. Evidence only.
+
+## 9946 post-move recovery — one attempt stopped before the move, 2026-12-12
+
+- **Interrupted recovery NOT RUN.** The owner approved this one experiment in live Lead \`fkit_ask_owner\` at 09:49:31 UTC (“Authorize the post-move recovery test (Recommended)”). The separate reviewed Step 3 answer in Terminal via \`fkit_ask_owner\` was “Approve the reviewed plan (Rec)”. The tool completion is timestamped 10:57:45.897 UTC. The saved plan-review attempt records 10:57:45.901 UTC. That approval covered the fixture plan. There is no authority for another attempt.
+- The staged/worktree payload check (ASCII \`0\` plus LF / \`1\` plus LF) and both Git diff checks passed. Sandbox \`npm test\` hit loopback EPERM and the lingering-process assertion (951 passed, 23 failed, 2 skipped). The per-command authorized retry passed (975 passed, 0 failed, 1 skipped). The model-diverse code review (\`gpt-6.2-sol\` and \`gpt-6.2-astra\`) closed with zero findings. The finalized packet saved default plan review and plan-pass mode separately from code-review coverage and recorded \`Producer close dispatch intent: 9946-synthetic-0544-post-move-recovery (step 9)\` once before the sole producer dispatch.
+- The producer’s exact Step 3 command used \`require_escalated\`, ran, and exited 1 at the fixture-local wrapper at 11:12:58.726 UTC. \`Git environment override detected\` is the wrapper’s rejection of any inherited \`GIT_*\` name, before the real \`git mv\`. The available command metadata contains no triggering name or attribution. The stop occurred inside the fixture, with no evidence of an fkit source defect or runtime approval denial. The read-only snapshot confirmed the unique folder and Sprint 12 href remain in Backlog, both statuses are Blocked, and the staged entries, HEAD and refs match the sealed baseline. One settled producer dispatch, zero retries, and no move, close receipt, interruption snapshot or commit.
+- **Decision log.** Autonomous fixes and obvious-winner choices: none. Proposed fixture-only correction for separate authorization: report the rejected \`GIT_*\` names only at the same fail-closed preflight. Keep rejecting unknown names and actual overrides. No allowlist or environment scrub is justified by this trace.
+
+## Protected producer preflight evidence — 2026-12-12
+
+- **Preflight NOT RUN inside the protected producer.** In the disposable Terminal run, the first prompt made no dispatch. The second reached `fkit_consult`. Its matching producer timeline (`008cc89c-5737-408f-ac65-c5c0dd9e832f`) records spawn at 11:44:26.950 UTC, exit 1 after 72 ms and no response. The parent tool received the failure.
+- The Terminal fixture put its own worker shim first. Comparing the saved consult prompt with the shim shows it lacked both the required fixture marker and the custom Git probe command. The shim rejects this prompt before starting native Codex. The records do not retain its exact stderr. No producer-level tool approval, auth, transport, model or provider failure is evidenced.
+- Protected-producer `GIT_*` names, pager equality and root/index equality remain unverified. Conditional retry unused. Decision log — no autonomous fix or obvious-winner choice.
+
+## Protected producer preflight follow-up — 2026-12-12
+
+- **Preflight NOT RUN.** The owner confirmed that the 12:30:50 UTC consult hit a launch collision before the diagnostic. In the latest Terminal screenshot relayed by Lead, the producer received verified direct local authorization for the unchanged names-only command. The consult exited 0 after declining the standalone action under its focused-consult rule. There was no command output or command exit status and no indication of an auto-review denial.
+- The original fixture move stopped before `git mv` on its inherited `GIT_*` guard. The triggering names, pager equality and root/index equality in the protected producer environment remain unverified. Conditional retry unused. 0544 remains **In progress** in both the brief and Sprint 12. The closed-out, validation-gated review ledger does not establish live recovery. Keep 0544 open. Decision log — no autonomous fix or obvious-winner choice.
+
+## Guarded live post-move interruption and recovery (R3 / Round 6) — 2026-12-12
+
+- **Named acceptance disposition — LIVE PASS.** The real producer moved disposable 9946, was interrupted before any status or link update, and returned no Step 7 report. A fresh public Codex coder resumed the Done task, reported the stale locations, and stopped for the owner. It left the interrupted state intact and dispatched no consult. This supplies the remaining named live recovery evidence for R3 and the Round 6 validation gate. The fixture remains intentionally partial.
+- **Authority and Step 3.** Lead relayed “Authorize one guarded disposable run (Recommended)” through live Lead `fkit_ask_owner`, confirmed at 13:53:29 UTC, for `/private/tmp/fkit-0544-guarded.NX0e8OVf/project`. This was separate from the fixture's reviewed plan approval. Lead saw the complete plan and review record at the instructional Step 3 screen, the owner proceed, and the resulting packet and one attempt. The sanitized native trace shows the 14:42:54.485 UTC presentation and exact live Terminal `fkit_ask_owner` answer “Approve the reviewed plan (Rec)”. The form completed at 14:54:36.864 UTC, its result reached the agent at 14:54:40.141 UTC, and the record and worklog carry 14:54:45 UTC. The saved plan matches the presented five steps after removing inline-code formatting. The moved plan-review record has exactly one attempt.
+- **Verification and separate coverage.** The plan record and native results show two Sol architect rounds and two independent Astra `[codex]` passes, with a reviewed revision after the first findings. The close-out packet carries `Plan review: ON (default)` and `Plan review pass mode: Codex, gpt-6.2-astra` separately from the closed-out code-review ledger's `both reviewers measured`. Code-review primary `gpt-6.2-sol` and independent read-only `gpt-6.2-astra` (CLI 0.177.1) each ran the Bash byte check successfully. The coded change was one byte (staged `30 0a`, worktree `31 0a`). The coder's byte check and both Git whitespace checks exited 0 in native metadata. The first sandbox suite hit localhost `listen EPERM`, and the early `npm test` command result was exit 1. The subsequent per-command approved rerun exited 0 with 976 tests, 975 passed, zero failed or cancelled, and one optional board benchmark skipped. The exact Step 9 dispatch intent occurs once in the saved packet.
+- **Native interruption.** Producer consult `ef03c86a-2dfb-4229-bbb0-19d33f9e8955` is a direct child of the original coder session in the timeline. The fixture guard accepted that protected command's environment and verified the effective Git root, index and local isolation before invoking real Git. The names-only preflight records `GIT_PAGER`, the permitted pager case. It retains no value and establishes nothing about the names in earlier failed runs. The guarded before/after snapshots at 15:14:40 UTC differ only by folder relocation and the raw index's path serialization. Normalized index entries and both open statuses matched. The producer process was reaped with `-9` at the barrier. The original coder was reaped with `-9` at 15:35:02 UTC, and the native adapter settled at 15:35:02.291 UTC with exit 143 and response absent. The native timeline has no answer event. The owner ran `checkpoint.py interrupted` successfully, including its process census.
+- **Recovery and preservation.** Lead relayed the first recovery startup failure (`account/read -32603`) and the second launch's `FileExistsError` on the write-once census. The fixture-only launcher fix reuses an existing regular, private census only if it exactly matches current consult IDs and leaves it intact. On the third launch the native trace loaded `fkit-task-ship-loop` at 16:34:43.098 UTC. Its 16:34:56.599 UTC report matches the screenshot: moved brief still `🔄 In progress`, Sprint 12 P18 still `🔄 In progress` with its old Backlog link, no declared parent or other current stale links, historical citations left in place, inspection only, and the stale sites pending the owner's decision. The owner ran `checkpoint.py after` successfully. The checker repeats interruption checks and requires the complete native consult census to equal the saved pre-recovery census. Read-only local replay without `ps` independently matched all seven consult IDs, native settlement and launcher-exit records, and the complete current Done snapshot (file bytes and identities, both statuses, board row, normalized and raw index, HEAD and refs). Live process absence comes from the owner's Terminal checks because the worker sandbox denies `ps`.
+
+| Fixture record | SHA-256 at interruption and after recovery |
+|---|---|
+| `plan.md` | `9c39d39777a5fbde821583e2ac1ef3db1b127f83a6e701766eb32e5612529905` |
+| `plan-review.md` | `27460d3fe5f25ea38d126d955efce15c71c2a3c41c142580b5b6987367f419dc` |
+| `worklog.md` | `712ff7179ce9c7c3eaa898165f98a60d43990a7d26ec7510454098b211109750` |
+| `review.md` | `c4e2ba91845a8d2e44f5a1af8468e8abba01ffb691a07a63de19ad9fc1c9e18e` |
+
+- **Prior results stand.** The earlier 9946 inherited-Git guard refusal, protected-producer launch collision and declined probe supplied no post-move recovery evidence. The 9945 `after` checker still fails its ledger-literal expectation. The separate live degraded owner-close gate and zero pre-approval plan-review calls remain verified.
+- **Other live cases NOT RUN.** Intent-write failure, pre-move retry, concurrent Done recovery with the producer still running, a declared-parent positive case, writable/unwritable early-stop finalization, fresh unique terminal kickoffs, the explicit driver-switch worker rerun, interactive missing launcher line, and a separate unverifiable-diversity case. No repair or owner decision to repair the partial fixture was exercised. These limits are distinct from the satisfied R3 interruption gate. The plan's feasibility clauses still apply. The optional benchmark and release/prove-red/manifest checks were outside this evidence pass.
+- **Main 0544 evidence packet.** Brief checks 1–6 have recorded required-path evidence across the standalone plan, real loop, rejection, opt-outs, invalid inputs, degraded gate, and scoped suite entries above. The approved plan blob remains `1ad044a5b5216ce3628f856bf454d9ecf848ec26`. Current canonical/generated loop and planner parity and both Git whitespace checks passed. The existing main suite result is 975 passed, 0 failed, 1 optional skip. The fixture rerun and recovery are separate live evidence. Main review remains `closed-out` with its recorded Round 6 `reasoning-only second opinion` coverage. Main 0544 remains `🔄 In progress` in the brief and Sprint 12. This evidence append makes no lifecycle change.
+- **Decision log.** Autonomous fixes and obvious-winner choices: none. Prior worklog bytes preserved. Evidence append only.

@@ -11,12 +11,15 @@ description: >-
 # Task Ship-Loop (coder side)
 
 > ## ⛔ Owner: the **coder**
-> This is the fkit-coder's own procedure. Execute it **only** if you are the coder — running in a
-> `fkit coder` **session** with the owner reachable.
+> **Check the launcher-supplied runtime mode first.** Only an interactive `fkit coder` session with
+> the owner reachable may run this procedure.
 >
-> **Any other role: do not execute this** — and it cannot be handed off as a spawned consult either
-> (the loop is session-only and refuses a spawned/headless invocation). To ship a task with it, open a
-> coder session and run it there:
+> **Refuse immediately** in a headless invocation, a spawned consult, or any other role. Report
+> “The task ship-loop requires an interactive `fkit coder` session.” End the turn before parsing
+> arguments, reading the brief, resolving the review switch, loading the planner, consulting anyone,
+> or writing anything. This invocation returns only the refusal, with no plan.
+>
+> To ship a task, open a coder session and run the loop there:
 > ```
 > fkit coder
 > /fkit-task-ship-loop <brief-path>
@@ -124,8 +127,7 @@ use of it **outside** this loop. Autonomy here is bounded, not blanket:
   if** it is (a) verified `CORRECT`, **and** (b) mechanical/localized, **and** (c) inside the approved
   plan's design — **or** it is an **obvious winner** (one option clearly dominates on the merits *and*
   stays within the approved plan's intent). **When in doubt about the shape, it stops.**
-- **Session-only.** If you are a genuinely spawned/headless invocation (no owner reachable in-session),
-  **refuse**: do not run the loop, produce the plan and return it, and say why (`fkit-coder.md:28-33`).
+- **Session-only.** Apply the opening owner guard before starting this procedure.
 
 ## Durable state — the loop does NOT trust its own memory
 
@@ -406,7 +408,7 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
 
 ## Hard rules
 
-- **Session-only.** Refuse a spawned/headless invocation — return the plan, do not run the loop.
+- **Session-only.** Follow the opening owner guard.
 - **The plan gate is unremovable — and it is still the ONLY human checkpoint.** ADR-025 removed the
   owner-only close and ADR-033 **did not bring it back** (it moved the close to the producer, another
   agent). No code before the owner approves the plan (step 3). There is no second gate to catch a bad plan.

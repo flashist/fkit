@@ -17,7 +17,7 @@ fkit-coder
 
 ## Context
 
-During planning for [0544](../../backlog/0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md), the coder's three review calls returned. The parent reached its 600-second deadline before returning a final answer. The Lead could establish this only by reconstructing the run. The reason for the silence after the final review is unknown. In `codex/server.mjs`, the same deadline runs during nested calls. When a child exits unsuccessfully with empty output, the fallback in `codex/diagnostics.mjs` can appear under `Startup` even after the child has done work.
+During planning for [0544](../0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md), the coder's three review calls returned. The parent reached its 600-second deadline before returning a final answer. The Lead could establish this only by reconstructing the run. The reason for the silence after the final review is unknown. In `codex/server.mjs`, the same deadline runs during nested calls. When a child exits unsuccessfully with empty output, the fallback in `codex/diagnostics.mjs` can appear under `Startup` even after the child has done work.
 
 The owner requested a sprint brief after discussing the Lead's proposal on 2026-12-10. A developer examining the next such failure should be able to tell which calls ran, what completed, and what ended the parent from local diagnostics alone.
 

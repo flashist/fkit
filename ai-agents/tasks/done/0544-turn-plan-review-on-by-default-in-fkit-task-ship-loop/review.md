@@ -1,9 +1,9 @@
 # Review — 0544
 
-Task: ai-agents/tasks/backlog/0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md
-File(s) under review: Dec 11 Build delta — claude/skills/fkit-task-ship-loop/SKILL.md and generated .agents/skills copy, codex/README.md § Single-task loop, and the matching CHANGELOG.md entry
+Task: ai-agents/tasks/done/0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md
+File(s) under review: Dec 11 supplemental headless guard — claude/skills/fkit-task-ship-loop/SKILL.md, .agents/skills/fkit-task-ship-loop/SKILL.md, codex/README.md § Single-task loop, and the matching Unreleased CHANGELOG.md addition
 Status: closed-out
-Coverage: both reviewers measured — Sol ran an inline `node --input-type=module` probe (exit 0). Astra, Codex CLI 0.175.0 (exit 0), ran an inline `node --input-type=module -e` probe (exit 0). Both executed `observe()` on an in-memory job and confirmed that `RUNNING` retains it and a final response returns the result and removes the job. The recovery and finalization instructions were reviewed by source inspection.
+Coverage: reasoning-only second opinion — the dispatcher selected `gpt-6.2-sol` for the primary and verified the fresh read-only leaf reported the requested `gpt-6.2-astra` (Codex CLI 0.175.0, exit 0, no cancellation or truncation). Astra inspected the diff and source. Sol measured launcher argument generation only.
 
 ## Reviewer findings
 
@@ -121,6 +121,26 @@ None raised. No accepted residuals recorded.
 #### Convergence call
 
 R4–R6 converge with no new work-product defect. Close out this code-review ledger under ADR-034. The task remains pending live acceptance before any closure hand-off.
+
+### Round 6 — 2026-12-11
+
+Decision: ✅ Ready to merge (validation-gated).
+
+- Scope is the owner-approved procedure-only fix in worklog.md § Build worker — headless procedure fix, 2026-12-11 (“Approve the procedure fix and reruns (Recommended)”). Both reviewers found zero new defects. No findings rows added.
+- The canonical and generated opening guards check the launcher mode before handling inputs. Interactive coder entry with the owner reachable continues to the ordinary argument and review-switch steps. Headless and spawned entry end the turn with only the refusal. The later session rules now refer back to the guard. See `claude/skills/fkit-task-ship-loop/SKILL.md:14` (“Check the launcher-supplied runtime mode first”), `:67` (“Argument”), `:130` (“Apply the opening owner guard”), and `:411` (“Follow the opening owner guard”).
+- The mode comes from launcher arguments and bindings. The session refusal is a procedure instruction. The README states that boundary and the changelog describes the resulting refusal. The standalone planner keeps its own driver-switch rules, and a worker can still perform separately requested read-only validation. See `codex/fkit.mjs:255` (“interactive: !headless”), `codex/materialize.mjs:159` (“Headless worker”), `claude/skills/fkit-plan-task/SKILL.md:49` (“a spawn with no driver's switch line”), `codex/README.md:61` (“This boundary is instructional”), and `CHANGELOG.md:40` (“stop at the loop's session guard”).
+- Fresh reviewer checks: an inline `node --input-type=module` probe over `launchArgs()` passed for interactive default, interactive session opt-out, direct headless and spawned coder modes (exit 0). It checked owner-mode instructions and tool configuration, switch output, and planner availability. The initial probe failed because it assumed a dedicated validation skill. The corrected probe checks the actual planner, and the saved verification control covers standalone validation. Generated loop and planner parity and staged and unstaged whitespace checks passed.
+- Saved evidence from worklog.md § Post-fix evidence (“The four public probes ran”): both public headless routes returned the refusal before any observed brief read or planner call. Standalone planning without a driver switch and read-only verification passed. The suite recorded 975 passed, zero failed or cancelled, and one optional benchmark skipped. Neither review pass reran those live routes or the suite. Internal argument parsing and switch evaluation were uninstrumented in the saved live probes.
+- Pending live acceptance includes interactive rejection, opt-outs, recovery, the explicit driver-switch worker case and the other unobserved cases listed in worklog.md § Post-fix evidence (“NOT RUN in this rerun”). The in-memory launcher probe does not exercise any live owner gate.
+- Historical Round 5 header evidence: Sol ran an inline `node --input-type=module` probe (exit 0). Astra, Codex CLI 0.175.0 (exit 0), ran an inline `node --input-type=module -e` probe (exit 0). Both executed `observe()` on an in-memory job and confirmed that `RUNNING` retains it and a final response returns the result and removes the job. The recovery and finalization instructions were reviewed by source inspection.
+
+#### Re-litigates settled decisions (suppressed)
+
+None.
+
+#### Convergence call
+
+The bounded code review is clean. Keep the review ledger closed out under ADR-034 and complete the pending live acceptance before handing off task closure.
 
 ## Coder response
 
