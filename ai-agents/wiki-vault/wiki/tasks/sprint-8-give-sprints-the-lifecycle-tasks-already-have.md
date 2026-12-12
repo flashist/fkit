@@ -138,6 +138,8 @@ Pulling a task onto a sprint was documented as **three** edits (board row added,
 ⛔ **The written rule is incomplete** — recorded on `backlog.md` beside the rule and on `0341`'s brief,
 because `0341` mechanizes this procedure and would otherwise mechanize the incomplete shape.
 
+**2026-12-12 update.** The historical sweep follow-up table in the archived board now points to the closed brief for [[tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sweep-c]].
+
 ## Related
 - [[tasks/sprint-9-settle-architecture-mds-truth-and-sweep-the-citation-rot]]
 - [[tasks/sprint-7-stop-manufacturing-record-repair-rows]]

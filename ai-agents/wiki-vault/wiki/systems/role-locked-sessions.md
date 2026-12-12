@@ -1,12 +1,14 @@
 # Role-Locked Sessions & the Skill Lockdown
 
 **Layer**: shared
-**Key files**: `claude/skills-for-role.sh` (`skills_for_role()` — the single source of truth), `claude/fkit-claude.sh` (`build_settings()`), `claude/skill-ownership-hook.sh` (the `PreToolUse` skill-ownership gate), `claude/agents/fkit-*.md`, `.fkit/settings/<role>.json`
+**Key files**: `codex/server.mjs`, `codex/fkit.mjs`, `claude/skills-for-role.sh` (`skills_for_role()` — the single source of truth), `claude/fkit-claude.sh` (`build_settings()`), `claude/skill-ownership-hook.sh` (the `PreToolUse` skill-ownership gate), `claude/agents/fkit-*.md`, `.fkit/settings/<role>.json`
 
 ## Summary
 Every fkit session is pinned to exactly one role. `fkit <role>` launches `claude --agent fkit-<role>` with generated `--settings`, so the session gets that role's system prompt and **only its own `/fkit-*` skills** — every other fkit skill is denied. *(Until 2026-07-18 the lock also carried a per-role **tool allowlist**; ADR-022 relaxed that half — see below.)*
 
 This is what makes *"the coder cannot run the reviewer's procedure"* a **fact rather than a request**. It replaced an earlier model where a single lead session "wore hats" — which was prompt-enforced, and therefore exactly as strong as the model's willingness to comply.
+
+**2026-12-12 update.** On the public Codex path, `fkit_roles` checks the caller’s fixed role on each skill request and generated `.agents/skills/fkit-*/` procedures expose the role’s allowed workflow. Consults start fresh workers. A caller that receives a run ID polls with `fkit_wait`. The Codex guide documents two hops for ordinary consults and a separate read-only adversarial pass. Private consult diagnostics are covered in [[tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]]. The Claude hook mechanism below describes the original adapter.
 
 ## Architecture
 

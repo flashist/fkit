@@ -31,6 +31,10 @@ The read-side half — making `/fkit-status` report this board **only on request
 
 > ✅ **Dated note 2026-10-23 (sync `5ccf2c2`→`185ac5e`) — one row closed in place.** `0538` (refuse foreign host names in the shipped reader) reads `✅ Done (agent-closed — not owner-verified)`, its link re-pointed to `tasks/done/` → [[tasks/refuse-reads-from-a-foreign-host-name-in-the-shipped-fkit-board-reader]]. No other row changed (the `0540` row was already on the board at `5ccf2c2`). Fresh `throughput.mjs` at `185ac5e` (reads git, writes nothing): **open 186 · repair 23 (12.4%) · excl. source defects 22 (11.8%)**; W43 so far 16 created / 27 closed.
 
+### Backlog board update, 2026-12-12
+
+The board records [[tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sweep-c]] as done and points its historical `0474` move to the closed [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]] brief. It adds `0546` in Backlog for broader Codex coder-session and plain-plan verification after [[tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]].
+
 ## Related
 - [[tasks/report-backlog-board-in-fkit-status-on-request-only]] — task 68, the status read-side; depends on this board's format
 - [[tasks/filter-fkit-status-board-to-open-tasks]] — task 65; its open-work filter applies to the backlog board too, with no special-casing

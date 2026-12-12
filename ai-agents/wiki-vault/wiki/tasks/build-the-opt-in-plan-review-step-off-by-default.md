@@ -45,6 +45,8 @@ ADR-032); nothing about it may be removed or weakened.
 
 > ⚠️ **Dated note 2026-10-23 (sync `96c7263`→`5ccf2c2`) — 13 more trial logs; the trial is still open.** On 2026-10-20 a spawned producer back-filled one log per task from existing files (owner, *"Count all 13, log each (Recommended)"*): `reports/2026-10-20-plan-review-trial-<NNNN>.md` for `0284`, `0334`, `0385`, `0503`, `0507`, `0508`, `0510`, `0516` (Sprint 12) and `0526`–`0530` (Sprint 13). Time added before the owner saw a plan: about 9½–31 min per task, mostly estimates; *"did it help?"* not asked. `0474` moved to Sprint 12 at Sprint 10's close and stays open; no default change is ruled.
 
+**2026-12-12 update.** The trial referred to above [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner|closed through Sprint 12]]. Its owner ruling led to [[decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional]] and the later session design in [[decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]].
+
 ## Related
 - [[decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default]] — the decision
 - [[decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]] · [[decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]] — the plan gate, unchanged

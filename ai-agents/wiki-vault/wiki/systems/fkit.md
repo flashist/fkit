@@ -1,7 +1,7 @@
 # fkit
 
 **Layer**: shared
-**Key files**: `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
+**Key files**: `bin/fkit`, `codex/README.md`, `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
 
 ## Summary
 fkit is a **team of seven role-scoped AI agents for software development** — producer, coder, reviewer, adversarial reviewer, architect, wiki librarian, and an **orchestrating lead** — that a developer installs once and then runs inside their own project. It is **not an application**: no build step, no server, no database, no runtime state outside files, and no test suite.
@@ -15,6 +15,10 @@ fkit is a **team of seven role-scoped AI agents for software development** — p
 The product thesis: AI coding assistants collapse product decisions, implementation, and review into one undifferentiated chat loop with **no separation of authority** — the same agent proposes a design, writes the code, and approves it. fkit's answer is a small team with **distinct authority**, coordinating over **files in git** rather than shared runtime state. This repository *is* the framework, and it dogfoods itself.
 
 > **One runtime: Claude Code native + Codex** ([[decisions/adr-009-claude-code-native-is-the-only-runtime]]). fkit formerly shipped on Omnigent; that runtime was **deleted in Sprint 2** — see [History](#history--fkit-formerly-ran-on-omnigent).
+
+**2026-12-12 update.** The public `bin/fkit` launcher runs Codex role sessions as documented in `ai-agents/knowledge-base/PROJECT.md`, `ai-agents/knowledge-base/architecture.md` and `codex/README.md`. The system material below describes the earlier Claude topology and its shared file contracts. Canonical role and procedure sources still live under `claude/`.
+
+The Codex launcher generates role-scoped procedures. Its dispatcher starts fresh consult workers and checks role ownership. Interactive coder sessions use the instructional owner gate, with the single-task loop integration recorded in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]. See [[systems/role-locked-sessions]] for access boundaries.
 
 ## Architecture
 

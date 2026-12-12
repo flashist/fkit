@@ -4871,3 +4871,31 @@ Task 0380: partial — not ready to close
 - Re-grep after: **0** `backlog/0380-` hits. Other vault mentions of `0380` are task IDs or historical log text, not paths — left unchanged. No links added or removed, so no back-link or `index.md` change.
 - Scope: 1 page updated, plus this entry. Nothing committed or staged. No secrets.
 - No tracked task completed by this run.
+
+## 2026-12-12 — ingest
+- Sync window: 185ac5e07e918c089ed3afd23496587315342000 → HEAD (0b0d7992f3b9c3423ed6d23e0510c3dfb4c3359b)
+- Changed source files detected: 54 unique paths, 19 eligible.
+- Ingested: `ai-agents/knowledge-base/PROJECT.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/knowledge-base/architecture.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md` → updated [[wiki/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default.md` → updated [[wiki/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md` → created [[wiki/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional.md` → created [[wiki/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]]
+- Ingested: `ai-agents/knowledge-base/reports/2026-10-24-design-plan-review-on-by-default-session-paths.md` → incorporated into [[wiki/tasks/design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task]]
+- Ingested: `ai-agents/knowledge-base/reports/2026-10-24-plan-review-trial-summary.md` → incorporated into [[wiki/tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
+- Ingested: `ai-agents/sprints/done/sprint-10.md` → updated [[wiki/tasks/sprint-10-the-0472-0482-batch]]
+- Ingested: `ai-agents/sprints/done/sprint-8.md` → updated [[wiki/tasks/sprint-8-give-sprints-the-lifecycle-tasks-already-have]]
+- Ingested: `ai-agents/sprints/sprint-12.md` → updated [[wiki/tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]]
+- Ingested: `ai-agents/tasks/cancelled/0543-turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task/brief.md` → created [[wiki/tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]]
+- Ingested: `ai-agents/tasks/done/0380-delta-ingest-the-closed-task-backlog-bounded-out-of-sweep-c/brief.md` → created [[wiki/tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sweep-c]]
+- Ingested: `ai-agents/tasks/done/0474-trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner/brief.md` → created [[wiki/tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]
+- Ingested: `ai-agents/tasks/done/0541-make-plan-review-the-default-for-the-sprint-loop-with-an-opt-out-parameter/brief.md` → created [[wiki/tasks/make-plan-review-the-default-for-the-sprint-loop-with-an-opt-out-parameter]]
+- Ingested: `ai-agents/tasks/done/0542-design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task/brief.md` → created [[wiki/tasks/design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task]]
+- Ingested: `ai-agents/tasks/done/0544-turn-plan-review-on-by-default-in-fkit-task-ship-loop/brief.md` → created [[wiki/tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]
+- Ingested: `ai-agents/tasks/done/0547-explain-codex-consult-timeouts-with-a-local-run-timeline/brief.md` → created [[wiki/tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]]
+- Skipped (outside normal scope): 6 open briefs, 29 task artifacts.
+- Updated related pages: [[wiki/decisions/adr-009-claude-code-native-is-the-only-runtime]], [[wiki/systems/review-and-model-diversity]], [[wiki/systems/role-locked-sessions]], [[wiki/tasks/build-the-opt-in-plan-review-step-off-by-default]], [[wiki/tasks/sweep-c-the-wiki-vault-resyncs-as-one-pass]].
+- Targeted lint: 9 pages created, 12 updated, affected links indexed and reciprocal. No new index duplicates.
+- ⚠️ Source follow-ups: ADR-060 describes the October design, and the later Codex scope is recorded in task 0544. Task 0546 retains its filing-time dependency statement about 0544 and 0543. The later brief and Sprint 12 record remove that dependency. The October Sprint 12 addenda describe the earlier scope.
+- ⚠️ Verification limits: task 0541's fresh interactive check was marked NOT RUN at close. Task 0544's 9945 fixture checker remains red on a ledger wording expectation, and the task worklog lists additional live cases that were not run.

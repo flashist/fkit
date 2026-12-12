@@ -54,6 +54,10 @@ Task 53 applies the single contract edit this requires: a scoped note in `fkit-c
 > that appended line, not edited). ⚠️ The added lines shift ADR-019's later line numbers; other documents' `ADR-019:NN`
 > cites, already stale, are now further off — Backlog task `0516` (open) is filed to fix them.
 
+### Plan-approval mechanism update, 2026-12-12
+
+The 2026-10-26 source note preserves the owner-last gate and records the Claude decision to review before entering plan mode on the on path. [[decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]] records that design and the probe. For the public Codex single-task loop, [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]] records an instructional gate on both paths and requires the actual approval answer, channel and time.
+
 ## Related
 - [[decisions/adr-020-per-task-plan-and-worklog-artifacts]] — the `plans/` + `worklogs/` artifacts this loop writes (the autonomy boundary and audit trail)
 - [[decisions/adr-018-pretooluse-skill-ownership-hook-replaces-consult-skills-exception-list]] — the hook that makes "only the coder can run this skill" structural, at any depth

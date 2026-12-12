@@ -1,7 +1,7 @@
 # ADR-056: Opt-in plan review — agents approve the plan and Codex attacks it before the owner does, switched per sprint-loop run, off by default
 
 **Date**: 2026-10-06
-**Status**: accepted *(one ⚠️ dated correction below Decision 5, 2026-10-06; no decision overturned)*
+**Status**: accepted — amended by ADR-059, ADR-060 and the owner ruling of 2026-12-10
 
 **Extends, does not supersede**: [[decisions/adr-020-per-task-plan-and-worklog-artifacts]] (a new per-task file, `plan-review.md`); sits beside [[decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]] Decision 2 and [[decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]] Decisions 3 / 7 (the plan gate). All three stay `accepted`, each with a dated ⚠️ pointer note here.
 
@@ -113,6 +113,10 @@ convert the task store.
 >   ruling to make it the default** — Decision 9 still needs a new owner ruling; `0474` stays open.
 
 > ⚠️ **Dated pointer 2026-10-23 (sync `96c7263`→`5ccf2c2`) — 13 more trial logs.** On 2026-10-20 a spawned producer back-filled one trial log per task for `0474` from existing files (owner, *"Count all 13, log each (Recommended)"*): `ai-agents/knowledge-base/reports/2026-10-20-plan-review-trial-<NNNN>.md` for `0284`, `0334`, `0385`, `0503`, `0507`, `0508`, `0510`, `0516` (Sprint 12) and `0526`–`0530` (Sprint 13). Time added, "plan ready" → "presented to the owner": **about 9½ to 31 minutes per task, mostly estimates**. "Did it help?" and "fresh launch?" are marked *not asked / unknown* — written from the files only. ⛔ **No default change is ruled**; `0474` stays open (`🔄 In progress` on Sprint 12).
+
+### Amendments through 2026-12-12
+
+[[decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional]] changed the sprint-loop default, and [[decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]] covers the session design. The owner amendment dated 2026-12-10 directs agents to resolve amendments they can recommend, including independent findings, and to ask the owner when they cannot recommend a choice. Review the revised plan before mandatory final owner approval. That amendment supersedes the earlier round-count escalation and post-Codex freeze.
 
 ## Related
 - [[decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]] · [[decisions/adr-020-per-task-plan-and-worklog-artifacts]] · [[decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]] — each carries a pointer note here

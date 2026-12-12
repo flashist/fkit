@@ -1,7 +1,7 @@
 # Sprint 10 — the `0472`–`0482` batch: steadier and faster checks, a correct `fkit update`, honest docs, opt-in plan review, and the owner-involvement record (Phase A only)
 
 **Source**: `ai-agents/sprints/done/sprint-10.md` *(archived 2026-10-15; was `ai-agents/sprints/sprint-10.md`)*
-**Status**: in-progress — line-3 banner `🔄 In progress — 2026-10-04` (read at `79a7dbf`, 2026-10-10)
+**Status**: done — archived 2026-10-15 (agent-closed — not owner-verified)
 **Sprint/Tag**: Sprint 10 · opened 2026-10-04 · driven by `/fkit-sprint-ship-loop` from `fkit-lead` sessions
 > ✅ *Dated update 2026-10-14 (sync `79a7dbf`→`baf6a4e`), lines above left as written:* banner unchanged —
 > still `🔄 In progress — 2026-10-04` at `baf6a4e`; the board now has **24 rows** (owner ruling R11, below).
@@ -125,6 +125,10 @@ text verified as the owner's verbatim words.**
   > gate — recorded as an observation, nothing filed. The task stays agent-closed, not owner-verified.
 - **Board edits recorded:** each pulled row on the Backlog board now leads with `➡️ Moved to Sprint 10 —
   priority P<n>` (row kept), per the Backlog board's *"Off:"* rule.
+
+### Trial follow-up, 2026-12-12
+
+The archived board’s moved row now points to the Done brief for [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]. Sprint 10 closed on 2026-10-15. The trial closed through Sprint 12.
 
 ## Related
 - [[tasks/sprint-11-fkit-aiboard-convergence]] — the board that left `10` empty; Sprint 10 opened after it closed

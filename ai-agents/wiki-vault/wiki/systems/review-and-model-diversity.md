@@ -8,6 +8,8 @@ fkit's review is deliberately **two-model**. The lead reviewer (`fkit-reviewer`,
 
 The failure this exists to prevent is a same-model "second opinion": the model that wrote the code reviewing its own work, and the **unearned confidence** that produces. A review that *reads* complete but isn't is worse than no review — so degradation is **loud and mandatory**, never a footnote.
 
+**2026-12-12 update.** The public Codex runtime selects the review pair from project settings. Both reviewers can resolve to the same CLI default. A shared model, unknown diversity or unusable second opinion makes the pass visibly partial and leaves closure to the owner. The independent worker is read-only. Measured coverage needs recorded behavioral evidence. The plan-pass mode and code-review coverage are separate in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]. See `codex/README.md` for current runtime behavior. The invocation below records the earlier Claude adapter.
+
 ## Architecture
 
 ### The adversarial pass

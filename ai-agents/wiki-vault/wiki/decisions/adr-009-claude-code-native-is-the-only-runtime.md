@@ -63,6 +63,10 @@ Dependency 3 exposed a **live defect**: `claude/fkit-claude.sh` contained **no u
 - **fkit's only automated check died with it** — `omnigent/validate-bundles.sh` ([[decisions/adr-003-ci-runs-validate-bundles]]). Nothing replaced it. This is now the project's top structural risk.
 - ADRs 003, 004, 006, 007 describe Omnigent-only mechanics and were marked **superseded** once the code was actually removed. **ADR-005's *rule* survives** — only its mechanism died.
 
+### Runtime update, 2026-12-12
+
+`ai-agents/knowledge-base/PROJECT.md` and `ai-agents/knowledge-base/architecture.md` now identify `bin/fkit` as the public Codex launcher. They point to `codex/README.md` for current setup and worker topology. The decision above records the earlier move away from Omnigent.
+
 ## Related
 - [[systems/fkit]]
 - [[decisions/adr-008-claude-code-native-port-alongside-omnigent]]
