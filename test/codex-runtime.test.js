@@ -1,8 +1,8 @@
 // Exercise the role boundary at the public CLI and MCP transports without account access.
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync, mkdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmdirSync, rmSync, writeFileSync, mkdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import { constants as osConstants, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -42,7 +42,13 @@ else if (args.includes('list')) {
   return { root, env, cli };
 }
 
-test('Codex setup preserves owner records, installs every registered procedure, and selects scoped roles', t => {
+// Independent projects can exercise language settings during the mandatory 30-second poll.
+describe('Codex role sessions', { concurrency: 2 }, () => {
+  test('a slow consult can be polled and collected or explicitly cancelled', { timeout: 90000 }, pollConsult);
+  describe('Project language and procedure setup', { concurrency: false }, languageContracts);
+});
+
+function checkSetup(t) {
   const { root, cli } = fixture(t);
   writeFileSync(join(root, 'AGENTS.md'), '# Owner instructions\n');
   cli('setup');
@@ -59,7 +65,12 @@ test('Codex setup preserves owner records, installs every registered procedure, 
     assert.equal(preview.settings.runtime, 'codex');
     assert.equal(preview.settings.model, null);
     assert.deepEqual(preview.skills, skills);
+    assert.equal(preview.skills.includes('fkit-language'), role === 'lead');
     assert.equal(preview.sandbox, role === 'adversarial-reviewer' ? 'read-only' : 'workspace-write');
+  }
+  const shared = map.lead.filter(name => name !== 'fkit-language');
+  for (const args of [['lead', '--exec', 'task'], ['lead', '--prompt-file', 'task.md'], ['consult', 'lead'], ['lead', '--runtime', 'claude']]) {
+    assert.deepEqual(JSON.parse(cli(...args, '--preview')).skills, shared);
   }
   for (const role of ['lead', 'producer', 'wiki', 'coder']) {
     const flags = launchArgs(root, role, loadSettings(root), '', false);
@@ -70,7 +81,7 @@ test('Codex setup preserves owner records, installs every registered procedure, 
       assert.ok(readFileSync(path, 'utf8').includes(`call fkit_consult with role "${owner}"`));
     }
   }
-});
+}
 
 test('review dispatcher rejects foreign skills and distinguishes same-model and independent passes', async t => {
   const { root, env, cli } = fixture(t);
@@ -105,7 +116,7 @@ test('review dispatcher rejects foreign skills and distinguishes same-model and 
   await stopped;
 });
 
-test('a slow consult can be polled and collected or explicitly cancelled', { timeout: 90000 }, async t => {
+async function pollConsult(t) {
   const { root, env, cli } = fixture(t);
   gitTimelineProject(root);
   cli('setup');
@@ -156,7 +167,7 @@ test('a slow consult can be polled and collected or explicitly cancelled', { tim
   const stopped = once(server, 'exit');
   server.stdin.end();
   await stopped;
-});
+}
 
 const timelineDirectory = root => join(root, '.fkit/consult-timeline');
 const workerExecutable = root => join(root, 'bin/codex');
@@ -1087,3 +1098,593 @@ test('Codex output limit and shutdown preserve the reason and raw OS status', { 
     assert.equal(journalFor(root, signalled.id).events.find(event => event.event === 'exit').signal, 'SIGVTALRM');
   }
 });
+
+const languageSkill = '.agents/skills/fkit-language/SKILL.md';
+const preference = '.fkit/owner-language.json';
+const formChoice = { operation: 'ask', question: 'Choose a language', english: 'English (default)', russian: 'Russian', explanation: 'Explain more, then ask again' };
+const ordinary = { question: 'Proceed?', options: ['Yes', formChoice.explanation], explanation: formChoice.explanation };
+const ruChoice = { operation: 'ask', question: 'На каком языке общаться?', english: 'Английский (по умолчанию)', russian: 'Русский', explanation: 'Объяснить подробнее, затем спросить снова' };
+const record = language => ({ schemaVersion: 1, language });
+const savedLanguage = root => JSON.parse(readFileSync(join(root, preference), 'utf8'));
+const serverFlags = args => JSON.parse(args.find(arg => arg.startsWith('mcp_servers.fkit_roles.args=')).slice('mcp_servers.fkit_roles.args='.length));
+const calls = root => readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+
+function interactiveFixture(t) {
+  const project = fixture(t);
+  const { root, env } = project;
+  // The launcher checks for a terminal before it can reach the offline CLI double.
+  const tty = join(root, 'terminal.cjs');
+  writeFileSync(tty, "Object.defineProperty(process.stdin, 'isTTY', { value: true });");
+  modifyStub(root, "else if (args.includes('exec'))", `else if (args.includes('--')) {
+    fs.appendFileSync('calls.jsonl', JSON.stringify(args) + '\\n');
+    if (args.at(-1).includes('fresh fkit project')) {
+      if (fs.existsSync(${JSON.stringify(languageSkill)})) process.exit(4);
+      fs.writeFileSync('ai-agents/knowledge-base/PROJECT.md', '# Initialized project');
+    }
+  } else if (args.includes('exec'))`);
+  project.open = (...args) => spawnSync(join(KIT, 'bin/fkit'), args, {
+    cwd: root, env: { ...env, NODE_OPTIONS: '--require=' + JSON.stringify(tty) },
+    encoding: 'utf8', input: '1\n', timeout: 10000,
+  });
+  return project;
+}
+
+async function ownerSession(t, { root, env }, {
+  role = 'lead', mode = 'interactive', runtime = 'codex', chain = [role], forms = true, locale,
+  args = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, randomUUID(),
+    JSON.stringify({ runtime }), 'null', ...(locale ? [locale] : [])],
+} = {}) {
+  const server = spawn(process.execPath, args, { cwd: root, env });
+  t.after(() => server.kill());
+  const lines = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+  const next = async () => JSON.parse((await lines.next()).value);
+  const send = (...messages) => server.stdin.write(messages.map(message => JSON.stringify({ jsonrpc: '2.0', ...message }).replaceAll('\u2028', '\\u2028')).join('\n') + '\n');
+  let sequence = 0;
+  function request(method, params) {
+    const id = ++sequence;
+    send({ id, method, params });
+    return id;
+  }
+  async function result(id) {
+    const response = await next();
+    assert.equal(response.id, id, JSON.stringify(response));
+    return response.result;
+  }
+  const start = (body, name = 'fkit_language') => request('tools/call', { name, arguments: body });
+  async function finish(id, failure) {
+    const response = await result(id);
+    const text = response.content[0].text;
+    if (failure) {
+      assert.equal(response.isError, true, text);
+      assert.match(text, failure);
+      return;
+    }
+    assert.ok(!response.isError, text);
+    return JSON.parse(text);
+  }
+  const language = (body, failure) => finish(start(body), failure);
+  async function form() {
+    const { method, id, params } = await next();
+    assert.equal(method, 'elicitation/create', JSON.stringify(params));
+    assert.equal(params.mode, 'form');
+    return { id, ...params.requestedSchema.properties.answer };
+  }
+  const accept = (field, answer) => ({ id: field.id, result: { action: 'accept', content: { answer } } });
+  const cancel = requestId => ({ method: 'notifications/cancelled', params: { requestId } });
+  async function choose(choice, custom, body = formChoice) {
+    const id = start(body);
+    const first = await form();
+    send(accept(first, custom === undefined ? choice : first.enum.at(-1)));
+    if (custom !== undefined) send(accept(await form(), custom));
+    return finish(id);
+  }
+  await result(request('initialize', { capabilities: forms ? { elicitation: { form: {} } } : { elicitation: { url: {} } } }));
+  const tools = (await result(request('tools/list'))).tools.map(tool => tool.name);
+  return { tools, start, send, form, finish, result, accept, cancel, choose, language, runId: args[5] };
+}
+
+function languageContracts() {
+  test('Codex setup preserves owner records, installs every registered procedure, and selects scoped roles', checkSetup);
+
+  test('local installation includes language storage and procedure and rejects incomplete packages', t => {
+    const { root, env } = fixture(t);
+    const share = join(realpathSync(root), 'share');
+    const install = (source, target) => spawnSync('sh', [join(source, 'install.sh'), '--local'], {
+      cwd: root, encoding: 'utf8', env: { ...env, FKIT_BIN: join(root, 'bin'), FKIT_SHARE: target },
+    });
+    const installed = install(KIT, share);
+    assert.equal(installed.status, 0, installed.stderr);
+    const setup = spawnSync(join(root, 'bin/fkit'), ['setup'], { cwd: root, env, encoding: 'utf8' });
+    assert.equal(setup.status, 0, setup.stderr);
+    assert.match(readFileSync(join(root, languageSkill), 'utf8'), /<!-- fkit-codex-generated -->\s*$/);
+    assert.ok(!existsSync(join(root, preference)));
+    copyFileSync(join(KIT, 'install.sh'), join(share, 'install.sh'));
+    for (const file of ['owner-language.mjs', 'skills/fkit-language/SKILL.md']) {
+      unlinkSync(join(share, 'codex', file));
+      const incomplete = install(share, join(root, 'second'));
+      assert.notEqual(incomplete.status, 0);
+      assert.match(incomplete.stderr, /runtime package is incomplete/);
+      copyFileSync(join(KIT, 'codex', file), join(share, 'codex', file));
+    }
+  });
+
+  test('language skill follows interactive Lead selection after intake, menu and direct launch', t => {
+    const { root, open, cli } = interactiveFixture(t);
+    const skill = join(realpathSync(root), languageSkill);
+    const pref = join(root, preference);
+    cli('configure', '--model', 'primary');
+    const settings = join(root, '.fkit/model-settings.json');
+    const before = readFileSync(settings);
+    writeFileSync(join(root, '.fkit/intake.md'), 'Fixture intake');
+    const fresh = open();
+    assert.equal(fresh.status, 0, fresh.stderr + fresh.stdout);
+    const [producer, lead] = calls(root);
+    assert.match(producer.at(-1), /fresh fkit project.*language "en"/);
+    assert.match(lead.at(-1), /Greet the owner.*language "en"/);
+    assert.ok(existsSync(skill));
+    assert.ok(!existsSync(pref));
+    for (const [args, enabled] of [[producer, false], [lead, true]]) {
+      assert.ok(args.some(arg => arg.includes(`{path=${JSON.stringify(skill)},enabled=${enabled}}`)));
+      assert.equal(args.includes('mcp_servers.fkit_roles.tools.fkit_language.approval_mode="approve"'), enabled);
+      assert.equal(serverFlags(args).at(-1), 'en');
+    }
+    unlinkSync(skill);
+    writeFileSync(pref, JSON.stringify(record('ru')));
+    const menu = open();
+    assert.equal(menu.status, 0, menu.stderr);
+    assert.ok(existsSync(skill));
+    assert.equal(serverFlags(calls(root).at(-1))[2], 'lead');
+    for (const role of ['lead', 'adversarial-reviewer']) {
+      const result = open(role);
+      assert.equal(result.status, 0, result.stderr);
+      const flags = calls(root).at(-1);
+      assert.match(flags.at(-1), /Greet .*language "ru"/);
+      assert.match(flags.find(arg => arg.startsWith('developer_instructions=')), /Owner language at launch: \\"ru\\"/);
+      assert.equal(serverFlags(flags).at(-1), 'ru');
+    }
+    writeFileSync(skill, 'Owner copy');
+    for (const args of [['setup'], ['lead']]) {
+      const conflict = open(...args);
+      assert.notEqual(conflict.status, 0);
+      assert.match(conflict.stderr, /unowned skill/);
+    }
+    cli('lead', '--exec', 'fixture');
+    const headless = calls(root).at(-1);
+    assert.ok(headless.some(arg => arg.includes(`{path=${JSON.stringify(skill)},enabled=false}`)));
+    assert.ok(!headless.some(arg => arg.includes('tools.fkit_language.')));
+    assert.equal(open('coder').status, 0);
+    assert.equal(readFileSync(skill, 'utf8'), 'Owner copy');
+    assert.deepEqual(readFileSync(settings), before);
+    assert.deepEqual(savedLanguage(root), record('ru'));
+  });
+
+  test('only an interactive root Codex Lead can load the language procedure or call its tool', { timeout: 15000 }, async t => {
+    const project = fixture(t);
+    project.cli('setup');
+    for (const settings of [{}, { mode: 'headless' }, { role: 'coder' }, { chain: ['producer', 'lead'] },
+      { runtime: 'claude', mode: 'native-owner' }, { runtime: 'claude' }]) {
+      const session = await ownerSession(t, project, settings);
+      const allowed = !Object.keys(settings).length;
+      assert.equal(session.tools.includes('fkit_language'), allowed);
+      const skill = await session.result(session.start({ name: 'fkit-language' }, 'fkit_skill'));
+      if (allowed) {
+        assert.match(skill.content[0].text, /name: fkit-language/);
+        assert.deepEqual(await session.language({ operation: 'read' }), { available: true, saved: false, active: 'en', language: 'en' });
+        await session.language({ operation: 'replace' }, /Unknown language operation/);
+        await session.language({ operation: 'read', language: 'ru' }, /Unexpected/);
+      } else {
+        assert.equal(skill.isError, true);
+        assert.match(skill.content[0].text, /cannot load/);
+        for (const operation of ['read', 'ask', 'save', 'explain', 'dismiss']) await session.language({ operation }, /interactive root Codex Lead/);
+      }
+    }
+    assert.ok(!existsSync(join(project.root, preference)));
+  });
+
+  test('language receipts bind displayed choices, session locale and exact custom answers', { timeout: 15000 }, async t => {
+    const project = interactiveFixture(t);
+    const { root, open, cli } = project;
+    cli('configure', '--model', 'primary');
+    const settings = join(root, '.fkit/model-settings.json');
+    const before = readFileSync(settings);
+    const launch = open('lead');
+    assert.equal(launch.status, 0, launch.stderr);
+    const args = serverFlags(calls(root)[0]);
+    const lead = await ownerSession(t, project, { args });
+    const other = await ownerSession(t, project);
+    const { start, finish, form, send, accept, choose, language } = lead;
+    async function ordinaryQuestion(session, body, title, custom) {
+      const id = session.start(body, 'fkit_ask_owner');
+      const field = await session.form();
+      assert.equal(field.title, title);
+      assert.deepEqual(field.enum, [...body.options, custom]);
+      session.send(session.accept(field, body.explanation));
+      const answer = await session.finish(id);
+      assert.equal(answer.kind, 'explain');
+      assert.equal(answer.answer, body.explanation);
+      assert.equal(answer.answered, false);
+    }
+    await ordinaryQuestion(lead, ordinary, 'Your answer', 'Write another answer');
+    await language({ operation: 'save', language: 'ru' }, /No matching/);
+    await language({ operation: 'save', receipt: 'invented' }, /No matching/);
+    await language({ ...formChoice, russian: formChoice.english }, /distinct/);
+    await language({ ...formChoice, russian: 'Write another answer' }, /reserved/);
+    await finish(start({ ...ordinary, options: [ordinary.explanation, 'Yes'] }, 'fkit_ask_owner'), /last/);
+    const russian = await choose(formChoice.russian);
+    assert.equal(russian.answer, 'Russian');
+    const save = { operation: 'save', receipt: russian.receipt };
+    await other.language(save, /No matching/);
+    await language({ ...save, language: 'en' }, /Unexpected/);
+    await language({ ...save, operation: 'explain' }, /custom/);
+    assert.ok(!existsSync(join(root, preference)));
+    assert.equal((await language(save)).language, 'ru');
+    await language(save, /No matching/);
+    assert.deepEqual(savedLanguage(root), record('ru'));
+    assert.equal(lstatSync(join(root, preference)).mode & 0o777, 0o600);
+    const localized = { question: 'Продолжить?', options: ['Да', ruChoice.explanation], explanation: ruChoice.explanation };
+    await ordinaryQuestion(lead, localized, 'Ваш ответ', 'Написать свой ответ');
+    await ordinaryQuestion(other, ordinary, 'Your answer', 'Write another answer');
+    assert.deepEqual(await other.language({ operation: 'read' }), { available: true, language: 'ru', active: 'en', saved: true });
+    const id = start(ruChoice);
+    const first = await form();
+    assert.deepEqual(first.enum, [ruChoice.english, ruChoice.russian, ruChoice.explanation, 'Написать свой ответ']);
+    send(accept(first, first.enum.at(-1)));
+    const text = await form();
+    assert.equal(text.title, 'Напишите свой ответ');
+    send(accept(text, '  Français  '));
+    const custom = await finish(id);
+    assert.equal(custom.answer, first.enum.at(-1));
+    assert.equal(custom.comment, '  Français  ');
+    assert.equal(custom.kind, 'custom');
+    assert.equal((await language({ operation: 'save', receipt: custom.receipt })).language, 'Français');
+    const fr = { operation: 'ask', question: 'Langue ?', english: 'Anglais (par défaut)', russian: 'Russe', explanation: 'Expliquer puis redemander' };
+    await language(fr, /localized labels/);
+    const labels = { answer: 'Votre réponse', custom: 'Autre réponse', text: 'Écrivez votre réponse' };
+    const decision = { question: 'Continuer ?', options: ['Oui', fr.explanation], labels };
+    await finish(start(decision, 'fkit_ask_owner'), /localized explanation/);
+    await ordinaryQuestion(lead, { ...decision, explanation: fr.explanation }, labels.answer, labels.custom);
+    const english = await choose(fr.english, undefined, { ...fr, labels });
+    assert.equal(english.answer, fr.english);
+    assert.equal((await language({ operation: 'save', receipt: english.receipt })).language, 'en');
+    assert.deepEqual(savedLanguage(root), record('en'));
+    await ordinaryQuestion(lead, ordinary, 'Your answer', 'Write another answer');
+    assert.deepEqual(readFileSync(settings), before);
+  });
+
+  test('language explanation and dismissal consume only the matching answer or chat choice', { timeout: 10000 }, async t => {
+    const project = fixture(t);
+    const { choose, language } = await ownerSession(t, project);
+    const standing = await choose(formChoice.explanation);
+    assert.equal(standing.kind, 'explain');
+    assert.equal(standing.receipt, undefined);
+    assert.ok(standing.pending);
+    const chat = { operation: 'save', pending: standing.pending, language: 'Russian' };
+    assert.ok(!existsSync(join(project.root, preference)));
+    assert.equal((await language(chat)).language, 'ru');
+    await language(chat, /No matching/);
+
+    const dismissed = await choose(null, 'Never mind', ruChoice);
+    assert.equal(dismissed.comment, 'Never mind');
+    const dismiss = { operation: 'dismiss', receipt: dismissed.receipt };
+    assert.deepEqual(await language(dismiss), { dismissed: true });
+    for (const operation of ['save', 'explain']) await language({ ...dismiss, operation }, /No matching/);
+    await language({ operation: 'save', pending: dismissed.receipt, language: 'en' }, /No matching/);
+    assert.deepEqual(savedLanguage(project.root), record('ru'));
+    const typed = await choose(null, 'Это изменит файлы?', ruChoice);
+    assert.equal(typed.answer, 'Написать свой ответ');
+    assert.equal(typed.comment, 'Это изменит файлы?');
+    await language(dismiss, /No matching/);
+    const explanation = { operation: 'explain', receipt: typed.receipt };
+    const { pending } = await language(explanation);
+    assert.ok(pending);
+    await language(explanation, /No matching/);
+    await language({ operation: 'save', receipt: typed.receipt }, /No matching/);
+    assert.equal((await language({ operation: 'read' })).active, 'ru');
+    const answer = { operation: 'save', language: 'английский', pending };
+    assert.equal((await language(answer)).language, 'en');
+    await language(answer, /No matching/);
+
+    const old = await choose(formChoice.explanation);
+    const revoke = { operation: 'dismiss', pending: old.pending };
+    assert.deepEqual(await language(revoke), { dismissed: true });
+    await language({ ...chat, pending: old.pending }, /No matching/);
+    const stale = await choose(formChoice.russian);
+    const newer = await choose(formChoice.explanation);
+    await language({ operation: 'save', receipt: stale.receipt }, /No matching/);
+    await language(revoke, /No matching/);
+    assert.equal((await language({ ...chat, pending: newer.pending })).language, 'ru');
+  });
+
+  test('language cancellation and supersession cannot create form or chat authority', { timeout: 10000 }, async t => {
+    const project = fixture(t);
+    const { start, form, send, finish, accept, cancel, language, choose } = await ownerSession(t, project);
+    const selected = await choose(formChoice.russian);
+    await language({ operation: 'save', receipt: selected.receipt });
+    const pending = (await choose(ruChoice.explanation, undefined, ruChoice)).pending;
+    for (const action of ['cancel', 'decline']) {
+      for (const custom of [false, true]) {
+        const id = start(ruChoice);
+        let field = await form();
+        if (custom) {
+          send(accept(field, field.enum.at(-1)));
+          field = await form();
+        }
+        send({ id: field.id, result: { action } });
+        const answer = await finish(id);
+        assert.equal(answer.action, action);
+        assert.ok(!answer.receipt && !answer.pending);
+      }
+    }
+    await language({ operation: 'save', language: 'en', pending }, /No matching/);
+    const blank = await choose(null, '   ', ruChoice);
+    assert.ok(!blank.answered && !blank.receipt && !blank.pending);
+    for (const stage of ['between', 'accepted', 'text']) {
+      const id = start(ruChoice);
+      const first = await form();
+      if (stage === 'text') {
+        send(accept(first, first.enum.at(-1)));
+        send(accept(await form(), 'English'), cancel(id));
+      } else {
+        // One transport batch puts cancellation in the gap before the async continuation.
+        send(accept(first, stage === 'between' ? first.enum.at(-1) : ruChoice.english), cancel(id));
+      }
+      await finish(id, /cancel/);
+    }
+    const older = start(ruChoice);
+    const original = await form();
+    const newer = start(ruChoice);
+    const latest = await form();
+    send(cancel(newer), accept(original, ruChoice.english), accept(latest, ruChoice.english));
+    await finish(older, /superseded/);
+    await finish(newer, /cancel/);
+    await language({ operation: 'save', receipt: original.id }, /No matching/);
+    await language({ operation: 'save', pending: latest.id, language: 'en' }, /No matching/);
+    assert.equal((await language({ operation: 'read' })).active, 'ru');
+    assert.deepEqual(savedLanguage(project.root), record('ru'));
+  });
+
+  test('a failed form or an unsupported client allows one fresh chat choice and preserves the form markers', { timeout: 10000 }, async t => {
+    const project = fixture(t);
+    const { root } = project;
+    const forms = await ownerSession(t, project);
+    const marker = join(root, '.fkit/state/owner-' + forms.runId);
+    const id = forms.start(formChoice);
+    const first = await forms.form();
+    assert.ok(existsSync(marker));
+    forms.send(forms.accept(first, first.enum.at(-1)));
+    const second = await forms.form();
+    forms.send({ id: second.id, error: { code: -32603, message: 'fixture failure' } });
+    const failed = await forms.finish(id);
+    assert.match(failed.instruction, /delivery failed/);
+    assert.ok(failed.pending && !failed.receipt);
+    assert.ok(!existsSync(join(root, preference)));
+    const save = { operation: 'save', pending: failed.pending, language: 'РУССКИЙ' };
+    assert.equal((await forms.language(save)).language, 'ru');
+    await forms.language(save, /No matching/);
+
+    const chat = await ownerSession(t, project, { forms: false, locale: 'ru' });
+    assert.ok(!chat.tools.includes('fkit_ask_owner'));
+    assert.ok(chat.tools.includes('fkit_language'));
+    assert.ok(existsSync(join(root, '.fkit/state/owner-form-unavailable-' + chat.runId)));
+    const unavailable = await chat.language(ruChoice);
+    assert.match(unavailable.instruction, /support/);
+    assert.ok(unavailable.pending && !unavailable.receipt);
+    assert.ok(!existsSync(join(root, '.fkit/state/owner-' + chat.runId)));
+    const choice = { operation: 'save', pending: unavailable.pending, language: '日本語' };
+    assert.equal((await chat.language(choice)).language, '日本語');
+    await chat.language(choice, /No matching/);
+    assert.deepEqual(savedLanguage(root), record('日本語'));
+    for (const language of ['K’iche’', "K'iche'"]) {
+      const { pending } = await chat.language(formChoice);
+      assert.equal((await chat.language({ operation: 'save', pending, language })).language, language);
+      assert.deepEqual(await chat.language({ operation: 'read' }), { available: true, saved: true, language, active: language });
+    }
+  });
+
+  test('invalid or unsafe preferences fall back at launch and cannot be replaced', { timeout: 20000 }, async t => {
+    const project = fixture(t);
+    const { root, cli } = project;
+    cli('configure', '--model', 'primary');
+    const file = join(root, preference);
+    const outside = join(root, 'external.json');
+    writeFileSync(outside, JSON.stringify(record('ru')));
+    const { language } = await ownerSession(t, project, { forms: false, locale: 'ru' });
+    for (const invalid of ['{', JSON.stringify({ ...record('ru'), extra: true }), JSON.stringify({ schemaVersion: 2, language: 'ru' }),
+      JSON.stringify(record('en\nru')), 'unreadable', 'directory', 'symlink', 'dangling']) {
+      if (invalid === 'directory') mkdirSync(file);
+      else if (invalid === 'symlink') symlinkSync(outside, file);
+      else if (invalid === 'dangling') symlinkSync(outside + '.missing', file);
+      else if (invalid === 'unreadable') writeFileSync(file, JSON.stringify(record('ru')), { mode: 0 });
+      else writeFileSync(file, invalid);
+      const before = lstatSync(file);
+      const status = await language({ operation: 'read' });
+      assert.equal(status.available, false, invalid);
+      assert.equal(status.language, 'en');
+      assert.equal(status.active, 'ru');
+      const { pending } = await language(ruChoice);
+      const save = { operation: 'save', pending, language: 'English' };
+      await language(save, /Refusing to replace/);
+      await language(save, /No matching/);
+      assert.equal((await language({ operation: 'read' })).active, 'ru');
+      assert.equal(lstatSync(file).ino, before.ino);
+      if (['{', 'symlink', 'unreadable'].includes(invalid)) {
+        cli('coder', '--exec', 'fixture');
+        assert.equal(serverFlags(calls(root).at(-1)).at(-1), 'en');
+      }
+      if (invalid === 'unreadable') chmodSync(file, 0o600);
+      if (invalid === 'directory') rmdirSync(file);
+      else unlinkSync(file);
+    }
+    assert.equal(readFileSync(outside, 'utf8'), JSON.stringify(record('ru')));
+    assert.ok(!existsSync(outside + '.missing'));
+    const other = fixture(t);
+    symlinkSync(join(root, '.fkit'), join(other.root, '.fkit'));
+    assert.throws(() => other.cli('lead', '--preview'), /Refusing symlink/);
+    writeFileSync(join(root, '.fkit/model-settings.json'), '{');
+    assert.throws(() => cli('lead', '--preview'), /Invalid model settings/);
+  });
+
+  test('concurrent language saves, rooted launches and new consults use complete project-local choices', { timeout: 15000 }, async t => {
+    const project = fixture(t);
+    const { root, cli } = project;
+    const other = fixture(t);
+    cli('configure', '--model', 'primary');
+    const a = await ownerSession(t, project, { forms: false });
+    const b = await ownerSession(t, project, { forms: false });
+    const ask = async (session, language) => ({ operation: 'save', language, pending: (await session.language(formChoice)).pending });
+    for (const invalid of [null, 12, ' ', '../ru', 'a'.repeat(81), 'en\n', 'en\u2028ru', 'ru\u0000', 'ru\u202e', 'ru;exit', 'en?',
+      "'K'iche'", 'K’iche’’', "K'iche'\n"]) {
+      await a.language(await ask(a, invalid), /Invalid language/);
+    }
+    assert.ok(!existsSync(join(root, preference)));
+    const [one, two] = await Promise.all([ask(a, 'ru'), ask(b, 'zh-Hant')]);
+    const saved = await Promise.all([a.language(one), b.language(two)]);
+    assert.deepEqual(saved.map(result => result.language), ['ru', 'zh-Hant']);
+    const current = savedLanguage(root);
+    assert.ok(['ru', 'zh-Hant'].includes(current.language));
+    assert.deepEqual(current, record(current.language));
+    assert.ok(!readdirSync(join(root, '.fkit')).some(file => file.endsWith('.tmp')));
+    const stale = current.language === 'ru' ? b : a;
+    const consult = await stale.result(stale.start({ role: 'coder', prompt: 'Fixture only' }, 'fkit_consult'));
+    assert.equal(consult.isError, false, consult.content[0].text);
+    const worker = calls(root).at(-1);
+    assert.equal(serverFlags(worker).at(-1), current.language);
+    assert.ok(JSON.parse(worker.find(arg => arg.startsWith('developer_instructions=')).slice('developer_instructions='.length))
+      .includes('Owner language at launch: ' + JSON.stringify(current.language)));
+    other.cli('coder', '--root', root, '--exec', 'rooted');
+    assert.equal(serverFlags(calls(root).at(-1)).at(-1), current.language);
+    other.cli('coder', '--exec', 'other project');
+    assert.equal(serverFlags(calls(other.root)[0]).at(-1), 'en');
+    assert.ok(!existsSync(join(other.root, preference)));
+  });
+
+  test('Codex Stop recognizes unquoted footer protocols and checks separate localized questions by run', t => {
+    const { root } = fixture(t);
+    const state = join(root, '.fkit/state');
+    mkdirSync(state, { recursive: true });
+    const stop = text => {
+      const result = spawnSync(process.execPath, [join(KIT, 'codex/hook.mjs'), 'lead', 'stop', root, 'fixture'], {
+        input: JSON.stringify({ last_assistant_message: text }), encoding: 'utf8',
+      });
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, '');
+      return result.stdout ? JSON.parse(result.stdout).reason : '';
+    };
+    const marker = '<!-- fkit-next -->';
+    const heading = '## Что дальше?';
+    const footer = marker + '\n' + heading + '\nНичего.';
+    assert.equal(stop(footer), '');
+    assert.equal(stop(marker + '\n**Что дальше?**\nГотово.'), '');
+    assert.equal(stop("**What's next?** Nothing pending."), '');
+    assert.equal(stop("**What's next?**: Nothing pending."), '');
+    assert.equal(stop("**What's next?**\\: Nothing pending."), '');
+    assert.equal(stop("## *What's next?*\nNothing pending."), '');
+    assert.equal(stop("## *What's next?*<!-- note -->"), '');
+    assert.equal(stop("__What's next?__—Nothing pending."), '');
+    for (const br of ['  \n', '\\\n']) {
+      assert.equal(stop("**What's next?**" + br + 'Nothing pending.'), '');
+      assert.equal(stop(marker + '\n**Что дальше?**' + br + 'Готово.'), '');
+    }
+    assert.equal(stop("- ## What's next?"), '');
+    assert.equal(stop("1. ## What's next?"), '');
+    assert.equal(stop(marker + '\n   ' + heading), '');
+    assert.equal(stop('- Item\n  ' + marker + '\n     **Suite**'), '');
+    assert.equal(stop("    What's next?"), '');
+    assert.match(stop("    Proceed?\nWhat's next?"), /fkit_ask_owner/);
+    for (const example of ["> What's next?", "~~~\nWhat's next?\n~~~", '> ' + marker + '\n' + heading,
+      "**What's next?**\\text", "**What's next?**\\\\\nDone.", "**What's next?**\\",
+      "**What's next?**\\\\: Nothing pending.", "## *What's next?_", "## *What's next?***",
+      "<!--\nWhat's next?\n-->",
+      '<!--\n' + footer,
+      "> - ## What's next?", "1. ~~~\n   - ## What's next?\n   ~~~", "-\n\n  ~~~\nWhat's next?",
+      "> Example\nWhat's next?", '- ```md\n  ' + marker + '\n  ' + heading + '\n  ```',
+      "1. ~~~\n   What's next?\n   ~~~", "- ```md\n\tWhat's next?\n\t```",
+      '~~~text\n    ~~~\n' + footer + '\n~~~', "- ```md\n      ```\n  What's next?\n  ```",
+      "Notes\n2. ~~~\n   ~~~\nWhat's next?", 'Notes\n2) ```\n   ```\n' + footer,
+      '    ' + footer, marker + '\n    ## Suite', marker + '\n\t**Suite**',
+      '- Item\n  ' + marker + '\n      ' + heading,
+      marker + '\n> ' + heading, '```md\n' + footer + '\n```', marker, 'inline ' + marker + '\n' + heading]) {
+      assert.match(stop(example), /What's next/, example);
+    }
+    assert.equal(stop('> Example\nContinue?\n\n' + footer), '');
+    assert.equal(stop('> 1. Note\ncontinued\nContinue?\n\n' + footer), '');
+    assert.equal(stop('<!--\n> Continue?\n-->\n' + footer), '');
+    assert.equal(stop('<!-- Draft\n--> <!-- Continue?\n-->\n' + footer), '');
+    assert.equal(stop('Summary <!-- Draft\nContinue?\n-->\n\n' + footer), '');
+    assert.equal(stop('Summary <!-- draft\n--> `<!--` <!-- hidden\nContinue?\n-->\n\n' + footer), '');
+    assert.equal(stop('> <!-- Draft\n> --> Proceed?\n\n' + footer), '');
+    assert.equal(stop('> <em>Example</em>\nContinue?\n\n' + footer), '');
+    assert.equal(stop('> [ref]: ordinary prose\nContinue?\n\n' + footer), '');
+    assert.equal(stop('> [ref]: /unfinished(\nContinue?\n\n' + footer), '');
+    assert.equal(stop('> [page]:\n> [slug].md(\nContinue?\n\n' + footer), '');
+    assert.equal(stop('> [page]:\n> [slug]: prose\nContinue?\n\n' + footer), '');
+    assert.equal(stop("Notes\n1. ~~~\n   ~~~\nWhat's next?"), '');
+    assert.equal(stop('Notes\n\n2. ~~~\n   ~~~\n' + footer), '');
+    assert.equal(stop('1. ~~~md\n   Continue?\n   ~~~\n' + footer), '');
+    assert.match(stop('> Example\n\nContinue?\n' + footer), /fkit_ask_owner/);
+    assert.match(stop('- ```md\n  Example\nContinue?\n' + footer), /fkit_ask_owner/);
+    assert.match(stop('- ```text```\n  Continue?\n' + footer), /fkit_ask_owner/);
+    const requiresForm = message => {
+      const reason = stop(message);
+      assert.match(reason, /fkit_ask_owner/, message);
+      assert.doesNotMatch(reason, /What's next/, message);
+    };
+    requiresForm("- ## What's next? Proceed?");
+    requiresForm("**What's next?**: Proceed?");
+    requiresForm("**What's next?**\\: Proceed?");
+    requiresForm("## _What's next?_\nProceed?");
+    requiresForm("## **What's next?**<!-- note -->\nProceed?");
+    requiresForm("- ## What's next?<!-- note --> 继续？<!-- note -->");
+    requiresForm('## Notes <!--\nProceed?\n-->\n\n' + footer);
+    requiresForm("What's next?\n\n1. Note\ncontinued\n2. ~~~\n   ~~~\nProceed?");
+    requiresForm(footer + '\n\n1. Note\ncontinued\n2. ```\n   ```\n继续？');
+    requiresForm("<!--\n> Example\n-->\nProceed?\n\nWhat's next?");
+    requiresForm("<!-- Draft\n--> Proceed?\n\nWhat's next?");
+    requiresForm('<!-- Draft\n--> متابعة؟\n\n' + footer);
+    requiresForm('- <!-- Draft\n  > Hidden?\n  --> 继续？ <!-- note -->\n\n' + footer);
+    requiresForm('Proceed? <!-- note -->\n\n' + footer);
+    requiresForm('Summary <!-- Draft?\n--> Proceed?\n\n' + footer);
+    requiresForm('Summary <!-- draft\n--> <!-- unfinished\nProceed?\n\n' + footer);
+    requiresForm('- 1. Notes <!-- draft\n     Proceed?\n     ~~~\n     -->\n     ~~~\n\n' + footer);
+    requiresForm('Summary `<!--` Proceed?\n\n' + footer);
+    requiresForm("Summary <!-- draft\n--> Use `<!--`?\nThe closer is `-->`.\n\nWhat's next?");
+    requiresForm('Use `<!--\n`?\nThe closer is `-->`.\n\n' + footer);
+    requiresForm('<!-- draft\n--> Use ``a ` <!--``？ <!-- note -->\n\n' + footer);
+    for (const end of ["What's next?", footer]) {
+      const wrapped = 'Show `the\nliteral <!--` in examples.';
+      requiresForm(wrapped + '\nProceed?\nThe closer is `-->`.\n\n' + end);
+      requiresForm('Show `the\n2. literal <!--` in examples.\nمتابعة؟\nThe closer is `-->`.\n\n' + end);
+      requiresForm('Summary <!-- draft\n--> Use ``the\nliteral ` <!--\nend``？\nThe closer is `-->`.\n\n' + end);
+      assert.equal(stop(wrapped + ' <!-- hidden\nProceed?\n-->\n\n' + end), '');
+      assert.equal(stop('Show ``the\nliteral <!--`\nProceed?\n-->\n\n' + end), '');
+    }
+    requiresForm("> [page]:\n> [slug].md\nProceed?\n\nWhat's next?");
+    requiresForm('> [page]:\n> [slug].md "Title"\n> [next]: /guide\nمتابعة؟\n\n' + footer);
+    requiresForm("**What's next?**\\\r\nProceed?");
+    requiresForm('Proceed?\\\nSee details.\n\n' + footer);
+    requiresForm('- <!--\n  > Example\n  -->\nمتابعة؟\n\n' + footer);
+    for (const example of ['> ~~~text\n> code\n', '> Title\n> ===\n', '> - ```\n>   code\n',
+      '> <pre>Example</pre>\n', '> <div>\n> Example\n', '> [ref]: /guide\n',
+      '> [ref]:\n>   /guide "Title"\n', '> [ref]:\n/guide\n', '> <span data-x=">">\n', '-\n  ~~~\n',
+      '- parent\n  - child\n\n  ~~~text\n  code\n', '- item\n  ~~~\n     ~~~\n  ']) {
+      requiresForm(example + 'Proceed?\n' + footer);
+    }
+    writeFileSync(join(root, preference), JSON.stringify(record('ru')));
+    assert.equal(stop("What's next?\nDone."), '');
+    for (const question of ['Proceed?', '继续？', 'متابعة؟']) {
+      assert.match(stop(question + '\n' + footer), /fkit_ask_owner/);
+      assert.equal(stop('> ' + question + '\n' + footer), '');
+      assert.equal(stop('```\n' + question + '\n```\n' + footer), '');
+    }
+    const real = 'Продолжить?\n' + footer;
+    writeFileSync(join(state, 'owner-other'), '');
+    assert.match(stop(real), /fkit_ask_owner/);
+    writeFileSync(join(state, 'owner-fixture'), '');
+    assert.equal(stop(real), '');
+    assert.match(stop(real), /fkit_ask_owner/);
+    writeFileSync(join(state, 'owner-form-unavailable-fixture'), '');
+    assert.equal(stop(real), '');
+    writeFileSync(join(state, 'shiploop-fixture'), '');
+    assert.equal(stop('No footer'), '');
+  });
+}

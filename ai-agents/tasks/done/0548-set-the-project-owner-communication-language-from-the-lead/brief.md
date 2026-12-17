@@ -10,7 +10,7 @@ Sprint 12
 P17
 
 ## Status
-🔄 In progress
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder

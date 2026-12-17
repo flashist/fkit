@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { atomicWrite, contained, effectiveSettings, loadSettings, ROLES } from './settings.mjs';
 import { consultChain, adversarialChain, checkCarry } from './consult.mjs';
 import { launchArgs } from './fkit.mjs';
-import { OwnerQuestions } from './owner-question.mjs';
+import { OwnerQuestions, formFields } from './owner-question.mjs';
+import { canChooseLanguage, LanguageDialogue, languageTool, normalizeLanguage } from './owner-language.mjs';
 import { reviewSettings } from './models.mjs';
 import { leadHandoff, leadShortcuts, ownership } from './materialize.mjs';
 import { startupDiagnostic } from './diagnostics.mjs';
@@ -14,7 +15,7 @@ import { claudeResult } from './claude.mjs';
 import { codexPreparationFailure, runCodexConsult } from './consult-runner.mjs';
 import { registerTimelineInstance, startConsultTimeline, timelineParent } from './consult-timeline.mjs';
 
-const [root, caller, chainArgument, mode = 'headless', runId, callerChoice, parentArgument] = process.argv.slice(2);
+const [root, caller, chainArgument, mode = 'headless', runId, callerChoice, parentArgument, locale = 'en'] = process.argv.slice(2);
 if (!root || !ROLES.includes(caller)) throw Error('fkit MCP needs project root and caller role');
 // MCP transports may filter environment variables; carry caller lineage explicitly.
 const chain = JSON.parse(chainArgument ?? process.env.FKIT_CODEX_CHAIN ?? JSON.stringify([caller]));
@@ -23,7 +24,11 @@ const jobs = new Map();
 const requests = new Map();
 let closing = false;
 const send = value => { if (!closing) process.stdout.write(`${JSON.stringify(value)}\n`); };
-const questions = new OwnerQuestions(send);
+const questions = new OwnerQuestions(send, normalizeLanguage(locale), () => {
+  if (/^[a-z0-9-]+$/.test(runId ?? '')) atomicWrite(root, join(root, '.fkit/state', `owner-${runId}`), 'Owner question invoked; an answer is not implied.\n');
+});
+const languageEnabled = () => canChooseLanguage(caller, JSON.parse(callerChoice ?? 'null')?.runtime, mode, chain);
+const language = new LanguageDialogue(root, questions);
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 const parent = timelineParent(JSON.parse(parentArgument ?? 'null'), runId) ??
   timelineParent({ kind: 'consult', id: runId, unrecorded: true }, runId);
@@ -171,8 +176,12 @@ input.on('line', async line => {
   let request;
   try {
     request = JSON.parse(line);
-    if (questions.respond(request)) return;
+    if (!request.method && ('result' in request || 'error' in request)) {
+      questions.respond(request);
+      return;
+    }
     if (request.method === 'notifications/cancelled') {
+      language.cancel(request.params?.requestId);
       questions.cancel(request.params?.requestId);
       cancel(requests.get(request.params?.requestId));
       return;
@@ -191,8 +200,13 @@ input.on('line', async line => {
       if (caller !== 'adversarial-reviewer') tools.push({ name: 'fkit_consult', description: 'Consult a fresh fkit role with its configured model. Workers return decisions to caller. Two hops maximum; no cycles; adversarial is a leaf.', inputSchema: { ...promptSchema, properties: { ...promptSchema.properties, role: { type: 'string', enum: ROLES } }, required: ['role', 'prompt'] } });
       if (caller !== 'adversarial-reviewer') tools.push({ name: 'fkit_wait', description: 'Wait for an existing consultation. Repeat after RUNNING. Set cancel only to stop that worker.', inputSchema: { type: 'object', properties: { run_id: { type: 'string' }, cancel: { type: 'boolean' } }, required: ['run_id'], additionalProperties: false } });
       if (caller === 'reviewer') tools.push({ name: 'fkit_adversarial', description: 'Run the reviewer independent read-only second opinion in a fresh context. Does not consume an ordinary consult hop; the adversarial role remains a leaf.', inputSchema: { ...promptSchema, properties: { ...promptSchema.properties, key: { type: 'string', description: 'Task ID or branch key' }, round: { type: 'integer', minimum: 1, description: 'Current ledger round' } } } });
-      if (caller !== 'adversarial-reviewer' && mode === 'interactive' && chain.length === 1 && questions.supported) tools.push({ name: 'fkit_ask_owner', description: 'Request an owner form and wait for the actual response. Capability and request acceptance do not prove display or approval. Choices submit without a comment field; Write another answer opens a separate text question. Never request credentials.', inputSchema: { type: 'object', properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'string' }, maxItems: 4 } }, required: ['question'], additionalProperties: false } });
+      if (caller !== 'adversarial-reviewer' && mode === 'interactive' && chain.length === 1 && questions.supported) tools.push({ name: 'fkit_ask_owner', description: 'Request an owner form and wait for the actual response. Capability and request acceptance do not prove display or approval. The custom option opens a separate text question. Never request credentials.', inputSchema: { type: 'object', properties: { ...formFields, options: { type: 'array', items: { type: 'string' }, maxItems: 4 } }, required: ['question'], additionalProperties: false } });
+      if (languageEnabled()) tools.push(languageTool);
       result = { tools };
+    }
+    else if (request.method === 'tools/call' && request.params?.name === 'fkit_language') {
+      if (!languageEnabled()) throw Error('Only the interactive root Codex Lead can change the project language');
+      result = { content: [{ type: 'text', text: JSON.stringify(await language.dispatch(request.params.arguments, request.id)) }] };
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_skill') {
       const name = request.params.arguments?.name;
@@ -200,7 +214,7 @@ input.on('line', async line => {
       if (caller === 'lead' && leadShortcuts.has(name)) {
         content = leadHandoff(name);
       } else {
-        if (typeof name !== 'string' || !ownership()[caller].includes(name)) throw Error(`fkit-${caller} cannot load that skill entry`);
+        if (typeof name !== 'string' || !ownership(languageEnabled())[caller].includes(name)) throw Error(`fkit-${caller} cannot load that skill entry`);
         content = readFileSync(contained(root, join(root, '.agents/skills', name, 'SKILL.md')), 'utf8');
       }
       if (mode === 'interactive' && /^[a-z0-9-]+$/.test(runId ?? '') && ['fkit-task-ship-loop', 'fkit-sprint-ship-loop'].includes(name)) {
@@ -219,7 +233,6 @@ input.on('line', async line => {
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_ask_owner') {
       if (caller === 'adversarial-reviewer' || mode !== 'interactive' || chain.length !== 1) throw Error('Only the interactive root session may ask the owner. Return NEEDS-DECISION to the caller.');
-      if (questions.supported && /^[a-z0-9-]+$/.test(runId ?? '')) atomicWrite(root, join(root, '.fkit/state', `owner-${runId}`), 'Owner question invoked; an answer is not implied.\n');
       result = { content: [{ type: 'text', text: JSON.stringify(await questions.ask(request.params.arguments, request.id)) }] };
     }
     else { send({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unknown method or tool' } }); return; }

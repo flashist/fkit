@@ -58,9 +58,10 @@ if [ ! -f "$src/claude/fkit-claude.sh" ]; then
 fi
 if [ -f "$src/codex/fkit.mjs" ]; then
   [ -f "$src/bin/fkit" ] || { echo 'error: fetched runtime package is incomplete' >&2; exit 1; }
-  for module in fkit settings materialize models server consult consult-runner consult-timeline owner-question hook diagnostics claude; do
+  for module in fkit settings materialize models server consult consult-runner consult-timeline owner-question owner-language hook diagnostics claude; do
     [ -f "$src/codex/$module.mjs" ] || { echo "error: fetched runtime package is incomplete: $module" >&2; exit 1; }
   done
+  [ -f "$src/codex/skills/fkit-language/SKILL.md" ] || { echo "error: fetched runtime package is incomplete: fkit-language" >&2; exit 1; }
   if { [ -e "$SHARE/codex" ] || [ -L "$SHARE/codex" ]; } && [ ! -f "$SHARE/codex/.fkit-runtime" ]; then
     echo "error: refusing to replace unowned runtime directory: $SHARE/codex" >&2; exit 1
   fi

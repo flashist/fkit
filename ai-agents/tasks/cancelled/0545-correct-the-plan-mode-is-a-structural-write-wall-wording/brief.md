@@ -10,7 +10,7 @@ Sprint 12
 P15
 
 ## Status
-🔲 Backlog
+⛔ Cancelled (agent-closed — not owner-verified) (2026-12-15) — Claude support was dropped, so the Claude-specific wording fix is obsolete.
 
 ## Owner
 fkit-coder

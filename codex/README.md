@@ -15,6 +15,40 @@ The `fkit_roles` MCP server checks the caller's fixed role on every skill reques
 In a Lead session, `$fkit-status` asks the Producer for a status report and
 `$fkit-wiki-sync` asks the Wiki role to sync. Both accept their usual arguments.
 
+### Project conversation language
+
+Open an interactive Codex Lead with `fkit lead` and select `$fkit-language` in the
+skill picker. On interfaces that pass through procedure names you can also ask for
+`/fkit-language`. The Lead shows the saved choice. Choose English (the default),
+Russian, or the custom option and type another language name or tag. Cancel at
+either step to keep your setting. Reopen the skill and choose English to reset.
+
+If forms are unavailable or delivery fails, wait for the choices in chat and reply
+with one language. The explanation option or a typed question gives you a chat
+explanation. Reply with a choice or ask to see the options again. Dismissing the
+question leaves the setting unchanged.
+
+The Lead acknowledges a successful save in the chosen language. New Codex role
+sessions and consults pick it up at launch. Other running sessions keep their own
+language, including form labels. Roles localize handoffs while preserving required
+verbatim originals, evidence, commands and machine markers. For localized next steps
+the Codex Stop hook accepts a standalone `<!-- fkit-next -->` immediately before
+a bold heading or Markdown heading. English can still use `What's next?`.
+
+The first save creates `.fkit/owner-language.json` in the selected project (including
+`--root`). A missing preference means English. If the file is unreadable, malformed
+or a symlink, new sessions use English and the skill reports the problem without
+overwriting it. Concurrent saves use the last complete replacement. Model settings
+are separate. The preference leaves project documents, Claude, terminal setup and
+intake, host controls and third-party UI in their existing languages.
+
+Explicit `fkit setup` and interactive Codex Lead launches install this procedure.
+Only the interactive root Codex Lead has its tool. The server checks the current
+form receipt or pending chat token once. The Lead interprets custom text and
+checks that a chat answer is fresh and unambiguous.
+
+### Consults
+
 A consult starts a fresh CLI process. If it takes more than 30 seconds, the caller
 receives a run ID and calls `fkit_wait` until the worker returns. The ID belongs to
 the current role session. Set `cancel: true` on a wait to stop its worker. Closing

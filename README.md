@@ -153,11 +153,15 @@ plain `codex` or `claude` uses its ordinary session settings.
 
 ## Web board
 
-Run `fkit board` in your project's folder: it serves a **read-only** web view of the project's
-`ai-agents/` tasks and sprints at `http://127.0.0.1:8585/`, using a copy of
-[aiboard](https://github.com/flashist/aiboard)'s page that ships with fkit. It writes nothing and needs
-Node.js. An older install needs `fkit update` first. In a checkout of this repo, `npm run board` does
-the same over fkit's own tree. Details: [`docs/board.md`](docs/board.md).
+Run `fkit board` in a trusted project, open the printed link and leave that terminal running.
+Run the same command in another project to add it to the **Project** picker. Each tab shows one
+project's **read-only** tasks and sprints. Repeat launches return the same links until the first
+server stops. To restore the list after a restart, run the command in each project again.
+
+The reader needs Node.js and trusts other local processes. It listens on IPv4 loopback, port 8585.
+Use the same fkit install and port to share. For a busy port or a custom page, use `--port 0` to
+start a separate server. In this checkout use `npm run board`.
+See [the board guide](docs/board.md) for options and limits.
 
 ## Contributing
 

@@ -8,7 +8,8 @@ import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { EFFORTS, ROLES, RUNTIMES, atomicWrite, contained, effectiveSettings, hasSettings, loadSettings, saveSettings, validateSettings } from './settings.mjs';
 import { claudeArgs, claudeResult } from './claude.mjs';
-import { KIT, initialPrompt, instructions, leadShortcuts, ownership, setup, shellQuote } from './materialize.mjs';
+import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, shellQuote } from './materialize.mjs';
+import { canChooseLanguage, readLanguage } from './owner-language.mjs';
 import { checkCarry, consultChain } from './consult.mjs';
 import { effortAnswer, effortChoices, modelAnswer, modelCatalog, printCatalog, reviewSettings, validateEfforts } from './models.mjs';
 import { codexPreparationFailure, runCodexConsult } from './consult-runner.mjs';
@@ -251,10 +252,18 @@ function leafRestrictions(root) {
 }
 
 export function launchArgs(root, role, value, prompt, headless, chain = [role], runId = randomUUID(), controls = {}) {
-  const resolved = effectiveSettings(value, role), map = ownership();
+  const resolved = effectiveSettings(value, role);
   const session = { interactive: !headless && chain.length === 1, planReview: controls.planReview !== false, runtime: resolved.runtime };
   if (resolved.runtime === 'claude') return claudeArgs(root, role, resolved, prompt, headless, chain, runId, instructions(root, role, session));
-  const skillConfig = [...new Set(Object.values(map).flat())].map(name => ({ path: join(root, '.agents/skills', name, 'SKILL.md'), enabled: map[role].includes(name) || (role === 'lead' && leadShortcuts.has(name)) }));
+  const mode = headless ? 'headless' : 'interactive';
+  session.language = readLanguage(root).language;
+  session.languageEnabled = canChooseLanguage(role, resolved.runtime, mode, chain);
+  if (session.languageEnabled) installLanguageSkill(root);
+  const map = ownership();
+  const skillConfig = [...new Set(Object.values(map).flat())].map(name => ({
+    path: join(root, '.agents/skills', name, 'SKILL.md'),
+    enabled: name === 'fkit-language' ? session.languageEnabled : map[role].includes(name) || (role === 'lead' && leadShortcuts.has(name)),
+  }));
   const tomlSkills = `[${skillConfig.map(s => `{path=${JSON.stringify(s.path)},enabled=${s.enabled}}`).join(',')}]`;
   const args = headless ? ['exec'] : [];
   args.push('--cd', root);
@@ -275,17 +284,18 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
     args.push('-c', `hooks.Stop=[{hooks=[{type="command",command=${JSON.stringify(stopCommand)}}]}]`);
   }
   const parent = controls.timelineParent ?? { kind: 'session', id: runId };
-  const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), headless ? 'headless' : 'interactive', runId, JSON.stringify(resolved), JSON.stringify(parent)];
+  const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, runId, JSON.stringify(resolved), JSON.stringify(parent), session.language];
   args.push('-c', `mcp_servers.fkit_roles.command=${JSON.stringify(process.execPath)}`, '-c', `mcp_servers.fkit_roles.args=${JSON.stringify(serverArgs)}`, '-c', 'mcp_servers.fkit_roles.tool_timeout_sec=660', '-c', 'mcp_servers.fkit_roles.required=true', '-c', 'mcp_servers.fkit_roles.tools.fkit_skill.approval_mode="approve"');
   if (role !== 'adversarial-reviewer') args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_consult.approval_mode="approve"', '-c', 'mcp_servers.fkit_roles.tools.fkit_wait.approval_mode="approve"');
   if (role === 'reviewer') args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_adversarial.approval_mode="approve"');
   if (!headless && chain.length === 1 && role !== 'adversarial-reviewer') args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_ask_owner.approval_mode="approve"');
+  if (session.languageEnabled) args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_language.approval_mode="approve"');
   if (role === 'reviewer' || role === 'adversarial-reviewer') args.push('-c', 'features.memories=false');
   if (role === 'adversarial-reviewer') args.push(...leafRestrictions(root));
   if (headless) args.push('--skip-git-repo-check');
   // Inline diffs can exceed OS argument limits; headless tasks use stdin.
   if (headless) args.push('-');
-  else args.push('--', prompt || initialPrompt(role));
+  else args.push('--', `${prompt || initialPrompt(role)} Use the owner conversation language ${JSON.stringify(session.language)} from your first reply.`);
   return args;
 }
 
@@ -363,14 +373,16 @@ async function main() {
   if (options.help) { console.log(HELP); return; }
   if (options.command === 'models') { const catalog = modelCatalog(); printCatalog(catalog); if (!catalog.available) process.exitCode = 1; return; }
   if (options.command === 'configure') { await configure(options); return; }
-  if (options.command === 'setup' || process.env.FKIT_SETUP_ONLY === '1' && options.command === 'launch') { setup(options.root); console.log('Managed skills and shared project scaffold ready.'); return; }
+  if (options.command === 'setup' || process.env.FKIT_SETUP_ONLY === '1' && options.command === 'launch') { setup(options.root, options.command === 'setup'); console.log('Managed skills and shared project scaffold ready.'); return; }
   const value = reviewSettings(loadSettings(options.root));
   if (options.command === 'settings') { printSettings(value); return; }
   let role = options.role ?? 'lead';
   const scoped = selected => !options.runtime || effectiveSettings(value, selected).runtime === options.runtime ? value : { ...value, roles: { ...value.roles, [selected]: { runtime: options.runtime, model: null } } };
   if (options.preview) {
     const selected = effectiveSettings(scoped(role), role);
-    console.log(JSON.stringify({ root: options.root, role, settings: selected, sandbox: selected.runtime === 'codex' ? role === 'adversarial-reviewer' ? 'read-only' : 'workspace-write' : role === 'adversarial-reviewer' ? 'read tools only; reasoning-only' : 'Claude CLI permissions; no OS sandbox claim', skills: ownership()[role], delegatedSkills: role === 'lead' && selected.runtime === 'codex' ? Object.fromEntries(leadShortcuts) : {}, nativeSubagents: false, reviewDiversity: 'determined from actual passes', limits: ['role write boundaries remain instructions', 'Codex planning gate remains instructional', 'configured Claude controls require live certification'] }, null, 2));
+    const mode = options.command === 'launch' && options.exec === undefined && options['prompt-file'] === undefined ? 'interactive' : 'headless';
+    const skills = ownership(canChooseLanguage(role, selected.runtime, mode, [role]))[role];
+    console.log(JSON.stringify({ root: options.root, role, settings: selected, sandbox: selected.runtime === 'codex' ? role === 'adversarial-reviewer' ? 'read-only' : 'workspace-write' : role === 'adversarial-reviewer' ? 'read tools only; reasoning-only' : 'Claude CLI permissions; no OS sandbox claim', skills, delegatedSkills: role === 'lead' && selected.runtime === 'codex' ? Object.fromEntries(leadShortcuts) : {}, nativeSubagents: false, reviewDiversity: 'determined from actual passes', limits: ['role write boundaries remain instructions', 'Codex planning gate remains instructional', 'configured Claude controls require live certification'] }, null, 2));
     return;
   }
   if (options.command === 'consult' && effectiveSettings(scoped(role), role).runtime === 'codex') {

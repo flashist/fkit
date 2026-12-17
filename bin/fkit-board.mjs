@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// fkit's read-only board reader — task 0411. It began as Track 1 ("A now") of ADR-051.
-//
-// WHAT THIS IS. A local HTTP server that serves aiboard's UNMODIFIED web UI over fkit's UNMODIFIED
-// ai-agents/ tree. fkit's tree stays the single store; aiboard reads it and renders it. It is the
-// interim read-only reader for a project until that project moves to fkit's built-in board (ADR-052).
-//
-// ⛔ READ-ONLY. There is no write path, in any mode, behind any flag. Every method that is not GET is
-// refused. Nothing here opens a file for writing, renames anything, or shells out to a mover.
-//
 // ⛔ ONE GRAMMAR FOR SPRINT STATUS. conventions/sprint-status-vocabulary.md, under "The carrier — the
 // line-3 banner": "The recognizer has exactly one implementation, in `dashboard.sh`. Do not re-state
 // the regex anywhere else." So this file contains NO banner regex and none of the banner's markers.
@@ -24,23 +15,16 @@
 // (`🔄` and `🚧`); the rest of a task's status comes from which folder the task's directory is in,
 // because the folder is the key (ADR-029) and the movers move folders.
 //
-// PROVENANCE. The throwaway spike at
-//   ai-agents/tasks/done/0404-…/assets/external-expert-spike/fkit_board_spike.py
-// is READ, never extended: its endpoint set and its `read_only: true` flag survive as DESIGN, and the
-// file itself does not. Its hard-coded absolute paths, its second copy of the banner grammar and its
-// `priority: "medium"` flattening are all gone. See this task's plan.md §2.
-//
-// WHOSE TREE. TOOLS come from fkit itself — the checkout or the install folder
-// this file sits in — so `dashboard.sh` and the copied aiboard page are always found next to THIS
-// file. DATA comes from `--root <path>`, or else the folder this runs in. The target's own copy of
-// `dashboard.sh` is never run.
-
-import { createServer } from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { createServer, request } from 'node:http';
 import { isIPv4, isIPv6 } from 'node:net';
 import { accessSync, constants, existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { realpath, stat } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
 
 const DEFAULT_PORT = 8585;
 
@@ -69,12 +53,6 @@ const FIELD_RE = /^## (ID|Sprint|Priority|Status|Owner)[^\S\n]*\n+(?!## )([^\n]+
 // startup failure here, not a silent degrade to `unresolved`.
 const DASHBOARD_MARKER = '⟦fkit-dashboard v2⟧';
 
-// ⚠️ This server is SINGLE-THREADED and `spawnSync` BLOCKS it. With no timeout, a hung `dashboard.sh`
-// wedges startup — or every later poll — forever, with no error to read. 30 s is ~300× the measured
-// 92–110 ms, so it cannot fire on a healthy machine; when it does fire, `spawnSync` sets `r.error`,
-// which the two call sites already treat as "could not be run": a problem on /api/check plus
-// `unresolved` boards mid-run, and a refusal to start at startup. The guard adds no new behaviour —
-// it routes a hang into the loud failure path that was already there.
 const DASHBOARD_TIMEOUT_MS = 30000;
 
 // ── Path discovery — nothing is hard-coded to a machine ──────────────────────────────────────────
@@ -152,14 +130,16 @@ export function resolveAiboard({ flag, env, home }) {
 // wrong answer. isDirectory, not exists: a FILE named like the project must not pass. Every missing
 // piece is named in one message, so a half-built tree is not fixed one error at a time.
 export function resolveRoot({ flag, cwd = process.cwd() }) {
-  const dir = flag === undefined ? cwd : flag;
+  const original = flag === undefined ? cwd : flag;
+  let dir;
+  try { if (original) dir = realpathSync.native(original); } catch {}
   const kind = (p) => {
     try { return statSync(p).isDirectory() ? 'dir' : 'other'; } catch { return 'missing'; }
   };
   const missing = [];
   if (flag === '') {
     missing.push('a path (it was given an empty string)');
-  } else if (kind(dir) === 'missing') {
+  } else if (!dir || kind(dir) === 'missing') {
     missing.push('the directory itself (no such path)');
   } else if (kind(dir) === 'other') {
     missing.push('the directory itself (the path is not a directory)');
@@ -168,9 +148,7 @@ export function resolveRoot({ flag, cwd = process.cwd() }) {
       if (kind(join(dir, 'ai-agents', sub)) !== 'dir') missing.push(`ai-agents/${sub}/`);
     }
   }
-  // ⚠️ A directory that stats as one but cannot be LISTED is not a tree to read either: further down,
-  // existsSync reads it as absent (an empty board, served silently) or readdirSync throws (a crash, or
-  // a 500 per poll). So every directory the reader walks is listed once here, and refused by name.
+  // A directory can stat successfully but still be unreadable. Name it before the first poll.
   const unreadable = [];
   if (!missing.length) {
     const probe = (rel, children) => {
@@ -198,7 +176,7 @@ export function resolveRoot({ flag, cwd = process.cwd() }) {
     e.code = 'ROOT_UNRESOLVED';
     throw e;
   }
-  return { path: resolve(dir), how: flag === undefined ? 'cwd' : '--root' };
+  return { path: dir, how: flag === undefined ? 'cwd' : '--root' };
 }
 
 // ── Reading fkit's tree ──────────────────────────────────────────────────────────────────────────
@@ -245,41 +223,69 @@ function mapTaskStatus(board, statusField) {
   return board;
 }
 
+function optionalStat(path, options) {
+  try { return statSync(path, options); }
+  catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+}
+
+function entries(dir) {
+  try { return readdirSync(dir).sort(); }
+  catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
 function listTaskDirs(root) {
   const out = [];
   for (const board of TASK_BOARDS) {
     const dir = join(root, 'ai-agents', 'tasks', board);
-    if (!existsSync(dir)) continue;
-    for (const name of readdirSync(dir).sort()) {
+    for (const name of entries(dir)) {
       const m = TASK_DIR_RE.exec(name);
       if (!m) continue;
       const path = join(dir, name);
+      if (!optionalStat(path)?.isDirectory()) continue;
       const brief = join(path, 'brief.md');
-      let mtimeMs;
-      try {
-        if (!statSync(path).isDirectory()) continue;
-        mtimeMs = statSync(brief).mtimeMs;
-      } catch { continue; }
-      out.push({ id: m[1], board, name, path, brief, mtimeMs });
+      const file = optionalStat(brief);
+      if (!file?.isFile()) continue;
+      const labels = ['plan', 'review', 'worklog'].filter(label => optionalStat(join(path, label + '.md'))?.isFile());
+      const { mtimeMs, ctimeMs, size } = file;
+      out.push({ id: m[1], board, name, path, brief, mtimeMs, ctimeMs, size, labels });
     }
   }
   return out;
+}
+
+function sprintDirectory(root) {
+  const sprints = join(root, 'ai-agents', 'sprints');
+  // A link can point elsewhere just for the dashboard call without changing the original directory.
+  let path;
+  try { path = realpathSync.native(sprints); }
+  catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+    return { path: sprints };
+  }
+  const dir = optionalStat(path, { bigint: true });
+  return { path, version: dir && `${directoryId(dir)}:${dir.mtimeNs}:${dir.ctimeNs}` };
+}
+
+function boardFileVersion(path) {
+  const file = optionalStat(path, { bigint: true });
+  return file?.isFile() ? `${file.dev}:${file.ino}:${file.size}:${file.mtimeNs}:${file.ctimeNs}` : null;
 }
 
 function listBoardFiles(root) {
   const sprints = join(root, 'ai-agents', 'sprints');
   const out = [];
   const scan = (dir, location) => {
-    if (!existsSync(dir)) return;
-    for (const name of readdirSync(dir).sort()) {
-      if (!name.endsWith('.md')) continue;
+    for (const name of entries(dir)) {
+      // The dashboard's open-board glob excludes dotfiles, so they cannot have candidates.
+      if (!name.endsWith('.md') || (location === 'open' && name.startsWith('.'))) continue;
       const path = join(dir, name);
-      let mtimeMs;
-      try {
-        if (!statSync(path).isFile()) continue;
-        mtimeMs = statSync(path).mtimeMs;
-      } catch { continue; }
-      out.push({ name, path, location, mtimeMs });
+      const version = boardFileVersion(path);
+      if (version) out.push({ name, path, location, version });
     }
   };
   scan(sprints, 'open');
@@ -292,7 +298,7 @@ function listBoardFiles(root) {
 // the only failure tolerated, and every other error still throws.
 function readIfPresent(path) {
   try {
-    return readFileSync(path, 'utf8');
+    return statSync(path).isFile() ? readFileSync(path, 'utf8') : null;
   } catch (err) {
     if (err.code === 'ENOENT') return null;
     throw err;
@@ -309,11 +315,8 @@ function readTask(entry) {
   const labels = [];
   if (statusField.includes('agent-closed')) labels.push('agent-closed');
   if (blocked) labels.push('blocked');
-  for (const extra of ['plan.md', 'review.md', 'worklog.md']) {
-    if (existsSync(join(entry.path, extra))) labels.push(extra.slice(0, -3));
-  }
-  // A folder moved after the brief read would show every label as absent; leave it out instead.
-  if (!existsSync(entry.brief)) return null;
+  labels.push(...entry.labels);
+  if (!optionalStat(entry.brief)?.isFile()) return null;
   return {
     // ⚠️ The id is the FOLDER's 4-digit key and always a JSON STRING. aiboard's T-023 (all-digit
     // front-matter coerced to an int, `0013` → `13`) fires on aiboard's WRITE path, which this reader
@@ -357,13 +360,13 @@ function readTask(entry) {
 //
 // ⚠️ spawnSync, so the exit code is read DIRECTLY off `status` and never through a pipe. Exit 3
 // ("no sprint is eligible") is an ANSWER, not a failure: the candidate records are still parsed.
-function selectActive(root, dashboard) {
-  const r = spawnSync('bash', [dashboard, 'select-active', join(root, 'ai-agents', 'sprints')],
-    { cwd: root, encoding: 'utf8', timeout: DASHBOARD_TIMEOUT_MS });
+function selectActive(root, dashboard, sprints = join(root, 'ai-agents', 'sprints')) {
+  const r = spawnSync('bash', [dashboard, 'select-active', sprints],
+    { cwd: root, encoding: 'utf8', timeout: DASHBOARD_TIMEOUT_MS, killSignal: 'SIGKILL' });
   const problems = [];
   const byFile = new Map();
-  if (r.error) {
-    problems.push(`dashboard.sh could not be run: ${r.error.message}`);
+  if (r.error || ![0, 3].includes(r.status)) {
+    problems.push('dashboard.sh could not be run.');
     return { byFile, problems, code: null };
   }
   const stdout = r.stdout || '';
@@ -375,25 +378,62 @@ function selectActive(root, dashboard) {
     if (!line.startsWith('candidate ')) continue;
     const rec = {};
     for (const m of line.matchAll(/(\w+)="([^"]*)"/g)) rec[m[1]] = m[2];
-    if (rec.file) byFile.set(rec.file, { identity: rec.identity || '', status: rec.status || 'unresolved' });
+    if (rec.file) byFile.set(rec.file, byFile.has(rec.file) ? null : rec);
   }
   return { byFile, problems, code: r.status };
 }
 
-function readBoards(root, dashboard, boardFiles, tasks) {
-  const { byFile, problems } = selectActive(root, dashboard);
+function dashboardKey(name) {
+  return name.replaceAll('"', "'");
+}
+
+function readBoardFile(f) {
+  if (f.location !== 'open') return { text: readIfPresent(f.path) };
+  // A same-name replacement can arrive after the dashboard has resolved the old file.
+  const before = boardFileVersion(f.path);
+  if (!before) return { text: null };
+  const text = readIfPresent(f.path);
+  if (text === null) return { text: null };
+  const after = boardFileVersion(f.path);
+  if (!after) return { text: null };
+  return { text, replaced: before !== f.version || after !== f.version };
+}
+
+function readBoards(root, dashboard, boardFiles, tasks, probe) {
+  // dashboard.sh splits records and fields before quoting them, even if the file vanishes during the probe.
+  const unsafe = boardFiles.some(f => f.location === 'open' && /[\n\t]/.test(f.name));
+  const { byFile, problems } = selectActive(root, dashboard, probe.path);
+  // Later archives are ordinary missed reads and must still allow the detail retry.
+  const changed = sprintDirectory(root).version !== probe.version;
+  if (unsafe) problems.push('An open sprint filename contains a newline or tab that dashboard.sh cannot represent.');
+  // dashboard.sh fact_value is lossy. A vanished file can leave its record behind for a namesake.
+  const openKeys = new Set();
+  for (const f of boardFiles) {
+    if (f.location !== 'open') continue;
+    const key = dashboardKey(f.name);
+    if (openKeys.has(key)) byFile.set(key, null);
+    openKeys.add(key);
+  }
   const present = [];
   for (const f of boardFiles) {
-    const text = readIfPresent(f.path);
-    if (text !== null) present.push({ f, text });
+    const { text, replaced } = readBoardFile(f);
+    if (text !== null) present.push({ f, text, replaced });
   }
-  const boards = present.map(({ f, text }) => {
+  if (changed && present.some(({ f }) => f.location === 'open'))
+    problems.push('The open sprint directory changed during the dashboard refresh.');
+  const boards = present.map(({ f, text, replaced }) => {
     let identity = '';
     let status;
-    if (f.location === 'open') {
-      const sel = byFile.get(f.name);
-      if (sel) { identity = sel.identity; status = sel.status; }
-      else { status = 'unresolved'; problems.push(`${f.name}: no candidate record from dashboard.sh.`); }
+    if (f.location === 'open' && (unsafe || changed || replaced)) {
+      if (replaced) problems.push(`${f.name}: sprint file changed during the dashboard refresh.`);
+      status = 'unresolved';
+    } else if (f.location === 'open') {
+      const sel = byFile.get(dashboardKey(f.name));
+      identity = sel?.identity || '';
+      status = sel?.status || 'unresolved';
+      if (sel === null) problems.push(`${f.name}: ambiguous candidate records from dashboard.sh.`);
+      else if (!sel) problems.push(`${f.name}: no candidate record from dashboard.sh.`);
+      else if (!sel.status) problems.push(`${f.name}: no candidate status from dashboard.sh.`);
     } else {
       // ⛔ LOCATION is the second carrier of the two terminal states. No banner is parsed here and no
       // extra subprocess is spent: `sprints/done/` is Done, `sprints/cancelled/` is Cancelled.
@@ -447,48 +487,32 @@ function readBoards(root, dashboard, boardFiles, tasks) {
     const name = f.location === 'open' ? f.name : `${f.location}/${f.name}`;
     claims.set(b.id, (claims.get(b.id) || []).concat(name));
   });
-  const warnings = [...claims].filter(([, files]) => files.length > 1).map(([id, files]) =>
+  const warnings = [...claims].filter(([, files]) => files.length > 1);
+  return { boards, problems, warnings, probeFailed: problems.length > 0, vanished: present.length < boardFiles.length };
+}
+
+function warningLinks(warnings, prefix = '') {
+  return warnings.map(([id, files]) =>
     `board id ${id} is claimed by ${files.length} files (${files.join(', ')}): each lists the same `
-    + `tasks, and /api/sprints/${id} opens only ${files[0]}.`);
-  return { boards, problems, warnings, vanished: present.length < boardFiles.length };
+    + `tasks, and ${prefix}/api/sprints/${encodeURIComponent(id)} opens only ${files[0]}.`);
 }
 
 // ── The snapshot, and its mtime cache ────────────────────────────────────────────────────────────
-
-// ⚠️ The key carries PER-BOARD counts as well as a max mtime. A max alone cannot see a DELETION:
-// remove any file that is not the newest and the max does not move.
-//
-// ⚠️ PER-BOARD, not a total, and that is the whole point. A closed-and-moved task — the case this
-// comment used to claim and not deliver — leaves the TOTAL unchanged (backlog/ loses one, done/ gains
-// one) and `mv`/`git mv` PRESERVE the brief's mtime, so a total-plus-max key served the old board
-// indefinitely. `119/273/19` → `118/274/19` catches it.
-//
-// ⚠️ What this still does NOT catch, stated rather than implied: a RENAME INSIDE one board
-// (`0123-old` → `0123-new`) moves no count and no mtime. Out of scope here — the movers relocate
-// folders between boards, which is the case that occurs.
-function cacheKey(taskDirs, boardFiles) {
-  let max = 0;
-  const perBoard = new Map(TASK_BOARDS.map((b) => [b, 0]));
-  for (const e of taskDirs) {
-    if (e.mtimeMs > max) max = e.mtimeMs;
-    perBoard.set(e.board, perBoard.get(e.board) + 1);
-  }
-  for (const f of boardFiles) if (f.mtimeMs > max) max = f.mtimeMs;
-  return `${TASK_BOARDS.map((b) => perBoard.get(b)).join('/')}:${boardFiles.length}:${max}`;
-}
 
 export function makeReader({ root, dashboard }) {
   let cached = null;
 
   function snapshot() {
     const taskDirs = listTaskDirs(root);
+    const probe = sprintDirectory(root);
     const boardFiles = listBoardFiles(root);
-    const key = cacheKey(taskDirs, boardFiles);
+    // Moves preserve mtimes, and adding a label file leaves the brief untouched.
+    const key = JSON.stringify([taskDirs, boardFiles]);
     if (cached && cached.key === key) return cached;
 
     const read = taskDirs.map((e) => [e, readTask(e)]).filter(([, t]) => t);
     const tasks = read.map(([, t]) => t);
-    const { boards, problems, warnings, vanished } = readBoards(root, dashboard, boardFiles, tasks);
+    const { boards, problems, warnings, vanished, probeFailed } = readBoards(root, dashboard, boardFiles, tasks, probe);
     const data = {
       root: join(root, 'ai-agents'),
       name: `${basename(root)} (read-only)`,
@@ -508,24 +532,23 @@ export function makeReader({ root, dashboard }) {
     // agree by construction rather than by luck.
     const byId = new Map();
     for (const [e] of read) if (!byId.has(e.id)) byId.set(e.id, e);
-    const snap = { key, data, problems, warnings, byId };
+    const snap = { key, data, problems, warnings, byId, boardFiles, probeFailed };
     // A snapshot that skipped a moved file is never cached: its key can equal the settled tree's.
-    cached = read.length === taskDirs.length && !vanished ? snap : null;
+    cached = read.length === taskDirs.length && !vanished && !probeFailed ? snap : null;
     return snap;
   }
 
-  // A cached path can go stale (the key misses a within-board rename), and an uncached snapshot may have
-  // skipped the item mid-move; either way the cache is dropped and the lookup retried once.
+  // A mover can still relocate a folder between the snapshot and the detail read.
   function taskDetail(id) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const snap = snapshot();
       const task = snap.data.tasks.find((t) => t.id === id);
-      if (!task) { if (cached === snap) return null; continue; }
+      if (!task) { if (cached === snap || snap.probeFailed) return null; continue; }
       const entry = snap.byId.get(id);
       const brief = readIfPresent(entry.brief);
       const worklog = readIfPresent(join(entry.path, 'worklog.md'));
       // A brief gone after the worklog read means a missing worklog may only be the move, not absence.
-      if (brief === null || !existsSync(entry.brief)) { cached = null; continue; }
+      if (brief === null || !optionalStat(entry.brief)?.isFile()) { cached = null; if (snap.probeFailed) return null; continue; }
       return {
         ...task,
         brief,
@@ -551,8 +574,10 @@ export function makeReader({ root, dashboard }) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const snap = snapshot();
       const board = snap.data.sprints.find((s) => s.id === id);
-      if (!board) { if (cached === snap) return null; continue; }
-      const full = readIfPresent(board.path);
+      if (!board) { if (cached === snap || snap.probeFailed) return null; continue; }
+      if (snap.probeFailed) throw new Error('Dashboard probe failed');
+      const { text: full, replaced } = readBoardFile(snap.boardFiles.find(f => f.path === board.path));
+      if (replaced) { cached = null; throw new Error('Sprint file changed'); }
       if (full === null) { cached = null; continue; }
       const cut = full.length > DESCRIPTION_CAP;
       return {
@@ -568,9 +593,17 @@ export function makeReader({ root, dashboard }) {
   }
 
   return {
-    snapshot: () => snapshot().data,
+    snapshot() {
+      const snap = snapshot();
+      if (snap.probeFailed) throw new Error('Dashboard probe failed');
+      return snap.data;
+    },
     problems: () => snapshot().problems,
-    warnings: () => snapshot().warnings,
+    warnings: () => warningLinks(snapshot().warnings),
+    check(prefix) {
+      const { problems, warnings } = snapshot();
+      return { ok: !problems.length, problems, warnings: warningLinks(warnings, prefix) };
+    },
     taskDetail,
     sprintDetail,
   };
@@ -588,65 +621,567 @@ function hostNamesThisServer(hostHeader, ownHost) {
   return name === 'localhost' || (bare !== null && (isIPv4(bare) || (name !== bare && isIPv6(bare)) || bare === own));
 }
 
-export function startServer({ root, dashboard, aiboardPath, port = DEFAULT_PORT, host = '127.0.0.1' }) {
-  const reader = makeReader({ root, dashboard });
 
-  const server = createServer((req, res) => {
-    const send = (code, body, type = 'application/json; charset=utf-8') => {
-      const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
-      res.writeHead(code, {
-        'Content-Type': type,
-        'Content-Length': buf.length,
-        'Cache-Control': 'no-store',
+const HOST = '127.0.0.1';
+const PROTOCOL = 'fkit-board/1';
+const REGISTER = '/_fkit/register';
+const READ_MS = DASHBOARD_TIMEOUT_MS + 5000;
+const HANDSHAKE_MS = 3000;
+const MAX_WORKERS = 32;
+const MAX_PENDING = 16;
+const TOKEN = /^[a-f0-9]{32}$/;
+const token = () => randomBytes(16).toString('hex');
+
+function directoryId(info) {
+  if (!info.isDirectory()) throw Object.assign(new Error('Expected a directory'), { code: 'ENOTDIR' });
+  return `${info.dev}:${info.ino}`;
+}
+
+function identify(root) {
+  const id = path => directoryId(statSync(path, { bigint: true }));
+  return { root, dir: id(root), tree: id(join(root, 'ai-agents')) };
+}
+
+function sameIdentity(a, b) {
+  return a.dir === b.dir && a.tree === b.tree;
+}
+
+async function checkJoin(pin) {
+  const id = async path => directoryId(await stat(path, { bigint: true }));
+  const [dir, tree, root] = await Promise.all([id(pin.root), id(join(pin.root, 'ai-agents')), realpath(pin.root)]);
+  if (root !== pin.root || !sameIdentity({ dir, tree }, pin)) {
+    throw Object.assign(new Error('Project changed'), { stale: true });
+  }
+}
+
+function checkIdentity(pin) {
+  try {
+    if (sameIdentity(identify(pin.root), pin)) return;
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') throw err;
+  }
+  throw Object.assign(new Error('Project moved or replaced. Run fkit board again.'), { stale: true });
+}
+
+function runReader({ dashboard, pin }) {
+  let reader;
+  parentPort.on('message', ({ operation, value }) => {
+    try {
+      if (pin) checkIdentity(pin);
+      let result;
+      if (!reader || operation === 'validate') {
+        const { path: root } = resolveRoot({ flag: pin?.root ?? value });
+        pin ??= identify(root);
+        if (pin.root !== root) throw Object.assign(new Error('Expected a canonical project root'), { stale: true });
+        checkIdentity(pin);
+        if (operation === 'validate') {
+          if (selectActive(root, dashboard).problems.length) {
+            throw new Error(`fkit-board: ${dashboard} did not emit ${DASHBOARD_MARKER} successfully. `
+              + 'Sprint status has exactly one recognizer and this reader will not guess at it.');
+          }
+          let targetCopy;
+          try { targetCopy = findDashboard(root); } catch {}
+          result = { pin, targetCopy };
+        }
+        reader ??= makeReader({ root, dashboard });
+      }
+      if (operation === 'page') {
+        if (value) {
+          if (!statSync(value).isFile()) throw new Error('Expected a regular page');
+          result = readFileSync(value);
+        }
+      } else if (operation !== 'validate') result = reader[operation](value);
+      checkIdentity(pin);
+      parentPort.postMessage({ result });
+    } catch (err) {
+      parentPort.postMessage({ error: err.message, stale: err.stale });
+    }
+  });
+}
+
+const workers = new Set();
+const pageProbes = new Map();
+const joinProbes = new Map();
+
+// A stalled filesystem can occupy every async thread in the listener. Keep joins
+// and busy pickers independent, charging even timed-out children until close.
+async function currentIdentity(pin, project) {
+  const probes = project ? pageProbes : joinProbes;
+  const key = project ?? JSON.stringify([pin.root, pin.dir, pin.tree]);
+  const existing = probes.get(key);
+  if (existing) return existing.result;
+  if (probes.size >= (project ? MAX_WORKERS : MAX_PENDING)) throw new Error('Too many identity checks');
+  const child = fork(fileURLToPath(import.meta.url), [project ? '--check-page' : '--check-join'], { stdio: 'ignore' });
+  const result = new Promise((resolve, reject) => {
+    let reply;
+    const timer = setTimeout(() => {
+      reject(new Error('Identity check timed out'));
+      child.kill('SIGKILL');
+    }, HANDSHAKE_MS);
+    child.on('error', reject);
+    child.once('message', value => { reply = value; });
+    child.once('close', code => {
+      clearTimeout(timer);
+      probes.delete(key);
+      if (code === 0 && (reply === 'valid' || reply === 'stale')) resolve(reply === 'valid');
+      else reject(Object.assign(new Error('Identity check failed'), { code: reply }));
+    });
+    child.send(pin);
+  });
+  probes.set(key, { child, result });
+  return result;
+}
+
+class Project {
+  id = token();
+  pending = [];
+  stale = false;
+
+  constructor(dashboard, pin) {
+    this.dashboard = dashboard;
+    this.pin = pin;
+  }
+
+  start() {
+    if (workers.size >= MAX_WORKERS) throw new Error('Board reader at capacity');
+    const worker = new Worker(new URL(import.meta.url), {
+      workerData: { dashboard: this.dashboard, pin: this.pin },
+    });
+    this.worker = worker;
+    workers.add(this);
+    worker.on('message', ({ result, error, stale }) => {
+      if (this.retiring) return;
+      if (stale) return this.expire();
+      const job = this.pending.shift();
+      clearTimeout(job.timer);
+      if (error) job.reject(new Error(error));
+      else job.resolve(result);
+    });
+    worker.on('error', () => this.stop());
+    worker.on('exit', () => {
+      this.stop();
+      workers.delete(this);
+      this.worker = null;
+      this.retiring = false;
+    });
+  }
+
+  async call(operation, value) {
+    if (this.stale || this.retiring || this.pending.length >= MAX_PENDING) {
+      throw new Error('Project reader unavailable');
+    }
+    if (!this.worker) this.start();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => this.stop(), READ_MS);
+      this.pending.push({ resolve, reject, timer });
+      this.worker.postMessage({ operation, value });
+    });
+  }
+
+  page(path) {
+    if (path) return this.call('page', path);
+    if (!this.pageCheck) {
+      const check = this.pending.length
+        ? currentIdentity(this.pin, this).then(valid => { if (!valid) this.expire(); })
+        : this.call('page');
+      this.pageCheck = check.finally(() => { this.pageCheck = null; });
+    }
+    return this.pageCheck;
+  }
+
+  expire() {
+    this.stale = true;
+    this.stop();
+  }
+
+  stop() {
+    if (!this.worker || this.retiring) return;
+    this.retiring = true;
+    for (const job of this.pending.splice(0)) {
+      clearTimeout(job.timer);
+      job.reject(new Error('Project reader stopped or timed out'));
+    }
+    // Native reads can delay exit. Keep the slot until exit without delaying HTTP errors.
+    void this.worker.terminate();
+  }
+}
+
+function registry(first) {
+  const projects = new Map([[first.id, first]]);
+  const pending = new Map();
+  const reservedRoots = new Set();
+
+  async function register(pin, socket, deadline) {
+    if (!await currentIdentity(pin)) throw new Error('Project moved or replaced');
+    const live = () => !socket.destroyed && !socket.readableEnded && performance.now() < deadline;
+    if (!live()) throw new Error('Registration expired');
+    const key = pin.dir + '/' + pin.tree;
+    const existing = pending.get(key);
+    const waiters = existing?.waiters ?? new Set();
+    waiters.add(live);
+    socket.once('close', () => waiters.delete(live));
+    if (existing) return existing.registration;
+    if (pending.size >= MAX_PENDING) throw new Error('Too many pending registrations');
+    // One timed-out client cannot cancel another launch waiting on the same validation.
+    const registration = publish(pin, () => {
+      if (![...waiters].some(active => active())) throw new Error('Registration expired');
+    });
+    pending.set(key, { registration, waiters });
+    try { return await registration; }
+    finally { pending.delete(key); }
+  }
+
+  async function publish(pin, requireWaiter) {
+    for (const p of projects.values()) {
+      if (p.stale) { projects.delete(p.id); continue; }
+      if (sameIdentity(p.pin, pin)) {
+        try {
+          await p.call('validate');
+          return p.id;
+        } catch (err) {
+          if (p.pin.root === pin.root) throw err;
+          // A busy worker says nothing about a move. A verified new path can still
+          // replace an old one stranded under an inaccessible parent.
+          if (!p.stale && await currentIdentity(p.pin).catch(error => {
+            if (error.code === 'EACCES' || error.code === 'EPERM') return false;
+            throw error;
+          })) throw err;
+        }
+      } else if (p.pin.root !== pin.root) continue;
+      requireWaiter();
+      p.expire();
+      projects.delete(p.id);
+    }
+    // A repeat already owns a slot. A second replacement must not race the first at the same path.
+    if (reservedRoots.has(pin.root)) throw new Error('Project registration in progress');
+    if (projects.size + reservedRoots.size >= MAX_WORKERS) throw new Error('Board reader at capacity');
+    const project = new Project(first.dashboard, pin);
+    reservedRoots.add(pin.root);
+    try {
+      const retiring = [...workers].filter(p => p.retiring &&
+        (p.pin.root === pin.root || sameIdentity(p.pin, pin)));
+      await Promise.all(retiring.map(p => once(p.worker, 'exit', { signal: AbortSignal.timeout(HANDSHAKE_MS) })));
+      requireWaiter();
+      await project.call('validate');
+      requireWaiter();
+      projects.set(project.id, project);
+      return project.id;
+    } catch (err) {
+      project.stop();
+      throw err;
+    } finally {
+      reservedRoots.delete(pin.root);
+    }
+  }
+
+  function list() {
+    return [...projects.values()].filter(p => !p.stale)
+      .map(p => ({ id: p.id, name: basename(p.pin.root) || '/' }));
+  }
+
+  return { projects, list, register };
+}
+
+function frame(socket) {
+  return new Promise((resolve, reject) => {
+    let buffer = Buffer.alloc(0);
+    function fail() { reject(new Error('Invalid board registration')); }
+    socket.once('error', fail);
+    socket.once('close', fail);
+    socket.on('data', chunk => {
+      if (buffer.length + chunk.length > 16384) return socket.destroy();
+      buffer = Buffer.concat([buffer, chunk]);
+      const end = buffer.indexOf(10);
+      if (end === -1) return;
+      if (end !== buffer.length - 1) return socket.destroy();
+      try { resolve(JSON.parse(buffer.toString('utf8'))); }
+      catch { socket.destroy(); }
+    });
+  });
+}
+
+function validUpgrade(message, fingerprint) {
+  const h = message.headers;
+  return h.connection?.toLowerCase() === 'upgrade' && h.upgrade === PROTOCOL &&
+    h['fkit-reader'] === fingerprint && !('content-length' in h || 'transfer-encoding' in h);
+}
+
+function acceptJoins(server, fingerprint, register) {
+  const sockets = new Set();
+  server.on('close', () => { for (const socket of sockets) socket.destroy(); });
+  server.on('upgrade', async (req, socket, head) => {
+    socket.on('error', () => socket.destroy());
+    const client = req.headers['fkit-challenge'];
+    if (!fingerprint || sockets.size >= MAX_PENDING || head.length || req.method !== 'GET' ||
+        req.url !== REGISTER || socket.remoteAddress !== HOST ||
+        req.headers.host !== `${HOST}:${socket.localPort}` || req.headersDistinct.host?.length !== 1 ||
+        Object.keys(req.headers).some(k => /^(origin$|sec-fetch-|sec-websocket-)/.test(k)) ||
+        !validUpgrade(req, fingerprint) || !TOKEN.test(client)) {
+      return socket.end('HTTP/1.1 403 Forbidden\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n');
+    }
+
+    sockets.add(socket);
+    let timer = setTimeout(() => socket.destroy(), HANDSHAKE_MS);
+    socket.once('close', () => { clearTimeout(timer); sockets.delete(socket); });
+    const challenge = token();
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: ${PROTOCOL}\r\n`
+      + `Cache-Control: no-store\r\nFkit-Reader: ${fingerprint}\r\nFkit-Echo: ${client}\r\n`
+      + `Fkit-Challenge: ${challenge}\r\n\r\n`);
+    try {
+      const { echo, root, dir, tree } = await frame(socket);
+      if (echo !== challenge || typeof root !== 'string' || !isAbsolute(root) ||
+          ![dir, tree].every(id => typeof id === 'string' && /^-?\d+:-?\d+$/.test(id))) {
+        return socket.destroy();
+      }
+      clearTimeout(timer);
+      const timeout = READ_MS + 1000;
+      timer = setTimeout(() => socket.destroy(), timeout);
+      const id = await register({ root, dir, tree }, socket, performance.now() + timeout);
+      socket.end(JSON.stringify({ id }) + '\n');
+    } catch {
+      socket.destroy();
+    }
+  });
+}
+
+function joinServer(port, fingerprint, pin) {
+  return new Promise((resolve, reject) => {
+    const challenge = token();
+    let upgraded;
+    const req = request({
+      host: HOST, port, path: REGISTER, agent: false, headers: {
+        Host: `${HOST}:${port}`,
+        Connection: 'Upgrade', Upgrade: PROTOCOL, 'Fkit-Reader': fingerprint, 'Fkit-Challenge': challenge,
+      },
+    });
+    let timer = setTimeout(fail, HANDSHAKE_MS);
+    function fail() {
+      clearTimeout(timer);
+      req.destroy();
+      upgraded?.destroy();
+      reject(new Error('Board registration refused'));
+    }
+    req.on('error', fail);
+    req.on('response', res => { res.destroy(); fail(); });
+    req.on('upgrade', async (res, socket, head) => {
+      upgraded = socket;
+      const echo = res.headers['fkit-challenge'];
+      if (res.statusCode !== 101 || head.length || !validUpgrade(res, fingerprint) ||
+          res.headers['fkit-echo'] !== challenge || !TOKEN.test(echo)) return fail();
+      clearTimeout(timer);
+      timer = setTimeout(fail, READ_MS + 2000);
+      try {
+        socket.write(JSON.stringify({ echo, ...pin }) + '\n');
+        const { id } = await frame(socket);
+        if (typeof id !== 'string' || !TOKEN.test(id)) return fail();
+        clearTimeout(timer);
+        socket.destroy();
+        resolve(id);
+      } catch { fail(); }
+    });
+    req.end();
+  });
+}
+
+function boardControls(project, state, flash, renderTask, renderSprint) {
+  const picker = document.getElementById('projectPicker');
+  window.addEventListener('pageshow', () => { picker.value = project; });
+  picker.onchange = () => { location.href = '/p/' + picker.value + '/'; };
+
+  async function get(path) {
+    const response = await fetch(path, { signal: AbortSignal.timeout(38000) });
+    if (!response.ok) throw new Error('Cannot read board');
+    return response.json();
+  }
+  const api = path => get('/p/' + project + path);
+
+  let refreshing = false;
+  async function refreshProjects() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      const projects = await get('/api/projects');
+      if (!projects.every(p => /^[a-f0-9]{32}$/.test(p.id) && typeof p.name === 'string')) return;
+      const options = projects.map(({ id, name }) => {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = projects.some(p => p.id !== id && p.name === name)
+          ? name + ' · ' + id.slice(0, 8) : name;
+        return option;
       });
-      res.end(buf);
+      if (!projects.some(p => p.id === project)) options.unshift(new Option('Project unavailable', project));
+      if (options.some((o, i) => o.value !== picker[i]?.value || o.text !== picker[i]?.text) ||
+          options.length !== picker.length) {
+        picker.replaceChildren(...options);
+      }
+      if (picker.value !== project) picker.value = project;
+    } catch {
+      flash('Cannot refresh project list', true);
+    } finally {
+      refreshing = false;
+    }
+  }
+  refreshProjects();
+  setInterval(refreshProjects, 3000);
+
+  const strings = a => Array.isArray(a) && a.every(v => typeof v === 'string');
+  const columns = ['backlog', 'in-progress', 'done', 'cancelled'];
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  function task(t) {
+    return typeof t.id === 'string' && /^\d{4}$/.test(t.id) && typeof t.title === 'string' &&
+      columns.includes(t.status) && typeof t.priority === 'string' && strings(t.labels) &&
+      (t.sprint === null || typeof t.sprint === 'string') &&
+      (t.assignee === null || typeof t.assignee === 'string') &&
+      Array.isArray(t.blockers) && t.blockers.length === 0 && typeof t.blocked === 'boolean' &&
+      typeof t.stale === 'boolean' && t.comments_count === 0 && t.last_activity === null;
+  }
+  function sprint(s) {
+    return typeof s.id === 'string' && s.id && typeof s.title === 'string' &&
+      typeof s.status === 'string' && s.goal === null && s.start === null && s.end === null &&
+      count(s.progress.total) && count(s.progress.percent) && columns.every(c => count(s.progress.counts[c]));
+  }
+  function validate(data) {
+    if (data.read_only !== true || typeof data.name !== 'string' ||
+        JSON.stringify(data.statuses) !== JSON.stringify(columns) ||
+        !Array.isArray(data.tasks) || !data.tasks.every(task) ||
+        !Array.isArray(data.sprints) || !data.sprints.every(sprint)) throw new Error('Invalid board');
+  }
+
+  let busy = false;
+  let latest;
+  async function select(kind, id) {
+    latest = { kind, id };
+    if (busy) return;
+    busy = true;
+    try {
+      while (latest) {
+        const current = latest;
+        try {
+          const detail = await api('/api/' + current.kind + '/' + encodeURIComponent(current.id));
+          if (current !== latest) continue;
+          if (detail.id !== current.id) throw new Error('Invalid detail');
+          if (current.kind === 'tasks' && task(detail)) renderTask(detail);
+          else if (current.kind === 'sprints' && sprint(detail) && detail.tasks_detail.every(task)) renderSprint(detail);
+          else throw new Error('Invalid detail');
+        } catch {
+          if (current === latest) flash('Cannot open details', true);
+        } finally {
+          if (current === latest) latest = null;
+        }
+      }
+    } finally {
+      busy = false;
+    }
+  }
+  return { api, validate, showTask: id => select('tasks', id), showSprint: id => select('sprints', id),
+    cancel: () => { latest = null; } };
+}
+
+function adaptPage(bytes) {
+  // Every insertion depends on the exact upstream markup pinned in vendor/aiboard/README.md.
+  if (createHash('sha256').update(bytes).digest('hex') !==
+      '3b32c9e8f0311a73ab87a7de2af790534294f04af1eac25c5d757ef29b1a0dc6') {
+    throw new Error('fkit-board: incompatible vendored page, restore the page shipped with this reader.');
+  }
+  let html = bytes.toString();
+  function replace(from, to, code) {
+    const start = html.indexOf(from);
+    const end = html.indexOf(to, start + from.length);
+    if (start < 0 || end < 0) throw new Error('fkit-board: incompatible page insertion points');
+    html = html.slice(0, start) + code + '\n  ' + html.slice(end);
+  }
+  replace('async function api(', 'function flash(', `
+    const { api, validate, showTask, showSprint, cancel } =
+      (${boardControls.toString()})(project, state, flash, renderTask, renderSprint);
+    let loading = false;`);
+  replace('async function mutate(', 'function render()', '');
+  replace('async function showTask(', 'state.open = { kind: \'task\'', 'function renderTask(t) {');
+  replace('async function showSprint(', 'state.open = { kind: \'sprint\'', 'function renderSprint(s) {');
+  replace('// ---- modal forms', 'const ref = e.target.closest', "document.addEventListener('click', (e) => {");
+  replace("document.addEventListener('change'", "$('#overlay').onclick", '');
+  replace("$('#modal').addEventListener", "$('#tabBoard').onclick",
+    "document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });");
+  replace("$('#newTask').onclick", 'setInterval(() =>', '');
+  replace("    .replace(/\\[(", "    .replace(/\\b(T-", '');
+  html = html
+    .replace('<script>', '<script nonce="FKIT_NONCE">')
+    .replace('<header>', '<header>\n  <label>Project <select id="projectPicker" style="max-width:42vw"></select></label>')
+    .replace('id="newTask"', 'id="newTask" disabled').replace('id="newSprint"', 'id="newSprint" disabled')
+    .replace('class="ro" hidden', 'class="ro"')
+    .replace('const store =', "const project = 'FKIT_PROJECT'; const store =")
+    .replaceAll("'aiboard.' + k", "'aiboard.' + project + '.' + k")
+    .replace("(src || '').split", "(src || '').replace(/\\r\\n?/g, '\\n').split")
+    .replace("out.push('<p>'", "if (!buf.length) buf.push(lines[i++]); out.push('<p>'")
+    .replace('async function load(force) {', 'async function load(force) { if (loading) return; loading = true;')
+    .replace("const fresh = await api('/api/board');", "const fresh = await api('/api/board'); validate(fresh);")
+    .replace('state.hovering || dragId', 'state.hovering')
+    .replace('!!state.data.read_only', 'true')
+    .replace("flash('cannot reach server', true); }", "flash('cannot reach server', true); } finally { loading = false; }")
+    .replace('function closeDrawer() {', 'function closeDrawer() { cancel();')
+    .replace('No sprints yet. Use “+ Sprint” or <code>aiboard sprint new "Name"</code>.', 'No sprints yet.')
+    .replaceAll(' ${t.priority}"', ' ${PRIORITIES.includes(t.priority) ? t.priority : ""}"')
+    .replace('ro ? t.priority :', 'ro ? esc(t.priority) :')
+    .replace('ro ? s.status :', 'ro ? esc(s.status) :')
+    .replace(/\$\{([st]\.(?:id|status|priority|sprint))\}/g, '${esc($1)}');
+  return (id, nonce) => html.replace('FKIT_PROJECT', id).replace('FKIT_NONCE', nonce);
+}
+
+function startServer({ first, page, fingerprint, port }) {
+  const { projects, list, register } = registry(first);
+  const server = createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const send = (code, body, type = 'application/json; charset=utf-8') => {
+      res.writeHead(code, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
+      res.end(body);
     };
     const json = (code, value) => send(code, JSON.stringify(value));
-    // ⛔ 404s never name a filesystem path.
     const notFound = () => json(404, { error: 'not found' });
-
-    // ⛔ THE WRITE REFUSAL. Everything that is not GET is refused — a superset of the POST/PUT/PATCH/
-    // DELETE the plan names, so no method can slip through by not having been listed.
     if (req.method !== 'GET') {
       return json(405, { error: 'fkit-board is read-only: it serves GET and nothing else. Nothing is ever written.' });
     }
-    if (!hostNamesThisServer(req.headers.host, host)) {
+    if (!hostNamesThisServer(req.headers.host, HOST)) {
       return json(403, { error: 'read refused: the Host header does not name this board server' });
     }
 
-    const path = (req.url || '/').split('?')[0];
+    const path = req.url.split('?')[0];
+    if (fingerprint && path === '/api/projects') return json(200, list());
+    const scoped = fingerprint && /^\/p\/([a-f0-9]{32})(\/.*)$/.exec(path);
+    const project = scoped ? projects.get(scoped[1]) : first;
+    if (!project || project.stale) return notFound();
+    const route = scoped ? scoped[2] : path;
     try {
-      if (path === '/' || path === '/index.html') {
-        return send(200, readFileSync(aiboardPath), 'text/html; charset=utf-8');
+      if (route === '/' || route === '/index.html') {
+        const type = 'text/html; charset=utf-8';
+        const bytes = await project.page(fingerprint ? undefined : page);
+        if (project.stale) return notFound();
+        if (!fingerprint) return send(200, bytes, type);
+        const nonce = token();
+        res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'nonce-${nonce}'; `
+          + "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        return send(200, page(project.id, nonce), type);
       }
-      if (path === '/api/board') return json(200, reader.snapshot());
-      if (path === '/api/check') {
-        const problems = reader.problems();
-        // `ok` still means "sprint status is being read"; `warnings` never flips it.
-        return json(200, { ok: problems.length === 0, problems, warnings: reader.warnings() });
+      let data;
+      if (route === '/api/board') data = await project.call('snapshot');
+      else if (route === '/api/check') data = await project.call('check', scoped ? '/p/' + project.id : '');
+      else if (/^\/api\/tasks\/\d{4}$/.test(route)) data = await project.call('taskDetail', route.slice(11));
+      else if (/^\/api\/sprints\/[^/]+$/.test(route)) {
+        data = await project.call('sprintDetail', decodeURIComponent(route.slice(13)));
       }
-      if (path.startsWith('/api/tasks/')) {
-        const id = path.slice('/api/tasks/'.length);
-        if (!TASK_ID_RE.test(id)) return notFound();
-        const task = reader.taskDetail(id);
-        return task ? json(200, task) : notFound();
-      }
-      if (path.startsWith('/api/sprints/')) {
-        const board = reader.sprintDetail(decodeURIComponent(path.slice('/api/sprints/'.length)));
-        return board ? json(200, board) : notFound();
-      }
-      return notFound();
+      return data && !project.stale ? json(200, data) : notFound();
     } catch (err) {
-      // ⚠️ NEITHER a stack NOR a path — and the message is NOT echoed, because an fs error message
-      // CARRIES the absolute path it failed on ("ENOENT: no such file or directory, open '/abs/…'").
-      // Echoing it was how this handler leaked the filesystem while its own comment said it did not.
-      // The error CODE names the failure class without naming the machine, which is what a 500 here
-      // is for; the loud, path-naming diagnosis belongs to startup, where resolveAiboard() does it.
-      return json(500, { error: `fkit-board: internal read error${err.code ? ` (${err.code})` : ''}` });
+      if (project.stale || err instanceof URIError) return notFound();
+      return json(503, { error: 'fkit-board: project read unavailable' });
     }
   });
 
-  server.listen(port, host);
+  acceptJoins(server, fingerprint, register);
+  server.on('close', () => {
+    for (const project of workers) project.stop();
+    for (const { child } of [...pageProbes.values(), ...joinProbes.values()]) child.kill('SIGKILL');
+  });
+  server.listen(port, HOST);
   return server;
 }
 
@@ -665,9 +1200,12 @@ const USAGE = 'usage: fkit board [--root <path>] [--port <n>] [--aiboard <path>]
   + '  --aiboard <path>  serve this aiboard index.html instead of fkit\'s copy (or FKIT_AIBOARD)\n'
   + '  --bench           print the snapshot cost and exit; starts no server\n'
   + '  -h, --help        print this and exit\n'
+  + '  The first launch stays open. Repeat in other trusted projects to join the same install.\n'
+  + '  Open the printed project link or switch with the picker. Links expire when the server stops.\n'
+  + '  Local processes are trusted. Page overrides run alone. For conflicts use --port 0.\n'
   + '  Requests are answered only under localhost or an IP address; any other host name gets 403.\n';
 
-function main(argv) {
+async function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(USAGE);
     return 0;
@@ -713,101 +1251,83 @@ function main(argv) {
   // `home` is fkit itself, the checkout or install folder above bin/ — where the TOOLS live. `root` is
   // the tree being READ.
   const home = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  let rootInfo;
+  const flag = arg(argv, '--root');
+  const dashboard = findDashboard(home);
+  if (!statSync(dashboard).isFile()) throw new Error('fkit-board: dashboard.sh is not a regular file.');
+  const first = new Project(dashboard);
   try {
-    rootInfo = resolveRoot({ flag: arg(argv, '--root') });
-  } catch (err) {
-    process.stderr.write(`${err.message}\n`);
-    return 2;
-  }
-  const root = rootInfo.path;
-  // realpath: macOS /tmp is really /private/tmp, so plain paths can differ for one folder.
-  const foreign = realpathSync(root) !== realpathSync(home);
-
-  // ⚠️ ALWAYS fkit's own copy, and ALWAYS absolute. `dashboard.sh` is spawned with `cwd: root`, so a
-  // RELATIVE path would resolve inside the TARGET project — and on a target that carries its own
-  // (possibly older) copy at the same relative path, would silently run THAT one instead.
-  let dashboard;
-  try {
-    dashboard = resolve(findDashboard(home));
-  } catch (err) {
-    process.stderr.write(`${err.message}\n`);
-    return 2;
-  }
-  // Visibility only: does the target carry its own copy that is being passed over? A stat, not a read.
-  let targetCopy = null;
-  if (foreign) {
-    try { targetCopy = resolve(findDashboard(root)); } catch { targetCopy = null; }
-    if (targetCopy === dashboard) targetCopy = null;
-  }
-  const treeLine = `  tree     ${join(root, 'ai-agents')}${rootInfo.how === '--root' ? '  (--root)' : ''}\n`;
-  const statusLine = `  status   ${dashboard}`
-    + `${foreign ? '  (fkit\'s own — the target\'s copy is not used)' : ''}\n`;
-  const noteLine = targetCopy
-    ? '  note     this project carries its own dashboard.sh; it is NOT used. If that install is older '
-      + 'than this fkit,\n           its own /fkit-status may read boards differently from this board.\n'
-    : '';
-  // ⚠️ Checked AT STARTUP, loudly. A reader that cannot read sprint status refuses to start rather
-  // than serving every board as `unresolved` and letting the owner discover it by eye.
-  const probe = spawnSync('bash', [dashboard, 'select-active', join(root, 'ai-agents', 'sprints')],
-    { cwd: root, encoding: 'utf8' });
-  if (probe.error || !(probe.stdout || '').includes(DASHBOARD_MARKER)) {
-    process.stderr.write(`fkit-board: ${dashboard} did not emit ${DASHBOARD_MARKER}. `
-      + 'Sprint status has exactly one recognizer and this reader will not guess at it.\n');
-    return 2;
-  }
-
-  // ⚠️ TWO NUMBERS, NOT ONE, and the counting rule is printed beside each. A FULL RECOMPUTE gets a
-  // FRESH reader every iteration, so nothing is served from the cache — that is the number comparable
-  // to the Python spike's, which had no cache. A CACHE HIT re-stats every brief and board file and
-  // then returns the memo; it is what the 3-second poll actually costs once the tree is quiet.
-  // Reporting only the second would be a flattering number measuring the wrong thing.
-  if (argv.includes('--bench')) {
-    if (foreign) process.stdout.write(treeLine + statusLine);
-    let snap;
-    for (let i = 0; i < 3; i++) {
-      const fresh = makeReader({ root, dashboard });
-      const t0 = process.hrtime.bigint();
-      snap = fresh.snapshot();
-      const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-      process.stdout.write(`full recompute (fresh reader, no cache): ${ms.toFixed(1)} ms\n`);
+    const { pin, targetCopy } = await first.call('validate', flag);
+    first.pin = pin;
+    const { root } = pin;
+    const foreign = root !== realpathSync.native(home);
+    const treeLine = `  tree     ${join(root, 'ai-agents')}${flag === undefined ? '' : '  (--root)'}\n`;
+    const statusLine = `  status   ${dashboard}`
+      + `${foreign ? "  (fkit's own — the target's copy is not used)" : ''}\n`;
+    const noteLine = foreign && targetCopy
+      ? '  note     this project carries its own dashboard.sh; it is NOT used. If that install is older '
+        + 'than this fkit,\n           its own /fkit-status may read boards differently from this board.\n'
+      : '';
+    if (argv.includes('--bench')) {
+      first.stop();
+      if (foreign) process.stdout.write(treeLine + statusLine);
+      return benchmark(root, dashboard);
     }
-    const warm = makeReader({ root, dashboard });
-    warm.snapshot();
-    for (let i = 0; i < 3; i++) {
-      const t0 = process.hrtime.bigint();
-      warm.snapshot();
-      process.stdout.write(`cache hit (re-stat ${snap.tasks.length} briefs + board files, then memo): `
-        + `${(Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2)} ms\n`);
-    }
-    process.stdout.write(`corpus: ${snap.tasks.length} tasks, ${snap.sprints.length} boards, `
-      + `${Buffer.byteLength(JSON.stringify(snap))} payload bytes\n`);
+
+    const aiboard = resolveAiboard({ flag: arg(argv, '--aiboard'), env: process.env.FKIT_AIBOARD, home });
+    const bytes = readFileSync(aiboard.path);
+    const shared = aiboard.how === 'vendored';
+    const page = shared ? adaptPage(bytes) : aiboard.path;
+    const fingerprint = shared && createHash('sha256').update(home).update(readFileSync(fileURLToPath(import.meta.url)))
+      .update(readFileSync(dashboard)).update(bytes).digest('hex');
+    const banner = (actualPort, id, action) => {
+      const path = shared ? `/p/${id}/` : '/';
+      process.stdout.write(`fkit-board  http://${HOST}:${actualPort}${path}   (read-only — ${action})\n`
+        + treeLine + `  aiboard  ${aiboard.path}  (${aiboard.how})\n` + statusLine + noteLine);
+    };
+    const server = startServer({ first, page, fingerprint, port });
+    server.once('listening', () => banner(server.address().port, first.id, 'Ctrl+C to stop'));
+    server.once('error', async err => {
+      first.stop();
+      if (err.code === 'EADDRINUSE' && port) {
+        if (shared) {
+          try {
+            const id = await joinServer(port, fingerprint, pin);
+            return banner(port, id, 'joined running board');
+          } catch {}
+        }
+        process.stderr.write(`fkit-board: port ${port} is in use and cannot accept this project. `
+          + 'Use --port 0 for a free port or restart your board. Page overrides run alone.\n');
+      } else {
+        process.stderr.write(`fkit-board: ${err.message}\n`);
+      }
+      process.exitCode = 2;
+    });
     return 0;
-  }
-
-  let aiboard;
-  try {
-    // aiboard is fkit's tool, not the target's data: its copied page sits in `home`.
-    aiboard = resolveAiboard({ flag: arg(argv, '--aiboard'), env: process.env.FKIT_AIBOARD, home });
   } catch (err) {
-    process.stderr.write(`${err.message}\n`);
-    return 2;
+    first.stop();
+    throw err;
   }
+}
 
-  const server = startServer({ root, dashboard, aiboardPath: aiboard.path, port });
-  server.on('listening', () => {
-    const a = server.address();
-    process.stdout.write(
-      `fkit-board  http://127.0.0.1:${a.port}/   (read-only — Ctrl+C to stop)\n`
-      + treeLine
-      + `  aiboard  ${aiboard.path}  (${aiboard.how})\n`
-      + statusLine
-      + noteLine);
-  });
-  server.on('error', (err) => {
-    process.stderr.write(`fkit-board: ${err.message}\n`);
-    process.exitCode = 2;
-  });
+function benchmark(root, dashboard) {
+  let snap;
+  for (let i = 0; i < 3; i++) {
+    const fresh = makeReader({ root, dashboard });
+    const t0 = process.hrtime.bigint();
+    snap = fresh.snapshot();
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    process.stdout.write(`full recompute (fresh reader, no cache): ${ms.toFixed(1)} ms\n`);
+  }
+  const warm = makeReader({ root, dashboard });
+  warm.snapshot();
+  for (let i = 0; i < 3; i++) {
+    const t0 = process.hrtime.bigint();
+    warm.snapshot();
+    process.stdout.write(`cache hit (re-stat ${snap.tasks.length} briefs + board files, then memo): `
+      + `${(Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2)} ms\n`);
+  }
+  process.stdout.write(`corpus: ${snap.tasks.length} tasks, ${snap.sprints.length} boards, `
+    + `${Buffer.byteLength(JSON.stringify(snap))} payload bytes\n`);
   return 0;
 }
 
@@ -816,7 +1336,27 @@ function main(argv) {
 const isMain = () => {
   try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
 };
-if (process.argv[1] && isMain()) {
-  const code = main(process.argv.slice(2));
-  if (code !== 0) process.exit(code);
+if (!isMainThread && workerData?.dashboard) {
+  runReader(workerData);
+} else if (isMainThread && process.send && ['--check-page', '--check-join'].includes(process.argv[2])) {
+  // A stopped listener can no longer enforce the deadline on a stalled join.
+  const disconnected = () => process.exit(1);
+  process.once('disconnect', disconnected);
+  process.once('message', async pin => {
+    try {
+      if (process.argv[2] === '--check-join') await checkJoin(pin);
+      else checkIdentity(pin);
+      process.send('valid');
+    } catch (err) {
+      const stale = err.stale || err.code === 'ENOENT' || err.code === 'ENOTDIR';
+      process.send(stale ? 'stale' : err.code || 'unavailable');
+    }
+    process.off('disconnect', disconnected);
+    process.disconnect();
+  });
+} else if (isMainThread && process.argv[1] && isMain()) {
+  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, err => {
+    process.stderr.write(err.message + '\n');
+    process.exitCode = 2;
+  });
 }

@@ -115,7 +115,7 @@ folder name still carries the old wording; the ID and folder were kept so the li
   the producer compiles them. The owner's "did it help?" answer needs him present.
 - **Board and priority:** Backlog board, Priority cell `—`, `## Priority: Unscheduled`.
   - *Correction, 2026-10-20 (spawned `fkit-producer`):* out of date. The task now sits on
-    [Sprint 12](../../../sprints/sprint-12.md) at `P10`, as this brief's `## Sprint` and `## Priority` say
+    [Sprint 12](../../../sprints/done/sprint-12.md) at `P10`, as this brief's `## Sprint` and `## Priority` say
     (carried over from Sprint 10 on 2026-10-15). Scope unchanged.
 - **Filed 2026-10-01** by a spawned `fkit-producer` at `fkit-lead`'s direction, on owner rulings relayed
   from the lead session (no owner channel, ADR-021). **Re-scoped 2026-10-02** on the owner's answer

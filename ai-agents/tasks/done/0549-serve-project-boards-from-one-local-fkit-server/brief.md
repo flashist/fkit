@@ -10,7 +10,7 @@ Sprint 15
 1
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder

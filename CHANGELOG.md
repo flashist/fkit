@@ -11,6 +11,14 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Run `fkit board` in multiple trusted projects to share one local read-only server.
+  Use the Project picker or open the printed links in separate tabs. Links last until
+  the server stops. Custom pages run separately. Use `--port 0` for a free port.
+
+- Choose your project's conversation language with `$fkit-language` in the Codex Lead.
+  English is the default. The change applies immediately to that Lead and on launch
+  to other Codex roles and consults.
+
 - Codex consults now record a bounded local timeline and return a run ID with a
   short failure diagnostic. Nested events explain observed work and termination
   without storing prompts, answers, or raw process output.

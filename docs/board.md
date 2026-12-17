@@ -1,9 +1,9 @@
 # The web board
 
-`fkit board` starts a **read-only** web board: it serves
-[aiboard](https://github.com/flashist/aiboard)'s unmodified UI over the project's unmodified
-`ai-agents/` tree, so the tasks and sprints you'd otherwise read as raw markdown render as cards you
-can click. It is the **interim** reader: **fkit's tree stays the single store** until a project moves
+`fkit board` starts a **read-only** web board. It adapts the shipped
+[aiboard](https://github.com/flashist/aiboard) page in memory to show one project's
+`ai-agents/` tasks and sprints as clickable cards. **Each project's own tree stays the single
+store** until that project moves
 to the built-in board (see [Roadmap](../README.md#roadmap)), after which this reader retires
 ([ADR-052](../ai-agents/knowledge-base/decisions/adr-052-aiboard-merges-into-fkit-as-its-built-in-board-the-single-store-for-tasks-and-sprints.md);
 it began as Track 1 of
@@ -13,18 +13,29 @@ and ships to every fkit user per
 
 ## Running it
 
-In your project's folder — the one holding `ai-agents/`:
+Run `fkit board` in the folder holding `ai-agents/`. Open the printed project URL and leave
+that terminal running. In another terminal, run `fkit board` in a second project. It prints
+that project's URL and exits. The **Project** picker updates in open tabs every few seconds.
+Matching folder names have short IDs beside them. Choosing a project changes only that tab.
+You can reload or reopen either URL. Board/Sprints and sprint filter preferences are scoped
+to the project. The Backlog and task numbers always belong to the project you're viewing.
+
+Repeat launches, including through symlinks, return the same link. Only projects you explicitly
+open are registered. Ctrl+C in the first terminal stops the server and clears all registrations.
+After restarting, run the command again for each project and use the new URLs.
 
 ```
-fkit board                                      # then open http://127.0.0.1:8585/
-fkit board --port 9000                          # a different port
-fkit board --aiboard /path/to/aiboard/web/index.html
+fkit board                                      # start or join on port 8585
+fkit board --port 9000                          # start or join on another port
+fkit board --port 0                             # start on a free port
+fkit board --port 0 --aiboard /path/to/aiboard/web/index.html
 fkit board --root <other-project>               # another fkit-using project's ai-agents/
 fkit board --bench                              # snapshot cost on this project's tree
 fkit board --help                               # these options, then exit
 ```
 
-An option it does not know prints the same help and exits non-zero; it starts no server. It needs [Node.js](https://nodejs.org) (tested on Node 24); no other fkit command does. Without
+An unknown option prints help and exits non-zero. The reader needs [Node.js](https://nodejs.org)
+(tested on Node 24). Without
 `node` on your `PATH` it says so and exits. An fkit installed before `fkit board` existed answers
 "not a role" — run `fkit update` first.
 
@@ -46,6 +57,11 @@ commit (the README there names it). A path you give that is not a readable file 
 **exits non-zero naming all three**, rather than falling back to another page. No aiboard checkout is
 needed anywhere.
 
+The bundled page gets the picker and read-only controls without changing the file on disk.
+Either override rereads your file on each page load, so reload to see edits. It serves the
+original bytes on the single-project routes. Use only pages you trust. Overrides cannot
+join a shared reader or accept joins. Use a free port.
+
 ## Which tree it reads
 
 With no `--root` it reads **the folder you run it in**, and refuses — exit non-zero, naming what is
@@ -65,18 +81,41 @@ checkout. The startup banner prints the tree it is serving, marked `(--root)` wh
 
 ## What it listens on, and what it accepts
 
-It binds **`127.0.0.1` only** — never `0.0.0.0` — on port `8585` by default. It serves six GET paths
-and nothing else: `/` and its alias `/index.html` (both aiboard's `index.html`, byte-for-byte as
-found), `/api/board`, `/api/tasks/<id>`, `/api/sprints/<id>` and `/api/check`.
-**Every other method — POST, PUT, PATCH, DELETE, and anything else that is not GET — is refused with a
-JSON error.** It answers only requests whose `Host` names `localhost`, an IP address, or the address it
+The listener binds **`127.0.0.1` only**. With the bundled page, each project has a random
+`/p/<id>/` URL. Its `api/board`, `api/tasks/<id>`, `api/sprints/<id>` and `api/check`
+are relative to that URL. The picker reads only IDs and names from `/api/projects`.
+`/`, `/index.html` and the unprefixed APIs stay with the first project. Unknown project
+links return 404. All routes are read-only and refuse methods other than GET.
+The reader answers only requests whose `Host` names `localhost`, an IP address, or the address it
 listens on (case and port ignored). Any other host name gets `403` and a JSON error with no board data;
-a request with no `Host` gets `400` (HTTP/1.1, from Node itself) or `403` (HTTP/1.0). It holds no credentials and reads no environment beyond `FKIT_AIBOARD`.
+a request with no `Host` gets `400` (HTTP/1.1, from Node itself) or `403` (HTTP/1.0).
+
+**Use trusted projects on a trusted machine.** All boards share one browser origin. Anyone who
+can reach the local listener can read them, including paths and worklogs. A separate CLI-only
+HTTP Upgrade checks fresh challenges and a matching install and reader fingerprint before
+sending the project path. This excludes browser registration and accidental joins to other
+services. Local programs are trusted. The exchange cannot authenticate a user or executable.
+
+## Recovery
+
+- Use the same install and port to join. If a different service, older reader, updated install
+  or custom page occupies the port, the command exits non-zero and leaves it running.
+  Choose `--port 0` or restart your own reader. To join a server started on a free port,
+  pass its printed port number on later launches.
+- Moving or replacing a project or its `ai-agents/` directory can invalidate its link. Run
+  `fkit board` again from the intended tree. Directory checks guard against ordinary moves.
+  They cannot isolate hostile files or prevent every race during a read.
+- Each project reads in its own worker. If a read stalls, switch projects or wait for a later
+  poll. If a status probe fails, the page keeps its last good board. The next request
+  retries the probe. A timed-out worker must exit before
+  that project can recover. If it stays stuck or the server reaches its 32-worker limit,
+  start another server on a free port or restart your own server.
 
 ## What it writes: nothing
 
-**It writes nothing, anywhere, in any mode, behind any flag.** It opens no file outside `ai-agents/`
-except the one page it serves, and it runs one fkit-local subprocess: fkit's own
+**The reader writes nothing to disk.** Registrations and cached boards live in memory.
+The browser may save view preferences in local storage. The reader uses its own installed
+files and runs fkit's own
 `claude/skills/fkit-status/dashboard.sh select-active`, which is the project's **one** implementation
 of the sprint-status grammar. `fkit board` runs before fkit's update check and project setup, so it
 does not touch `.claude/` or `.fkit/` either.
@@ -84,6 +123,6 @@ does not touch `.claude/` or `.fkit/` either.
 ## How it ships
 
 `install.sh` puts the reader at `bin/fkit-board.mjs` and the copied page at `vendor/aiboard/` in the
-install folder (`~/.local/share/fkit` by default), beside `claude/`. Node is needed for this command
-only. It is interim: task `0444` moves `fkit board` to fkit's built-in board, and task `0467` retires
+install folder (`~/.local/share/fkit` by default), beside `claude/`. The reader is interim.
+Task `0444` moves `fkit board` to fkit's built-in board, and task `0467` retires
 this reader (ADR-058 §6).
