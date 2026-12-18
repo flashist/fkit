@@ -13,7 +13,7 @@ meaningful names. Preserve behavior, required comments and the few explanations 
 |---|---|---|---|
 | ✅ Done (agent-closed — not owner-verified) | P1 | **Reduce redundant code comments on demand** *(Owner `fkit-coder`. Depends on nothing.)* | [`0550-reduce-redundant-code-comments-on-demand`](../tasks/done/0550-reduce-redundant-code-comments-on-demand/brief.md) |
 | ✅ Done (agent-closed — not owner-verified) | P2 | **Make code comments exceptional in coder instructions** *(Owner `fkit-coder`. Depends on nothing.)* | [`0551-make-code-comments-exceptional-in-coder-instructions`](../tasks/done/0551-make-code-comments-exceptional-in-coder-instructions/brief.md) |
-| 🔲 Backlog | P3 | **Run comment reduction across FKit** *(Owner `fkit-coder`. Depends on 0550.)* | [`0552-run-comment-reduction-across-fkit`](../tasks/backlog/0552-run-comment-reduction-across-fkit/brief.md) |
+| 🔄 In progress | P3 | **Run comment reduction across FKit** *(Owner `fkit-coder`. Depends on 0550.)* | [`0552-run-comment-reduction-across-fkit`](../tasks/backlog/0552-run-comment-reduction-across-fkit/brief.md) |
 
 ## ⚠️ Notes for the driver
 

@@ -51,7 +51,7 @@ if [ -n "$checkout" ]; then
   done
 fi
 [ "$BIN" != "$SHARE/bin" ] || { echo 'error: choose a wrapper directory separate from the runtime dispatcher' >&2; exit 1; }
-# Sanity-gate the fetch on the one thing this installer cannot work without: the launcher it execs.
+
 if [ ! -f "$src/claude/fkit-claude.sh" ]; then
   echo "error: fetched $REPO@$REF but it has no claude/fkit-claude.sh — wrong ref, or not pushed yet." >&2
   exit 1

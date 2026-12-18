@@ -1,4 +1,4 @@
-// Exercise the role boundary at the public CLI and MCP transports without account access.
+
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { promisify } from 'node:util';

@@ -1,26 +1,5 @@
-// The launch-time structure-notice suite — the structure_notice() pass in claude/fkit-claude.sh
-// (task 0247, unit 6 of the 0241 design; ADR-039 / the owner's Q3 "Yes + yes" ruling).
-//
-// SCOPE: the launcher's own contract, tested through the standard harness (stubbed claude/codex/
-// curl, fixture projects under os.tmpdir(), zero repo writes). The notice pass runs BEFORE the
-// FKIT_SETUP_ONLY exit — deliberately, which is what lets every case here drive it with
-// FKIT_SETUP_ONLY=1 and never exec a session.
-//
-// THE CONTRACT UNDER TEST (the arms below are the contract; its record is 0247 plan §2–§3 + review R1–R2, ADR-039 Decision 3):
-//   * conforming project → COMPLETE silence (init's output-trap rule: the happy path runs on every
-//     launch of every project forever);
-//   * any check.sh exit-1-set row → exactly ONE stderr line, never stdout, never a write, never a
-//     state file;
-//   * ai-agents/.fkit-accepted-drift suppresses per path (subtree-covering, keep-out parser
-//     semantics), and its failure direction is INVERTED from keep-out: an unreadable / symlinked /
-//     directory intent file suppresses NOTHING — the notice prints (failing closed here means
-//     don't silence);
-//   * every notice-pass failure is non-fatal to the launch (the launcher runs set -eu; a notice
-//     failure must never cost the session).
-//
-// ⚠️ ZERO-MUTATION SWEEPS ARE LOAD-BEARING (brief verification 2): the launch path is read-only
-// toward the project (ADR-015 unchanged, task 0242). The before/after tree snapshot is what turns
-// "read-only" from prose into a red bar.
+// Setup-only reaches the notice without starting a session. An unreadable exemption must leave drift visible.
+// Snapshot the whole project because even a notice stamp would violate read-only launch (ADR-039).
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +29,6 @@ function project(opts) {
   return dir;
 }
 
-// One setup-only launch — the notice fires before the FKIT_SETUP_ONLY exit.
 function launch(dir, extraEnv = {}) {
   return runFkit(['coder'], { project: dir, extraEnv: { FKIT_SETUP_ONLY: '1', ...extraEnv } });
 }
@@ -126,14 +104,11 @@ test('fixed drift: silence returns; the launch left no state file anywhere', asy
   drift(dir, rel);
   const drifted = await launch(dir);
   assert.equal(noticeLines(drifted.stderr).length, 1, 'fixture did not drift');
-  // Fix: restore the shipped bytes from the scaffold.
   cpSync(join(REPO, 'claude', 'scaffold', rel), join(dir, rel));
   const before = snapshot(dir);
   const r = await launch(dir);
   assert.equal(r.code, 0);
   assert.equal(noticeLines(r.stderr).length, 0, `notice did not stop:\n${r.stderr}`);
-  // No memory: the whole-project snapshot (dot-dirs included) is unchanged — no stamp, no cursor,
-  // no .fkit/ state, nothing new anywhere.
   assert.equal(snapshot(dir), before, 'the launch recorded state somewhere in the project');
 });
 
@@ -160,7 +135,6 @@ test('intent file: entry suppresses only its own path; both entries → silence'
   assert.equal(count, '1', 'entry for A did not suppress A');
   assert.equal(names, b, 'the remaining notice should name only B');
 
-  // Both entries → silence.
   appendFileSync(intent, `${b}\n`);
   const silent = await launch(dir);
   assert.equal(noticeLines(silent.stderr).length, 0, `both entries should silence:\n${silent.stderr}`);
@@ -235,7 +209,6 @@ test('symlinked or directory intent file: ignored — nothing suppressed, notice
   drift(dir, rel);
   const intent = join(dir, 'ai-agents', '.fkit-accepted-drift');
 
-  // Symlink to a real file that would suppress the drifted path — must be ignored.
   const target = join(dir, 'ai-agents', 'accepted-drift-target');
   writeFileSync(target, `${rel}\n`);
   symlinkSync(target, intent);
@@ -245,7 +218,6 @@ test('symlinked or directory intent file: ignored — nothing suppressed, notice
   rmSync(intent);
   rmSync(target);
 
-  // A directory at the intent path — must be ignored, launch non-fatal.
   mkdirSync(intent);
   const viaDir = await launch(dir);
   assert.equal(viaDir.code, 0);
@@ -285,7 +257,6 @@ test('R1: latin-1 bytes in the intent file — suppression still works, notice p
   const [, count, names] = lines[0].match(NOTICE);
   assert.equal(count, '1', 'the valid entry beside the latin-1 comment must still suppress A');
   assert.equal(names, b, 'the remaining notice should name only B');
-  // stderr clean of awk noise: the notice is the ONLY line, and no awk error text anywhere.
   assert.equal(r.stderr.trim(), lines[0], `awk noise leaked to stderr:\n${r.stderr}`);
   assert.ok(!/towc|awk/.test(r.stderr), `awk error text on stderr:\n${r.stderr}`);
 });

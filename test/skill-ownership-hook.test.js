@@ -1,18 +1,4 @@
-// The skill-ownership-hook contract suite — claude/skill-ownership-hook.sh (task 43 / ADR-018).
-//
-// SCOPE: the hook is a pure function of (PreToolUse JSON payload on stdin) -> (exit code, stderr).
-// Tests as fixtures-in, exit-code-out — no model, no auth, no network, no live `claude` invocation.
-//
-// ⚠️ WHY DENY ASSERTIONS PIN THE EXACT JSON SHAPE, NOT JUST EXIT CODE. Owner decision, 2026-07-16
-// (resolving round-1 review R1): the hook denies via the documented
-// `hookSpecificOutput.permissionDecision:"deny"` JSON on stdout (exit 0), matching ADR-018 Decision 3
-// verbatim — not `exit 2`, which an earlier version of this hook used instead. That JSON route is
-// real but schema-fragile: it was live-verified to silently fail OPEN the first time it was tried,
-// because that attempt omitted the required `hookEventName` field. Every deny test below therefore
-// asserts exit 0 (never a bare exit code standing in for the decision) AND parses stdout to confirm
-// `hookEventName:"PreToolUse"` and `permissionDecision:"deny"` are actually present — pinning exit
-// code alone would not have caught the exact mistake that motivated switching to this shape in the
-// first place.
+// A deny missing hookEventName silently fails open. Check the JSON even on exit 0 (ADR-018).
 //
 // ⚠️ Invoked as `bash <path>`, never `./<path>` — same reasoning as dashboard-contract.test.js
 // (ADR-017 rule 2): the exec bit is not guaranteed to survive the install/copy chain.
@@ -23,13 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { REPO } from './harness.mjs';
 
-// FKIT_SKILL_OWNERSHIP_HOOK lets prove-red.sh point this suite at a deliberately-mutated COPY of the
-// hook script (mirroring FKIT_LAUNCHER's pattern for the launcher-contract suite) — round-1 review,
-// R2: this is what makes a broken skills_for_role() entry provably caught again, now that role↔skill
-// correctness lives in THIS file rather than in the old launcher-contract Group B matrix. The hook
-// sources `skills-for-role.sh` via a path relative to its OWN location, so pointing this at a mutant
-// copy's script automatically exercises that copy's own (mutated) skills-for-role.sh too — no second
-// env var needed.
+// prove-red points FKIT_SKILL_OWNERSHIP_HOOK at a copy so the hook loads that copy’s skills-for-role.sh.
 // ⚠️ Announce a non-default script to stderr, same reasoning as harness.mjs's FKIT_LAUNCHER guard: a
 // stale inherited env var would otherwise make `npm test` silently test the wrong file and report green.
 const DEFAULT_SCRIPT = join(REPO, 'claude', 'skill-ownership-hook.sh');
@@ -43,9 +23,6 @@ function run(payload) {
   return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
 }
 
-// assertDeny — the deny contract: exit 0 (never a bare exit code standing in for the decision, per
-// ADR-018 Decision 3) AND a stdout JSON shape with the exact required fields. `hookEventName` is the
-// one field a real prior mistake omitted and silently failed open on — pin it explicitly, every time.
 function assertDeny(r, label) {
   assert.equal(r.code, 0, `expected deny-via-exit-0, got exit ${r.code} (stderr: ${r.err})`);
   let parsed;
@@ -60,12 +37,7 @@ function assertDeny(r, label) {
   assert.equal(out.permissionDecision, 'deny', `${label}: wrong/missing permissionDecision`);
 }
 
-// assertAllow — the allow contract. ⚠️ Since deny is now signalled by exit 0 + JSON (not exit 2),
-// exit code ALONE no longer distinguishes allow from deny — allow() also exits 0. A test that only
-// checked `r.code === 0` would now pass just as "true" for an unowned skill that was actually denied,
-// which is exactly the kind of gap that would have silently swallowed a real mis-scoped role. allow()
-// emits no stdout at all, so an allow is exit 0 AND empty stdout — this is the assertion that must do
-// the real work now.
+// Both decisions exit 0. Only an allow leaves stdout empty.
 function assertAllow(r, label) {
   assert.equal(r.code, 0, `${label}: expected allow, got exit ${r.code} (stderr: ${r.err})`);
   assert.equal(r.out.trim(), '', `${label}: expected allow (empty stdout), but got a decision on stdout: ${r.out}`);
@@ -152,17 +124,11 @@ test('architect owns fkit-survey-project (the old CONSULT_SKILLS case) -> allow'
   assertAllow(r, 'architect x fkit-survey-project');
 });
 
-// Non-fkit-* skills are out of scope for this hook entirely — a project's or the user's own skill
-// is never gated by role, regardless of who's calling.
 test('a non-fkit-* skill is allowed regardless of role', () => {
   const r = run(payload({ agentType: 'fkit-coder', skill: 'dataviz' }));
   assertAllow(r, 'non-fkit-* skill out of scope');
 });
 
-// =================================================================================================
-// Deny — the reason this hook exists. Every case must resolve via the JSON deny shape (exit 0 +
-// hookSpecificOutput.permissionDecision:"deny"), never a bare exit code.
-// =================================================================================================
 
 test('coder does NOT own fkit-review -> deny, the original bug this task fixes', () => {
   const r = run(payload({ agentType: 'fkit-coder', skill: 'fkit-review' }));
@@ -197,28 +163,8 @@ test('agent_type present but not an fkit-* agent -> deny for an fkit-* skill', (
 // THE FOUR MOVERS (ADR-033, task 0124 — REVERSING ADR-025; the two SPRINT movers added by ADR-047 §4,
 // task 0341) — the highest-care area in this file.
 //
-// ⚠️ WHAT THESE TESTS DO AND DO NOT PROVE, AND THE ANSWER CHANGED. Under ADR-025 (task 64) the movers
-// were owned by every role but the adversarial reviewer, and there was NOTHING structural left to
-// test: the `(agent-closed — not owner-verified)` marker is prose and no code path enforces it, so
-// "an agent closing its own work is refused" was not a testable proposition at all. ADR-033 makes it
-// one again, but only in a specific and limited sense that these tests must not overstate:
-//   1. Producer-only ACTUALLY TOOK EFFECT, at any spawn depth. A non-producer identity calling a
-//      mover is denied by the hook, not merely asked not to. That is the assertion the deny cases
-//      below and the exhaustive matrix now carry, and it is what the prose alone never gave us.
-//   2. The fail-CLOSED paths still hold for the movers specifically — an unidentifiable caller is
-//      denied, exactly as before. This mattered most when six of seven roles were allowed; it still
-//      matters, because a fail-OPEN here would let an unroled session move task files.
-//
-// ⚠️ WHAT IS STILL NOT PROVEN, AND MUST NOT BE CLAIMED (ADR-033 §The limit). Producer-only restores
-// separation of the closing IDENTITY, NOT prevention. A determined doer can still spawn a producer
-// to close — "the coder marks its own work done with an extra hop". No test below asserts otherwise,
-// and none should be added that pretends the hook closes that path. The agent-closed marker is still
-// the only signal there, and it is still prose.
-//
-// The X1 contradiction cuts both ways now: before task 64 the movers' PROSE claimed any role could
-// invoke them while this mapping denied every non-producer call. Task 0124 restores the mapping, so
-// the same class of bug reappears if any SKILL, agent definition or mirror is left saying otherwise.
-// The mapping wins; prose that disagrees with it is the bug.
+// ADR-033 limits the closing identity. A caller can still spawn a producer to close.
+// Missing identities must fail closed. The agent-closed marker is a prose rule.
 // =================================================================================================
 
 // ⚠️ FOUR MOVERS, not two, since task 0341 (ADR-047 §4). The literal is spelled out here rather than

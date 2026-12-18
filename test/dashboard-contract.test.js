@@ -1,5 +1,5 @@
-// The dashboard contract suite — claude/skills/fkit-status/dashboard.sh (ADR-017 rule 4).
-//
+
+
 // SCOPE: ADR-014 §2 fenced fkit's test scope at "exactly two things" (the argv handed to `claude`, and
 // the skillOverrides map). ADR-017 rule 4 WIDENS that fence to a third: the stdout contract of a
 // shipped skill executable. This suite is that third thing. It is not a scope violation — it is the
@@ -41,9 +41,9 @@ after(() => MADE.forEach(cleanup));
 // to them except where a test pins exact stdout (those expectations carry the folder href).
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Shared fold: assign a deterministic 4-digit ID per brief (insertion order), write it as `brief.md`
-// inside `<board>/<ID>-<slug>/`, inject a matching `## ID`, and folder-ize the plan's task hrefs
-// (keeping the board token the caller wrote). Returns the rewritten plan text. Used by both fixtures.
+
+
+
 function foldBriefsAndPlan(agents, briefs, planText) {
   let seq = 0;
   const idBySlug = {};
@@ -112,7 +112,7 @@ function brief({ title = 'T', sprint = 'Sprint 1', status = '🔲 Backlog', prio
 // Pass `banner: null` for a fixture that must genuinely carry no status.
 const DEFAULT_BANNER = '> ## 🔄 In progress — 2026-01-01.';
 
-// A plan with the given table rows (each already a `| … |` line).
+
 function plan(rows, { title = '# Sprint 1 — Test', extraSections = '', banner = DEFAULT_BANNER } = {}) {
   const head = banner ? `${title}\n\n${banner}\n>\n` : `${title}\n`;
   return `${head}\nIntro prose that claims 99 tickets, which is a lie the script must ignore.\n\n## Status\n\n| Status | Priority | Task | Brief |\n|---|---|---|---|\n${rows.join('\n')}\n\n## Notes\n\nTail.\n${extraSections}\n`;
@@ -123,7 +123,7 @@ function run(planPath) {
   return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
 }
 
-// The rendered board rows (between the delimiters), excluding header and separator.
+
 function boardRows(out) {
   const body = out.split('⟦BOARD⟧')[1].split('⟦FACTS⟧')[0];
   return body.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| Status |'));
@@ -135,7 +135,7 @@ function rollup(out) {
   const body = out.split('⟦BOARD⟧')[1].split('⟦FACTS⟧')[0];
   return body.split('\n').find((l) => l.includes('—  of '));
 }
-// Sum the roll-up's numeric terms — the invariant the whole task exists for.
+
 function rollupSum(out) {
   return rollup(out)
     .split('—  of ')[0]
@@ -189,7 +189,7 @@ test('counts sum to M, and M is the row count — not the prose', () => {
 test('disagreement drift: waiting on owner override, fact, and roll-up clause', () => {
   const p = fixture({
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
-    // Plan says Done and it sits in done/ — but the brief still reads Backlog. The live task-34/35 gap.
+
     briefs: { 'done/a.md': brief({ title: 'Alpha', status: '🔲 Backlog', priority: 1 }) },
   });
   const { out } = run(p);
@@ -219,7 +219,7 @@ test('nonconformance (⛔ without a reason): fact emitted, next step STAYS dead'
 test('➡️ Moved with a matching brief ## Sprint: NOT drift; next step is in Sprint N', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Sprint 2](../sprint-2.md) — priority 12 (rescoped) | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
-    // The brief lives in backlog/ reading `🔲 Backlog` — CORRECT for its new sprint.
+
     briefs: { 'backlog/a.md': brief({ title: 'Alpha', sprint: 'Sprint 2', status: '🔲 Backlog', priority: 12 }) },
   });
   const { out } = run(p);
@@ -286,7 +286,7 @@ test('link rot: brief resolved by filename, relocated fact, corrected link rende
 
 // 8 — a missing brief is reported, and THE ROW STILL RENDERS. A board that drops a row lies about scope.
 test('missing brief: fact emitted, row still renders', () => {
-  // Folder-shape href to a folder that does not exist → missing-brief (not malformed: nothing is there).
+
   const p = fixture({ plan: plan(['| 🔲 Backlog | 1 | Ghost | [`gone`](../tasks/backlog/0099-gone/brief.md) |']), briefs: {} });
   const { out } = run(p);
   // ⚠️ `0099`, NOT the priority `1` — task 0103. `tid` is derived SYNTACTICALLY from the href, with no
@@ -669,7 +669,7 @@ test('R7: an empty Task cell holds its position — no field shifting, no phanto
 // toward MORE drift — the phantom decisions §5.2r1 exists to prevent.
 test('R8: a prose H1 falls back to the filename, keeping rule 1 alive', () => {
   const p = fixture({
-    // H1 is prose, but the file is sprint-1.md → identity recoverable.
+
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |'], { title: '# Hardening — the launcher sprint' }),
     briefs: { 'backlog/a.md': brief({ title: 'Alpha', sprint: 'Sprint 9', status: '🔲 Backlog', priority: 1 }) },
   });
@@ -688,7 +688,7 @@ test('R8: an entirely unresolvable plan sprint is REPORTED, not silently ignored
   mkdirSync(join(agents, 'tasks', 'backlog'), { recursive: true });
   mkdirSync(join(agents, 'sprints'), { recursive: true });
   writeFileSync(join(agents, 'tasks', 'backlog', 'a.md'), brief({ title: 'Alpha', sprint: 'Sprint 9' }));
-  // Neither the H1 nor the filename yields a sprint identity.
+
   const planPath = join(agents, 'sprints', 'hardening.md');
   writeFileSync(planPath, plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |'], { title: '# Hardening' }));
   const { out } = run(planPath);
@@ -1587,9 +1587,9 @@ test('grammar hazard: a pipe in any form cannot break the table', () => {
   }
 });
 
-// Task 0106 — the Owner column. dashboard.sh reads the brief's `## Owner` (same pass as `## Status`)
-// and renders it as the 5th cell, between Filename and Next step. `## Owner` is mandatory (0104), so an
-// absent owner renders `—` AND is flagged as `brief-missing-owner` drift, mirroring `brief-missing-status`.
+
+
+
 test('task 0106: the Owner column renders the brief owner; a missing owner is `—` + drift', () => {
   // Explicit `## Owner` bodies: the fold injects a default only when `## Owner` is ABSENT, so an empty
   // `## Owner` value survives as the intentional missing-owner case.
@@ -1607,17 +1607,17 @@ test('task 0106: the Owner column renders the brief owner; a missing owner is `�
   });
   const { code, out } = run(p);
   assert.equal(code, 0);
-  // header carries Owner, positioned between Filename and Next step
+
   assert.match(out, /\| Status \| # \| Task \| Filename \| Owner \| Next step \|/);
   const rows = boardRows(out);
-  // Owner is the 5th ` | `-delimited field (Status·#·Task·Filename·Owner·Next step)
+
   const alpha = rows.find((r) => r.includes('Alpha'));
   assert.equal(alpha.split(' | ')[4], 'fkit-wiki', 'the brief owner renders in the Owner column');
-  // the ✅ Done Beta row is present ONLY because its brief-missing-owner drift force-rendered it
+
   const beta = rows.find((r) => r.includes('Beta'));
   assert.ok(beta, 'the missing-owner Done row is force-rendered by its drift, not silently dropped');
   assert.equal(beta.split(' | ')[4], '—', 'a missing owner renders `—`, not a blank/broken row');
-  // mandatory-field enforcement + the fused mark_drift effects: the FACT and the roll-up drift clause
+
   assert.ok(facts(out).includes('drift nonconformance 0002 kind="brief-missing-owner"'), 'missing owner is a drift fact');
   assert.match(rollup(out), /drift on tasks .*\b0002\b/, 'brief-missing-owner reaches the roll-up drift clause');
   assert.equal(
@@ -1958,7 +1958,7 @@ test('a quote inside a Depends on: line cannot break the key="value" grammar', (
 // row, ⟦FACTS⟧ still reports on hidden rows, and a DRIFTED row renders whatever its marker says.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// The three inert states, in one plan, each with a matching brief so none of them drifts.
+
 const INERT_PLAN = [
   '| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |',
   '| ⛔ Cancelled (2026-07-16) — superseded | 2 | Beta | [`b.md`](../tasks/cancelled/b.md) |',
@@ -2028,7 +2028,7 @@ test('task 65: a drift fact on a closed-marked row survives into ⟦FACTS⟧ and
 test('task 65: a done-marked row WITH drift still renders, and says waiting on owner', () => {
   const p = fixture({
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
-    // The plan says done; the brief says backlog, from backlog/. Disagreement — state is UNKNOWN.
+
     briefs: { 'backlog/a.md': brief({ title: 'Alpha', status: '🔲 Backlog', priority: 1 }) },
   });
   const { out } = run(p);
@@ -2049,7 +2049,7 @@ test('task 65: nonconformance renders the row but leaves its next step inert', (
     ]),
     briefs: {
       'cancelled/a.md': brief({ title: 'Alpha', status: '⛔ Cancelled — superseded', priority: 1 }),
-      // No ## Status heading ⇒ `brief-missing-status` nonconformance ⇒ renders, but no disagreement.
+
       'done/b.md': '# Beta\n\n## Sprint\nSprint 1\n\n## Priority\n2\n\n## Context\n\nBody.\n',
     },
   });
@@ -2129,7 +2129,7 @@ test('task 68: the backlog board resolves to the `Backlog` identity — no phant
 test('task 68: rule 1 does NOT skip on the backlog board — real status drift is still found', () => {
   const p = backlogFixture(
     ['| 🔲 Backlog | — | Alpha | [`a.md`](../tasks/backlog/a.md) |'],
-    // Brief says done, and lives in done/ — genuine disagreement with the board's `🔲 Backlog`.
+
     { 'done/a.md': brief({ title: 'Alpha', sprint: 'Backlog', status: '✅ Done', priority: 'Unscheduled' }) },
   );
   const { out } = run(p);
@@ -2149,7 +2149,7 @@ test('task 0103: FACTS records key by the FOLDER ID even when the priority cell 
       '| 🔲 Backlog | — | Zeta | [`zeta.md`](../tasks/backlog/zeta.md) |',
     ],
     {
-      // No ## Status ⇒ brief-missing-status, on zeta only.
+
       'backlog/zeta.md': '# Zeta\n\n## Sprint\nBacklog\n\n## Priority\nUnscheduled\n\n## Context\n\nB.\n',
       'backlog/alpha.md': brief({ title: 'Alpha', sprint: 'Backlog', priority: 'Unscheduled' }),
     },
@@ -2238,7 +2238,7 @@ test('task 68: a genuinely unidentifiable plan still reports unresolved-plan-spr
   const agents = join(root, 'ai-agents');
   for (const d of ['tasks/backlog', 'sprints']) mkdirSync(join(agents, d), { recursive: true });
   writeFileSync(join(agents, 'tasks/backlog/a.md'), brief({ title: 'Alpha' }));
-  // Prose H1, and a filename that is neither `sprint-N` nor `backlog`.
+
   const planPath = join(agents, 'sprints', 'hardening.md');
   writeFileSync(planPath, '# Hardening — the launcher push\n\n## Status\n\n| Status | Priority | Task | Brief |\n|---|---|---|---|\n| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |\n');
   const { out } = run(planPath);
@@ -3838,7 +3838,7 @@ test('ADR-047 successor S10: three-argument dispatch, and the one-argument board
     '`successor` is APPENDED, after `status <plan>`. ⛔ Inserting it earlier reds the ADR-041 usage ' +
     'assertion, whose unanchored pattern ends at `select-active <sprints-dir>` — measured, not assumed.');
 
-  // And the historic render is still the one-argument form.
+
   const b = run(planPath('sprint-2.md'));
   assert.equal(b.code, 0);
   assert.ok(b.out.startsWith('⟦fkit-dashboard v2⟧'), 'one argument is still a board render');

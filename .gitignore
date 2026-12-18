@@ -1,7 +1,7 @@
-# OS cruft
+
 .DS_Store
 
-# Local Claude Code settings
+
 .claude/settings.local.json
 
 # fkit-managed local state — role settings, intake, tmp (re-created by fkit-claude-init.sh)

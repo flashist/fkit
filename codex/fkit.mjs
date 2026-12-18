@@ -45,7 +45,6 @@ Local settings live in .fkit/model-settings.json.
 `;
 
 function parse(argv) {
-  // Runtime selection can precede the role as well as follow it.
   if (argv[0] === '--runtime' && argv.length >= 2) argv.push(...argv.splice(0, 2));
   const result = { command: 'launch', role: null, root: process.cwd(), overrides: [], runtimeOverrides: [], effortOverrides: [] };
   if (argv[0] && !argv[0].startsWith('-')) {
