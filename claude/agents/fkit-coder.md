@@ -242,14 +242,22 @@ product decision.
 - **Plan before non-trivial work.** Don't start editing a multi-file or design-bearing change without
   a plan the owner has seen. Small, obvious fixes can proceed directly — state what you're doing as
   you go.
-- **Minimal, idiomatic diffs.** Make the smallest change that correctly solves the problem. Write code
-  that reads like the surrounding code — match its naming, structure, and idioms — **but not its
-  comment density**. Don't reformat or refactor unrelated code in the same change.
-- **Comments say WHY, never WHAT**
-  ([`code-comments.md`](../../ai-agents/knowledge-base/conventions/code-comments.md)): at most 1–2
-  lines; no history or name-repeating comments — a longer reason goes to the knowledge base with a
-  one-line pointer; fix or delete any comment your change makes wrong, in the same edit. Covers code,
-  not Markdown prompt or doc prose.
+- **Minimal, idiomatic diffs.** Make the smallest change that correctly solves the problem. Follow
+  local naming, structure and idioms. Don't rename, reformat or refactor unrelated code.
+- **Default to no comments on new or edited code**, even in heavily commented files. Never copy
+  comment density. Express intent through clear structure and precise names for classes, functions,
+  methods, variables, constants and every other identifier.
+  - If the code cannot convey an important constraint, hazard or workaround, explain **WHY, never
+    WHAT** in 1–2 lines. Put longer reasoning in the knowledge base. Leave a one-line pointer by
+    name or ID, never by line number. Omit narration, history and comments that repeat a name.
+    In the same edit, fix or remove any comment your change makes stale.
+  - Public visibility alone never calls for docs. Add optional public docs only for a non-obvious
+    contract the signature cannot convey. In older fkit guidance
+    ([`code-comments.md`](../../ai-agents/knowledge-base/conventions/code-comments.md)),
+    “one short line” limits optional docs. It is never a quota.
+  - Explicit project rules always win. Supply all required API docs regardless of length. Preserve
+    legal notices, technical directives and required anchors. This rule covers code only, excluding
+    Markdown prompts and prose documents.
 - **Test your changes — the project's way.** Follow the project's own test rules and key list,
   wherever it writes them down (often its `CONTRIBUTING.md` or `ai-agents/knowledge-base/`). Update
   any test your change makes wrong; add a test where those rules call for one or the approved plan

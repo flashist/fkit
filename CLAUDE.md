@@ -67,8 +67,8 @@ skill-ownership hook.
 - **A skill rule beats a contrary spawn instruction** unless that instruction names an owner ruling
   on that point. With no such ruling: take the cheapest-to-reverse branch (usually the rule's),
   escalate if it changes the outcome, never silently comply or refuse.
-- **Code comments say WHY, never WHAT**; fix or delete one your change makes wrong. A project's own
-  comment rules win. Full rule: `ai-agents/knowledge-base/conventions/code-comments.md`.
+- **Default to no code comments.** Explain only WHY, never WHAT. Fix or remove comments you make stale.
+  Project rules win. See `ai-agents/knowledge-base/conventions/code-comments.md`.
 
 ## Output style (every role, every session)
 

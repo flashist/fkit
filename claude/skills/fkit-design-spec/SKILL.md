@@ -65,11 +65,16 @@ was done. Adapt these sections:
 ## Step 4 — Optional: scaffold interface stubs (only if it clarifies the design)
 
 If — and only if — concrete stubs would anchor the design better than prose, you may write **interface
-/ type / signature stubs** into the source tree: interfaces, type definitions, function signatures with
-one-line doc comments ([`code-comments.md`](../../../ai-agents/knowledge-base/conventions/code-comments.md)),
+/ type / signature stubs** into the source tree: interfaces, type definitions, function signatures
 or a skeleton file. Keep them to **contracts, not logic**
 (`throw new Error("not implemented")` / `TODO(coder)` bodies). Never write the working implementation —
 that's the coder's. List every stub file you created in the report.
+
+Default to no comments, even on public stubs in heavily commented files. Use precise names and types.
+Add optional docs only for a non-obvious contract the signature cannot convey. In older fkit
+[`code-comments.md`](../../../ai-agents/knowledge-base/conventions/code-comments.md) guidance,
+“one short line” limits optional docs. It is never a quota. Explicit project rules always win.
+Provide required API documentation in full, regardless of length.
 
 ## Step 5 — Report
 
