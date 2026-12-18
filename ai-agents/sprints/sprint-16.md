@@ -1,6 +1,6 @@
 # Sprint 16 — Reducing Code Comments
 
-> ## 🔲 Backlog — 2026-12-16.
+> ## 🔄 In progress — 2026-12-17.
 
 ## 🎯 The goal
 
@@ -11,7 +11,7 @@ meaningful names. Preserve behavior, required comments and the few explanations 
 
 | Status | Priority | Task | Brief |
 |---|---|---|---|
-| 🔲 Backlog | P1 | **Reduce redundant code comments on demand** *(Owner `fkit-coder`. Depends on nothing.)* | [`0550-reduce-redundant-code-comments-on-demand`](../tasks/backlog/0550-reduce-redundant-code-comments-on-demand/brief.md) |
+| ✅ Done (agent-closed — not owner-verified) | P1 | **Reduce redundant code comments on demand** *(Owner `fkit-coder`. Depends on nothing.)* | [`0550-reduce-redundant-code-comments-on-demand`](../tasks/done/0550-reduce-redundant-code-comments-on-demand/brief.md) |
 | 🔲 Backlog | P2 | **Make code comments exceptional in coder instructions** *(Owner `fkit-coder`. Depends on nothing.)* | [`0551-make-code-comments-exceptional-in-coder-instructions`](../tasks/backlog/0551-make-code-comments-exceptional-in-coder-instructions/brief.md) |
 | 🔲 Backlog | P3 | **Run comment reduction across FKit** *(Owner `fkit-coder`. Depends on 0550.)* | [`0552-run-comment-reduction-across-fkit`](../tasks/backlog/0552-run-comment-reduction-across-fkit/brief.md) |
 

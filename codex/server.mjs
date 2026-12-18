@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import { spawn, spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { atomicWrite, contained, effectiveSettings, loadSettings, ROLES } from './settings.mjs';
@@ -9,13 +9,13 @@ import { launchArgs } from './fkit.mjs';
 import { OwnerQuestions, formFields } from './owner-question.mjs';
 import { canChooseLanguage, LanguageDialogue, languageTool, normalizeLanguage } from './owner-language.mjs';
 import { reviewSettings } from './models.mjs';
-import { leadHandoff, leadShortcuts, ownership } from './materialize.mjs';
+import { KIT, leadHandoff, leadShortcuts, ownership, supportsBoardText } from './materialize.mjs';
 import { startupDiagnostic } from './diagnostics.mjs';
 import { claudeResult } from './claude.mjs';
 import { codexPreparationFailure, runCodexConsult } from './consult-runner.mjs';
 import { registerTimelineInstance, startConsultTimeline, timelineParent } from './consult-timeline.mjs';
 
-const [root, caller, chainArgument, mode = 'headless', runId, callerChoice, parentArgument, locale = 'en'] = process.argv.slice(2);
+const [root, caller, chainArgument, mode = 'headless', runId, callerChoice, parentArgument, locale = 'en', boardArgument] = process.argv.slice(2);
 if (!root || !ROLES.includes(caller)) throw Error('fkit MCP needs project root and caller role');
 // MCP transports may filter environment variables; carry caller lineage explicitly.
 const chain = JSON.parse(chainArgument ?? process.env.FKIT_CODEX_CHAIN ?? JSON.stringify([caller]));
@@ -34,6 +34,100 @@ const parent = timelineParent(JSON.parse(parentArgument ?? 'null'), runId) ??
   timelineParent({ kind: 'consult', id: runId, unrecorded: true }, runId);
 const registration = parent ? registerTimelineInstance(root, parent) : null;
 let recordedJobs = 0;
+
+function boardCandidate() {
+  if (caller !== 'lead' || mode !== 'interactive' || chain.length !== 1 || parent?.kind !== 'session' ||
+      !boardArgument || boardArgument.length > 16384) return;
+  try {
+    const { version, pin, model } = JSON.parse(boardArgument);
+    if (JSON.parse(callerChoice)?.runtime === 'codex' && supportsBoardText(version) &&
+        typeof model === 'string' && /^[a-f0-9]{64}$/.test(model) &&
+        pin.root === root && isAbsolute(pin.path) && !pin.path.includes('\0') && resolve(pin.path) === root &&
+        [pin.dir, pin.tree].every(s => typeof s === 'string' && /^\d+:\d+$/.test(s)))
+      return { pin, model, runId };
+  } catch { /* Optional launch evidence can be unavailable. */ }
+}
+
+const board = boardCandidate();
+let linkUsed = false, lookup;
+
+// The parent pipe and deadline must stay responsive even if a project stat blocks synchronously.
+function superviseLookup() {
+  const [wall, end, program] = process.argv.slice(1);
+  const remaining = Math.min(Number(wall) - Date.now(), Number(BigInt(end) - process.hrtime.bigint()) / 1e6);
+  if (remaining <= 0) process.exit(1);
+  let child;
+  const stop = () => {
+    process.exitCode = 1;
+    child?.kill('SIGKILL');
+    process.stdin.destroy();
+  };
+  const timer = setTimeout(stop, remaining);
+  process.stdin.on('end', stop).on('error', stop).resume();
+  child = require('node:child_process').spawn(process.execPath,
+    ['--max-old-space-size=256', '--input-type=module', '-e', program, wall, end],
+    { stdio: [3, 1, 'ignore'] });
+  child.on('error', stop).once('close', code => {
+    clearTimeout(timer);
+    if (code !== 0) process.exitCode = 1;
+    process.stdin.destroy();
+  });
+}
+
+async function readLink() {
+  const [wall, end] = process.argv.slice(1);
+  const remaining = () => Math.min(Number(wall) - Date.now(), Number(BigInt(end) - process.hrtime.bigint()) / 1e6);
+  const ms = remaining();
+  if (ms <= 0) return;
+  const signal = AbortSignal.timeout(Math.ceil(ms));
+  // Synchronous filesystem and decoding work can outlast the budget before abort is delivered.
+  const inTime = () => !signal.aborted && remaining() > 0;
+  let input = '';
+  for await (const chunk of process.stdin) input += chunk;
+  const { kit, pin, model, runId } = JSON.parse(input);
+  if (!inTime()) return;
+  const { pathToFileURL } = await import('node:url');
+  const { observe } = await import(pathToFileURL(kit + '/codex/board-session.mjs'));
+  const verify = () => observe({ pin, model });
+  if (!inTime() || verify() !== true || !inTime()) return;
+  const { lookupBoardLink } = await import(pathToFileURL(kit + '/bin/fkit-board.mjs'));
+  const url = await lookupBoardLink({ pin, runId, signal, verify, inTime });
+  if (inTime()) process.stdout.write(url);
+}
+
+function boardLink(id) {
+  const wall = Date.now() + 1500, end = process.hrtime.bigint() + 1500000000n;
+  const current = () => !closing && Date.now() < wall && process.hrtime.bigint() < end;
+  return new Promise(resolve => {
+    let guard, result = '', done = false;
+    const finish = code => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      guard?.stdin?.destroy();
+      guard?.stdio?.[3]?.destroy();
+      guard?.stdout?.destroy();
+      const port = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/p\/[0-9a-f]{32}\/$/.exec(result)?.[1];
+      resolve(() => code === 0 && port && Number(port) <= 65535 && current() && !lookup.cancelled
+        ? [{ type: 'text', text: result }] : []);
+    };
+    lookup = { id, cancel() { this.cancelled = true; finish(); } };
+    const timer = setTimeout(finish, 1500);
+    try {
+      guard = spawn(process.execPath, ['-e', '(' + superviseLookup + ')()', String(wall), String(end),
+        'await (' + readLink + ')()'], {
+        cwd: '/', env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' }, stdio: ['pipe', 'pipe', 'ignore', 'pipe'],
+      });
+      guard.on('error', finish).once('close', finish);
+      for (const pipe of [guard.stdin, guard.stdout, guard.stdio[3]]) pipe.on('error', finish);
+      guard.stdout.on('data', chunk => {
+        result += chunk;
+        if (result.length > 96) finish();
+      });
+      guard.stdio[3].end(JSON.stringify({ ...board, kit: KIT }));
+    } catch { finish(); }
+  });
+}
 
 function seal() {
   if (closing && recordedJobs === 0) registration?.seal();
@@ -181,6 +275,7 @@ input.on('line', async line => {
       return;
     }
     if (request.method === 'notifications/cancelled') {
+      if (lookup && lookup.id === request.params?.requestId) lookup.cancel();
       language.cancel(request.params?.requestId);
       questions.cancel(request.params?.requestId);
       cancel(requests.get(request.params?.requestId));
@@ -202,7 +297,15 @@ input.on('line', async line => {
       if (caller === 'reviewer') tools.push({ name: 'fkit_adversarial', description: 'Run the reviewer independent read-only second opinion in a fresh context. Does not consume an ordinary consult hop; the adversarial role remains a leaf.', inputSchema: { ...promptSchema, properties: { ...promptSchema.properties, key: { type: 'string', description: 'Task ID or branch key' }, round: { type: 'integer', minimum: 1, description: 'Current ledger round' } } } });
       if (caller !== 'adversarial-reviewer' && mode === 'interactive' && chain.length === 1 && questions.supported) tools.push({ name: 'fkit_ask_owner', description: 'Request an owner form and wait for the actual response. Capability and request acceptance do not prove display or approval. The custom option opens a separate text question. Never request credentials.', inputSchema: { type: 'object', properties: { ...formFields, options: { type: 'array', items: { type: 'string' }, maxItems: 4 } }, required: ['question'], additionalProperties: false } });
       if (languageEnabled()) tools.push(languageTool);
+      if (board && !linkUsed) tools.push({ name: 'fkit_board_link', description: 'Once after the completed text-only greeting, check this session’s existing AI Board link.', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: {}, additionalProperties: false } });
       result = { tools };
+    }
+    else if (request.method === 'tools/call' && request.params?.name === 'fkit_board_link') {
+      const permitted = board && !linkUsed;
+      linkUsed = true;
+      const args = request.params.arguments;
+      const empty = args === undefined || (args && typeof args === 'object' && !Array.isArray(args) && !Object.keys(args).length);
+      result = { content: permitted && empty ? (await boardLink(request.id))() : [] };
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_language') {
       if (!languageEnabled()) throw Error('Only the interactive root Codex Lead can change the project language');
@@ -245,6 +348,7 @@ input.on('line', async line => {
 function close() {
   if (closing) return;
   closing = true;
+  lookup?.cancel();
   questions.close();
   for (const job of jobs.values()) cancel(job, 'shutdown');
   seal();

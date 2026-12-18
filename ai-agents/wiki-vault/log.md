@@ -4899,3 +4899,34 @@ Task 0380: partial — not ready to close
 - Targeted lint: 9 pages created, 12 updated, affected links indexed and reciprocal. No new index duplicates.
 - ⚠️ Source follow-ups: ADR-060 describes the October design, and the later Codex scope is recorded in task 0544. Task 0546 retains its filing-time dependency statement about 0544 and 0543. The later brief and Sprint 12 record remove that dependency. The October Sprint 12 addenda describe the earlier scope.
 - ⚠️ Verification limits: task 0541's fresh interactive check was marked NOT RUN at close. Task 0544's 9945 fixture checker remains red on a ledger wording expectation, and the task worklog lists additional live cases that were not run.
+
+## 2026-12-17 — ingest
+- Sync window: 0b0d7992f3b9c3423ed6d23e0510c3dfb4c3359b → HEAD (5e3c17dee57d9afc1c6846da266162753ed9f20c)
+- Changed source files detected: 14 distinct eligible sources from 38 paths. Sprint 12 appeared before and after its move.
+- Ingested: `ai-agents/knowledge-base/reports/2026-10-24-plan-review-trial-summary.md` → updated [[wiki/tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]
+- Ingested: `ai-agents/knowledge-base/reports/2026-12-17-eval-ai-board-startup.md` → created [[wiki/tasks/investigate-automatic-ai-board-availability-at-fkit-startup]]
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
+- Ingested: `ai-agents/sprints/done/sprint-10.md` → updated [[wiki/tasks/sprint-10-the-0472-0482-batch]]
+- Ingested: `ai-agents/sprints/done/sprint-12.md` → updated [[wiki/tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]]
+- Ingested: `ai-agents/sprints/done/sprint-13.md` → updated [[wiki/tasks/sprint-13-reset-fkits-tests-to-shipped-script-behaviour]]
+- Ingested: `ai-agents/sprints/done/sprint-14.md` → updated [[wiki/tasks/sprint-14-port-aiboard-to-node-adr-052-phase-2]]
+- Ingested: `ai-agents/sprints/done/sprint-15.md` → created [[wiki/tasks/sprint-15-ai-board-improvements]] (Git path `ai-agents/sprints/sprint-15.md` was in progress at HEAD. Used the live archive for the same board. Closure details follow separately.)
+- Ingested: `ai-agents/sprints/sprint-16.md` → created [[wiki/tasks/sprint-16-reducing-code-comments]]
+- Ingested: `ai-agents/tasks/done/0474-trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner/brief.md` → incorporated into [[wiki/tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]
+- Ingested: `ai-agents/tasks/cancelled/0545-correct-the-plan-mode-is-a-structural-write-wall-wording/brief.md` → created [[wiki/tasks/correct-the-plan-mode-is-a-structural-write-wall-wording]]
+- Ingested: `ai-agents/tasks/done/0548-set-the-project-owner-communication-language-from-the-lead/brief.md` → created [[wiki/tasks/set-the-project-owner-communication-language-from-the-lead]]
+- Ingested: `ai-agents/tasks/done/0549-serve-project-boards-from-one-local-fkit-server/brief.md` → created [[wiki/tasks/serve-project-boards-from-one-local-fkit-server]]
+- Ingested: `ai-agents/tasks/done/0553-investigate-automatic-ai-board-availability-at-fkit-startup/brief.md` → created [[wiki/tasks/investigate-automatic-ai-board-availability-at-fkit-startup]]
+- Skipped (already covered): earlier `ai-agents/sprints/sprint-12.md` folded into its archive. Excluded nine Backlog brief paths and 14 task artifacts, including the rename-only paths.
+- Updated related pages: [[wiki/tasks/clean-up-existing-code-comments-pilot-launcher-init-heal-0507-0508-0510]] and [[wiki/tasks/design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task]].
+- Targeted lint: 6 pages created, 8 updated. All 14 indexed once, 165 outgoing page links resolved and reciprocal. Live source paths checked.
+- Evidence limits: 0553 measured the manual reader on shared loopback and found cross-project reads via a linked task directory. The automatic options were projections. The 0548 brief lists checks without results.
+
+## 2026-12-17 — ingest
+- Working-tree coverage outside the Git window. HEAD still held Sprint 15 in progress and 0554 and 0556 in Backlog. The same board page now covers the archived close. Watermark unchanged at `5e3c17dee57d9afc1c6846da266162753ed9f20c`.
+- Ingested: `ai-agents/sprints/done/sprint-15.md` → updated [[wiki/tasks/sprint-15-ai-board-improvements]]
+- Ingested: `ai-agents/tasks/done/0556-make-ai-board-available-during-active-fkit-sessions/brief.md` → created [[wiki/tasks/make-ai-board-available-during-active-fkit-sessions]]
+- Ingested: `ai-agents/tasks/done/0554-show-the-working-projects-ai-board-link-at-lead-startup/brief.md` → created [[wiki/tasks/show-the-working-projects-ai-board-link-at-lead-startup]]
+- Updated related page: [[wiki/tasks/investigate-automatic-ai-board-availability-at-fkit-startup]] links the study to the separately approved implementation.
+- Targeted lint: 3 sources, 2 pages created, 2 updated. Across both passes, 16 distinct sources, 8 pages created and 8 existing pages updated. All 16 indexed once, 173 outgoing page links resolved and reciprocal. Live archive and brief paths checked.
+- Scope: eligible initialized projects on macOS with Codex CLI 0.177.4 after a successful top-level text-only turn. Manual `fkit board` elsewhere. Post-R16 synthetic activation checks passed 2/2. Authenticated and full plan checks were not repeated. Integrated trusted hooks and private isolation were outside the final checks. The 0554 brief records pickup evidence without results for its link scenarios.

@@ -33,6 +33,8 @@
 - **Follow-ups filed during the sprint** (open, not ingested): `0537` (the `0284/term-ignored` stall test under load), `0538` / `0539` (refuse foreign-Host reads in the shipped reader / the Node server).
   > ✅ *Dated note 2026-10-23 (sync `5ccf2c2`→`185ac5e`; line above left byte-identical):* `0538` closed 2026-10-23 on the **Backlog board**, not this one (agent-closed) → [[tasks/refuse-reads-from-a-foreign-host-name-in-the-shipped-fkit-board-reader]]. `0537` and `0539` still open.
 
+The pause described above applied in October. Sprint 12 closed on 2026-12-15 and its board links now resolve to `ai-agents/sprints/done/sprint-12.md`.
+
 ## Related
 - [[decisions/adr-052-aiboard-merges-into-fkit-as-its-built-in-board-the-single-store-for-tasks-and-sprints]] — the phases and gates
 - [[decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only]] — the fence question and the pre-approval
@@ -42,3 +44,5 @@
 - [[tasks/sprint-11-fkit-aiboard-convergence]] — the convergence sprint behind ADR-052
 - *Added 2026-10-23 (sync `96c7263`→`5ccf2c2`, closing one-way links):* [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
 - *Added 2026-10-23 (sync `5ccf2c2`→`185ac5e`):* [[tasks/refuse-reads-from-a-foreign-host-name-in-the-shipped-fkit-board-reader]] — follow-up `0538` **done** 2026-10-23 on the Backlog board (agent-closed)
+- [[tasks/sprint-15-ai-board-improvements]] — The next reader improvements covered sharing and session access.
+- [[tasks/serve-project-boards-from-one-local-fkit-server]] — Extends the installed reader shipped in task `0536`.

@@ -25,3 +25,4 @@ Apply `0506`'s *"comment WHY, not WHAT"* rule to fkit's **existing** code commen
 - [[decisions/adr-017-skills-may-ship-executables-invoked-via-bash-not-the-exec-bit]] — rule 3, the `0525` question
 - [[tasks/bound-the-update-checks-git-path-which-has-no-deadline-and-hangs]] · [[tasks/fix-the-launchers-symlink-blind-agents-fail-safe]] — the launcher edits `0508` ran after
 - [[tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]] — the board
+- [[tasks/sprint-16-reducing-code-comments]] — The proposed repository pass must account for the remaining six units.

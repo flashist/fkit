@@ -17,7 +17,7 @@ fkit-coder
 
 ## Context
 
-Use [0550](../0550-reduce-redundant-code-comments-on-demand/brief.md) on FKit itself. Run after
+Use [0550](../../done/0550-reduce-redundant-code-comments-on-demand/brief.md) on FKit itself. Run after
 0551 in the planned order, with only 0550 required. The earlier pilot (0507) and cleanups (0508,
 0510) provide a comparison method. Six narrower Backlog tasks still cover portions of this tree.
 

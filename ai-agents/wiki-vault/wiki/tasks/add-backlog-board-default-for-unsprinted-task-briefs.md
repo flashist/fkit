@@ -35,6 +35,10 @@ The read-side half — making `/fkit-status` report this board **only on request
 
 The board records [[tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sweep-c]] as done and points its historical `0474` move to the closed [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]] brief. It adds `0546` in Backlog for broader Codex coder-session and plain-plan verification after [[tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]].
 
+### Backlog board update, 2026-12-17
+
+Ten moved rows now point to `ai-agents/sprints/done/sprint-12.md`. The board also gained `0555`, an unranked proposal for bare `fkit` to launch Lead directly. The row is still in Backlog.
+
 ## Related
 - [[tasks/report-backlog-board-in-fkit-status-on-request-only]] — task 68, the status read-side; depends on this board's format
 - [[tasks/filter-fkit-status-board-to-open-tasks]] — task 65; its open-work filter applies to the backlog board too, with no special-casing

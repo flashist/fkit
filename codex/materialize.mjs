@@ -1,13 +1,17 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { existsSync, lstatSync, realpathSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atomicWrite, contained, ROLES } from './settings.mjs';
+import { atomicWrite, contained, localSettings, physicalRoot, ROLES } from './settings.mjs';
 
 export const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const marker = '<!-- fkit-codex-generated -->';
 const resources = join(KIT, 'claude');
 export function shellQuote(text) { return "'" + text.replaceAll("'", "'\"'\"'") + "'"; }
+
+// Only native text completion has measured success and cancellation semantics on this pair.
+export const supportsBoardText = version => process.platform === 'darwin' && version === 'codex-cli 0.177.4';
 
 export const leadShortcuts = new Map([['fkit-status', 'producer'], ['fkit-wiki-sync', 'wiki']]);
 
@@ -16,9 +20,21 @@ export function leadHandoff(name) {
   return `In a Lead session, call fkit_consult with role "${role}". Ask that role to run ${name} and pass the owner's arguments verbatim. If none were supplied, leave them empty. Relay its result or question. Only the ${role} performs the procedure.`;
 }
 
-export function ownership(includeLanguage = true) {
+function registry() {
   const script = '. "$1"; shift; for role do printf "%s:" "$role"; skills_for_role "$role"; done';
-  const output = execFileSync('sh', ['-c', script, 'fkit', join(resources, 'skills-for-role.sh'), ...ROLES], { encoding: 'utf8' });
+  return ['-c', script, 'fkit', join(resources, 'skills-for-role.sh'), ...ROLES];
+}
+
+export function ownership(includeLanguage = true) {
+  return parseRegistry(execFileSync('sh', registry(), { encoding: 'utf8' }), includeLanguage);
+}
+
+export async function setupOwnership() {
+  const { stdout } = await promisify(execFile)('sh', registry());
+  return parseRegistry(stdout, false);
+}
+
+function parseRegistry(output, includeLanguage) {
   const map = Object.fromEntries(output.trim().split('\n').map(line => {
     const [role, names] = line.split(':');
     if (!names.trim()) throw Error(`Missing skill registry for ${role}`);
@@ -123,19 +139,20 @@ export function installLanguageSkill(root) {
   installSkills(root, resourcesFor(root, ['fkit-language']));
 }
 
-export function setup(root, explicit = false) {
+export function setup(root, explicit = false, lookup) {
   contained(root, join(root, '.fkit'));
-  const ignoreFile = contained(root, join(root, '.gitignore'));
-  const files = resourcesFor(root, new Set(Object.values(ownership(explicit)).flat()));
+  contained(root, join(root, '.gitignore'));
+  const selection = physicalRoot(realpathSync.native(root));
+  // A speculative registry failure must not mask a project settings or path error.
+  if (lookup?.error) throw lookup.error;
+  const files = resourcesFor(root, new Set(Object.values(lookup?.map ?? ownership(explicit)).flat()));
   // Reuse the existing initializer to preserve intake, owner instructions and project records.
   execFileSync('sh', [join(resources, 'fkit-claude.sh')], {
     cwd: root, stdio: ['ignore', 'ignore', 'inherit'],
     env: { ...process.env, FKIT_SETUP_ONLY: '1', FKIT_CODEX_DISPATCHED: '1', FKIT_NO_SELF_HOST: '1', FKIT_NO_UPDATE_CHECK: '1' },
   });
   installSkills(root, files);
-  const text = existsSync(ignoreFile) ? readFileSync(ignoreFile, 'utf8') : '';
-  const ignore = '.agents/skills/fkit-*/';
-  if (!text.split('\n').includes(ignore)) atomicWrite(root, ignoreFile, `${text}\n# Installed Codex procedures\n${ignore}\n`);
+  localSettings(selection, 'skills');
 }
 
 function conversation(session) {
@@ -206,6 +223,20 @@ describe the gate as instructional; skip Claude-only Shift+Tab and native plan-m
 Treat a direct interactive coder launch line as the plan-review switch; the owner dialogue
 fallback still requires a real answer. Worker switch lines follow the ship-loop procedure.
 ${switchLine}
+${session.boardLink ? `Keep the localized greeting and invitation text-only. No tools, discovery, forms or URL.
+Wait for the owner's next message. Never start an unsolicited turn.
+At the start of that first response, even for ordinary chat with no board request,
+check the immediately preceding assistant turn. Only a completed, visible, nonempty
+text-only greeting qualifies. If absent, empty, interrupted, tool-bearing or uncertain,
+skip even discovery. This opportunity never carries over to a later turn.
+After a qualifying greeting, before any text or other work, call the read-only
+fkit_board_link tool once with {}. If deferred, use native tool discovery first.
+In functions.exec, find mcp__fkit_roles__fkit_board_link in ALL_TOOLS and invoke
+the matching tools entry in the same call. Never use a shell or worker for this.
+Immediately display a successful URL verbatim as a clickable AI Board link in a short
+localized message before other work. Preserve required relays, forms and footer. On conflict,
+missing tool, empty result, error, interruption or delay, silently omit it and continue.
+Never retry, reconstruct, quote a past link, send it to workers or copy it into records.` : ''}
 The reviewer uses fkit_adversarial({prompt}) for its independent pass. The adversarial role is
 a read-only leaf. It performs the review itself and never starts a second CLI. Use actual model
 identity and behavioral evidence. A shared model, unverifiable diversity or missing usable

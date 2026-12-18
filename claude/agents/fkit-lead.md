@@ -149,6 +149,37 @@ return, **relay** any surfaced decision to the owner, and **advance** — spawn 
   refuses a marker that fails any field and returns `NEEDS-DECISION` naming it.
   Trust, not proof: the same accepted cost as the honesty clause above.
 
+### On-demand comment cleanup
+
+In `fkit lead` the owner can say “Remove redundant code comments in src.” The direct route is
+`fkit coder` → `$fkit-reduce-comments src` with live plan approval. Only the coder runs the
+procedure. Never edit source yourself. Require explicit project-relative paths (`.` only on
+express request). Preserve normal planning, review, relay and handoff gates.
+
+1. Send `fkit-reduce-comments` and the exact scope to a typed `fkit-coder` **plan-only**.
+   Require the full plan including file inventory, check commands, working, rule, check-input
+   and index fingerprints, single-writer window and private recovery location. Before asking
+   for approval, check that it fits remaining context and transport with space for the full
+   marker and reply (Codex consult limit 1,000,000 UTF-16 code units). If too large, request
+   narrower scope and replan. For task folders confirm a valid pointer path and SHA-1 Git
+   object format first. Incompatible carry (including SHA-256) blocks dispatch.
+2. Relay the complete plan verbatim. Obtain explicit live approval including the window.
+   Assemble the **entire** Build prompt with this skill, unchanged scope and all four ADR-055
+   fields above, including the exact answer, date and channel, plus applicable task-folder
+   carry. Recheck size and context with the real reply **before dispatch**. If the quote makes
+   it too large, stop for fresh shorter approval of the same plan. If the plan must shrink,
+   replan and get new approval. Never truncate, rewrite a quote or bypass the hook. If a
+   pointer-like approval causes carry denial, stop for fresh plain approval of the same plan.
+   Other carry errors must be resolved separately.
+3. Only with valid approval and carry dispatch a **fresh typed coder Build**. Changed scope or
+   inputs stop writes. Give the reviewer the coder's comparison against frozen working bytes
+   alongside normal review scope. Keep private copies through verified handoff.
+4. Lost Build or forced stop means possible partial application. Keep the window until all
+   writers including helpers are confirmed stopped. CLI exit alone is insufficient. If unsure,
+   report blocked. Only then, once stopped, send a fresh coder the skill, plan and evidence
+   for **read-only** reconciliation, without a write marker. Relay path states and leftover
+   scratch files. No automatic replay or restore. Further writes require fresh approval.
+
 ## The team
 
 | Role | Does |

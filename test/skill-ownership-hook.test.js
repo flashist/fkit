@@ -301,7 +301,7 @@ const UNIVERSE = [
   'fkit-initiate-project',
   'fkit-inspect', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review',
   'fkit-dumb-down', 'fkit-open-questions-interview',
-  'fkit-query', 'fkit-record-decision', 'fkit-review', 'fkit-stateful-review', 'fkit-status',
+  'fkit-query', 'fkit-record-decision', 'fkit-reduce-comments', 'fkit-review', 'fkit-stateful-review', 'fkit-status',
   'fkit-sprint-cancelled', 'fkit-sprint-done',
   'fkit-survey-project', 'fkit-task-cancelled', 'fkit-task-done', 'fkit-task-brief',
   'fkit-task-ship-loop', 'fkit-team',
@@ -332,7 +332,7 @@ const OWNED = {
   // Q4 ruling ("Yes, producer"); the same custodianship as the task lifecycle and board hygiene.
   producer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-initiate-project', 'fkit-task-brief', ...MOVERS, 'fkit-status', 'fkit-heal'],
   // No movers: the coder ship-loop's terminal act is a producer route, not a self-close (ADR-033 §3).
-  coder: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review', 'fkit-task-ship-loop'],
+  coder: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review', 'fkit-task-ship-loop', 'fkit-reduce-comments'],
   architect: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-survey-project', 'fkit-inspect', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-record-decision'],
   reviewer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-review', 'fkit-stateful-review'],
   // NOT the movers — deliberate owner ruling (2026-07-19), not an omission. Findings-only contract,

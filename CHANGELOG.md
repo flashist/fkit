@@ -11,9 +11,29 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- In `fkit coder` use `$fkit-reduce-comments src` or ask Lead to remove redundant
+  code comments in a named scope. The coder waits for plan approval, checks disposable
+  copies and reports before/after counts. An owner-managed Codex skill with the same
+  name can block startup. See the [upgrade note](codex/README.md#reduce-redundant-code-comments).
+
+- Eligible Codex Lead sessions can show the working project's AI Board link
+  when answering the first message after a completed text-only greeting.
+  A single read-only check silently skips slow, busy or unverified boards.
+  Links can expire immediately and may remain in Codex session history.
+- `fkit settings --auto-board off|on` saves a checkout preference, default on,
+  for future launches and rejoining. On macOS, Codex CLI 0.177.4 can join after
+  a confirmed text-only turn, including a role greeting, with trusted or
+  skipped hooks. FKit leaves hook trust unchanged. Other runtimes,
+  versions and platforms still require manual `fkit board`.
+  Anyone on loopback can read all registered projects without authentication.
+- The manual board refuses linked project data and limits read sizes. The reader
+  and dashboard stay at the version loaded when the server started.
+
 - Run `fkit board` in multiple trusted projects to share one local read-only server.
-  Use the Project picker or open the printed links in separate tabs. Links last until
-  the server stops. Custom pages run separately. Use `--port 0` for a free port.
+  Use the Project picker or open the printed links in separate tabs. Stopping
+  the first manual command clears all manual registrations. If it started the server,
+  all links expire. If automatic serving started first, only projects with live
+  automatic sessions keep their links. Custom pages run separately. Use `--port 0` for a free port.
 
 - Choose your project's conversation language with `$fkit-language` in the Codex Lead.
   English is the default. The change applies immediately to that Lead and on launch

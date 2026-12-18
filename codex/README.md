@@ -15,6 +15,26 @@ The `fkit_roles` MCP server checks the caller's fixed role on every skill reques
 In a Lead session, `$fkit-status` asks the Producer for a status report and
 `$fkit-wiki-sync` asks the Wiki role to sync. Both accept their usual arguments.
 
+### Reduce redundant code comments
+
+Start `fkit coder` and enter `$fkit-reduce-comments src`. Supply project-relative files or
+directories. Use `.` only to request the whole project. In `fkit lead` say “Remove redundant
+code comments in src.” Lead delegates planning to a coder and shows you the full plan.
+After live approval Lead sends that plan and your exact approval to a fresh coder to edit.
+The direct coder also waits for explicit plan approval. Normal review still applies.
+
+Review the file list, local rules, checks and private recovery location. Agree when other
+writers will pause, including editors, watchers and Git jobs. Without exclusive access the
+candidate stays unapplied. The coder checks disposable copies first and reports per-file
+counts, exclusions, preserved comments, failures and gaps. If interrupted, keep writers
+paused until the coder confirms all helpers stopped and reconciles the files. Further
+writes need fresh approval. Lead task-folder delegation requires SHA-1 Git plan carry.
+
+**Upgrade note.** If you already own `.agents/skills/fkit-reduce-comments/SKILL.md` without
+the generated marker, Codex setup or startup refuses to overwrite it. Preserve and relocate
+your skill under a different name yourself before retrying. Claude reserves
+`.claude/skills/fkit-*/` and offers no such protection there.
+
 ### Project conversation language
 
 Open an interactive Codex Lead with `fkit lead` and select `$fkit-language` in the
@@ -125,6 +145,39 @@ checks the matching worklog entry and close-out packet. Without the producer's r
 the close read-only, including any declared parent epic, and reports its findings to the owner.
 On other post-approval exits the loop finalizes the worklog if it can save it and reports any
 write failure.
+
+## Board preference
+
+`fkit settings [--root PATH]` shows the physical project root, automatic board preference
+and source. Add `--auto-board off` or `--auto-board on` to save before setup without
+changing role models or language. The default is on for the checkout across both runtimes.
+Changes apply to new sessions and rejoining. Exit existing sessions to end their access.
+
+**Only macOS Codex CLI 0.177.4 can join automatically.** The optional
+`codex/board-session.mjs` observer checks the live root CLI in the initialized
+checkout and its newly opened journal. The same root turn must have matching user
+and assistant items and a successful `task_complete` with nonempty text. Tool calls,
+owner forms, Stop hooks and Claude cannot establish readiness.
+
+A text-only role greeting can qualify. The observer leaves hook trust unchanged
+and does not inspect Codex configuration. A `HookPrompt` after a blocked Stop
+requires a new assistant item before completion of the same turn. Codex can
+report `task_complete` even if a hook failed. Missing evidence or a missing
+observer leaves the role usable.
+
+Direct and menu launches of eligible interactive Codex Lead sessions can expose
+the preapproved, read-only `fkit_board_link` tool. The greeting stays text-only.
+Only after a completed, nonempty, visible text greeting should Lead try once
+when answering the next owner message. The tool checks the existing live claim
+and public project reads within one 1.5-second budget. It cannot start or renew
+the board. Pending startup, failed verification, interruption or unavailable
+capacity means silent omission. Timing and clickable display are instructions.
+The link may expire before display or use. Native history may retain both the
+tool result and reply. Lead must keep links out of project files and worker prompts.
+
+Manual `fkit board` serving is independent. All projects share one browser origin.
+Anyone on local loopback can read their names, paths, cards, briefs and worklogs
+without authentication. See [board access and limits](../docs/board.md).
 
 ## Model selection
 

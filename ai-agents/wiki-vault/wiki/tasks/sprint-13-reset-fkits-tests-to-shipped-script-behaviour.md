@@ -28,6 +28,8 @@ All five rows ✅ — see [[tasks/the-test-scope-reset-tasks-0526-0530]]: `0526`
 - **The success condition:** `CONTRIBUTING.md` carries the times. ⚠️ The local figures were taken on a **busy machine (load 7–20), not an idle Mac**; the CI runner's budget step measured 60.7–85.2 s against 120 s.
 - **Knock-on (S4) ruled at `0529`'s plan gate:** [[tasks/the-2026-10-20-adr-057-test-task-cancellations]].
 
+The pause described above applied in October. Sprint 12 closed on 2026-12-15 and its board links now resolve to `ai-agents/sprints/done/sprint-12.md`.
+
 ## Related
 - [[decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only]] — the decision this sprint recorded and carried out
 - [[tasks/the-test-scope-reset-tasks-0526-0530]] — the five tasks

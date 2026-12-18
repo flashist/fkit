@@ -14,7 +14,7 @@ ADR-060 and `ai-agents/knowledge-base/reports/2026-10-24-design-plan-review-on-b
 
 ## Outcome
 
-The design task closed. Its build split became the Claude launcher/plain-plan task `0543`, the single-task loop `0544`, and the Claude wording task `0545`. Use the later task records for what reached Codex.
+The design task closed. Its build split became the Claude launcher/plain-plan task `0543`, the single-task loop `0544`, and the Claude wording task [[tasks/correct-the-plan-mode-is-a-structural-write-wall-wording]] (cancelled 2026-12-15). Use the later task records for what reached Codex.
 
 ## Related
 

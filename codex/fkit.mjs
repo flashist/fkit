@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
-import { EFFORTS, ROLES, RUNTIMES, atomicWrite, contained, effectiveSettings, hasSettings, loadSettings, saveSettings, validateSettings } from './settings.mjs';
+import { EFFORTS, ROLES, RUNTIMES, atomicWrite, contained, effectiveSettings, hasSettings, loadSettings, localSettings, physicalRoot, saveSettings, validateSettings } from './settings.mjs';
 import { claudeArgs, claudeResult } from './claude.mjs';
-import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, shellQuote } from './materialize.mjs';
+import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, setupOwnership, shellQuote, supportsBoardText } from './materialize.mjs';
 import { canChooseLanguage, readLanguage } from './owner-language.mjs';
 import { checkCarry, consultChain } from './consult.mjs';
 import { effortAnswer, effortChoices, modelAnswer, modelCatalog, printCatalog, reviewSettings, validateEfforts } from './models.mjs';
@@ -19,7 +20,8 @@ const HELP = `Usage: fkit [role] [--root PATH] [--exec PROMPT | --prompt-file PA
        fkit configure --runtime codex|claude [--model ID | --runtime-default]
                       [--effort LEVEL|default] [--role-effort ROLE=LEVEL|default|inherit]
                       [--role-runtime ROLE=RUNTIME] [--role-model ROLE=ID] [--root PATH]
-       fkit settings | setup | models [--root PATH]
+       fkit settings [--auto-board off|on] [--root PATH]
+       fkit setup | models [--root PATH]
        fkit board | update
        fkit consult ROLE --prompt-file PATH [--root PATH]
        fkit coder [--no-plan-review | --plan-review] [--root PATH]
@@ -35,6 +37,10 @@ configure with no model flags interviews you; --runtime-default follows the sele
 Effort choices follow the selected Codex model; default follows the CLI, role inherit uses the project effort.
 --runtime on a launch changes only the root session; child settings remain saved.
 models lists the Codex catalog; Claude accepts exact IDs or its CLI default.
+Automatic board defaults on per checkout. Only macOS Codex CLI 0.177.4 can join
+after a confirmed text-only turn, including a role greeting. Hook trust is unchanged.
+Use settings --auto-board off to disable future joins. Use fkit board for manual access.
+Anyone on local loopback can read all registered projects without authentication.
 Local settings live in .fkit/model-settings.json.
 `;
 
@@ -51,19 +57,35 @@ function parse(argv) {
   }
   if (result.command === 'consult') result.role = argv.shift();
   if (['adv', 'adversarial'].includes(result.role)) result.role = 'adversarial-reviewer';
+  result.roots = [];
   while (argv.length) {
     const flag = argv.shift();
+    if (result.command === 'settings') {
+      if (['--help', '-h'].includes(flag) && !argv.length && !result.roots.length && !result.autoBoard) {
+        result.help = true;
+        return result;
+      }
+      if (flag === '--auto-board' && !result.autoBoard && ['off', 'on'].includes(argv[0])) {
+        result.autoBoard = argv.shift();
+        continue;
+      }
+      if (flag !== '--root' || result.roots.length || !argv[0] || argv[0].startsWith('-')) {
+        throw Error('Expected settings [--auto-board off|on] [--root PATH]');
+      }
+    }
     if (['--help', '-h'].includes(flag)) { result.help = true; continue; }
     if (['--no-plan-review', '--plan-review'].includes(flag)) { result[flag.slice(2)] = true; continue; }
     if (['--preview', '--runtime-default'].includes(flag)) { result[flag.slice(2)] = true; continue; }
     if (!['--root', '--exec', '--prompt-file', '--model', '--role-model', '--runtime', '--role-runtime', '--effort', '--role-effort'].includes(flag)) throw Error(`Unknown option: ${flag}`);
     if (!argv.length) throw Error(`Missing value for ${flag}`);
     const value = argv.shift();
+    if (flag === '--root') result.roots.push(value);
     if (flag === '--role-model') result.overrides.push(value);
     else if (flag === '--role-effort') result.effortOverrides.push(value);
     else if (flag === '--role-runtime') result.runtimeOverrides.push(value);
     else result[flag.slice(2)] = value;
   }
+  if (result.command === 'settings') result.selection = physicalRoot(result.root);
   result.root = resolve(result.root);
   if (result.role && !ROLES.includes(result.role)) throw Error(`Unknown role: ${result.role}`);
   if (result.command === 'consult' && !result.role) throw Error('consult needs a role');
@@ -256,6 +278,7 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
   const session = { interactive: !headless && chain.length === 1, planReview: controls.planReview !== false, runtime: resolved.runtime };
   if (resolved.runtime === 'claude') return claudeArgs(root, role, resolved, prompt, headless, chain, runId, instructions(root, role, session));
   const mode = headless ? 'headless' : 'interactive';
+  session.boardLink = role === 'lead' && session.interactive && supportsBoardText(controls.board?.version);
   session.language = readLanguage(root).language;
   session.languageEnabled = canChooseLanguage(role, resolved.runtime, mode, chain);
   if (session.languageEnabled) installLanguageSkill(root);
@@ -285,6 +308,10 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
   }
   const parent = controls.timelineParent ?? { kind: 'session', id: runId };
   const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, runId, JSON.stringify(resolved), JSON.stringify(parent), session.language];
+  if (session.boardLink) {
+    serverArgs.push(JSON.stringify(controls.board));
+    args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_board_link.approval_mode="approve"');
+  }
   args.push('-c', `mcp_servers.fkit_roles.command=${JSON.stringify(process.execPath)}`, '-c', `mcp_servers.fkit_roles.args=${JSON.stringify(serverArgs)}`, '-c', 'mcp_servers.fkit_roles.tool_timeout_sec=660', '-c', 'mcp_servers.fkit_roles.required=true', '-c', 'mcp_servers.fkit_roles.tools.fkit_skill.approval_mode="approve"');
   if (role !== 'adversarial-reviewer') args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_consult.approval_mode="approve"', '-c', 'mcp_servers.fkit_roles.tools.fkit_wait.approval_mode="approve"');
   if (role === 'reviewer') args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_adversarial.approval_mode="approve"');
@@ -299,19 +326,145 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
   return args;
 }
 
-function run(root, role, value, prompt, headless, chain, controls) {
+const probeEnv = { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LC_ALL: 'C' };
+
+function candidate(options) {
+  return process.env.FKIT_CODEX_DISPATCHED === '1' && stdin.isTTY && stdout.isTTY &&
+    ['linux', 'darwin'].includes(process.platform) && options.command === 'launch' &&
+    !options.preview && options.role !== 'adversarial-reviewer' && options.runtime !== 'claude' &&
+    options.exec === undefined && options['prompt-file'] === undefined &&
+    options.roots.length <= 1 && (!options.roots.length || options.roots[0] && !options.roots[0].startsWith('-')) &&
+    !['FKIT_AIBOARD', 'FKIT_CODEX_CHAIN', 'FKIT_CODEX_ROOT', 'FKIT_CODEX_RUN_ID',
+      'FKIT_CODEX_TIMELINE_PARENT', 'CODEX_THREAD_ID', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT']
+      .some(name => Object.hasOwn(process.env, name));
+}
+
+// The kit lookup is the entire time budget. A slow filesystem must never delay the role.
+async function earlyPins({ root, roots }) {
+  let stat, pin;
+  const raw = roots[0] ?? '.';
+  const path = raw.startsWith('/') ? raw : process.cwd() + '/' + raw;
+  const paths = [raw, join(root, 'ai-agents')];
+  if (roots.length && raw !== root) paths.push(root);
+  try {
+    const darwin = process.platform === 'darwin';
+    const format = darwin ? ['-f', '%HT:%d:%i'] : ['-c', '%f:%d:%i'];
+    stat = spawn('/usr/bin/stat', [...format, ...paths], { env: probeEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+    stat.on('error', () => {});
+    let output = '';
+    stat.stdout.setEncoding('utf8');
+    stat.stdout.on('data', chunk => {
+      output += chunk;
+      if (output.length > 65536) stat.stdout.destroy();
+    });
+    stat.stdout.on('error', () => {});
+    stat.once('close', code => {
+      const lines = output.trimEnd().split('\n');
+      if (code !== 0 || lines.length !== paths.length || lines.some(line =>
+        !(darwin ? /^Directory:\d+:\d+$/ : /^4[0-9a-f]{3}:\d+:\d+$/).test(line))) return;
+      const [dir, tree, normalized = dir] = lines.map(line => line.slice(line.indexOf(':') + 1));
+      if (dir === normalized) pin = { root, dir, tree, path };
+    });
+  } catch { /* Optional on hosts without a usable system stat. */ }
+  try {
+    const lookup = await setupOwnership().then(map => ({ map }), error => ({ error }));
+    await new Promise(resolve => setImmediate(resolve));
+    return { lookup, pin };
+  } finally {
+    if (stat) {
+      stat.stdout?.destroy();
+      if (stat.pid && stat.exitCode === null && !stat.signalCode) stat.kill('SIGKILL');
+      stat.unref();
+    }
+  }
+}
+
+function boardProbe(request, signal, initial = false) {
+  return new Promise(resolve => {
+    if (signal.aborted) return resolve(null);
+    const expires = Date.now() + 1800, end = process.hrtime.bigint() + 1800000000n;
+    // Synchronous launch work can delay delivery. Only the initial sample may use completion time.
+    const child = spawn(process.execPath, ['--max-old-space-size=96', '--input-type=module', '-e',
+      `import { observe } from ${JSON.stringify(new URL('./board-session.mjs', import.meta.url).href)};
+       process.once("message", input => {
+         try {
+           const result = observe(input);
+           if (Date.now() < ${expires} && process.hrtime.bigint() < ${end}n) process.send(result);
+         } catch { process.exit(1) }
+       });`], {
+      cwd: '/', env: probeEnv, detached: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    });
+    let finished = false;
+    const stop = () => finish(null);
+    // Give already queued IPC one poll before timing out a blocked launcher.
+    const timer = setTimeout(initial ? () => setImmediate(stop) : stop, 1800);
+    function finish(result) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      if (child.connected) child.disconnect();
+      if (child.pid && child.exitCode === null && !child.signalCode) {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* Already exited. */ }
+      }
+      child.unref();
+      resolve(!signal.aborted && (initial || Date.now() < expires && process.hrtime.bigint() < end) ? result : null);
+    }
+    signal.addEventListener('abort', stop, { once: true });
+    child.on('error', stop);
+    child.once('close', stop);
+    child.once('message', finish);
+    child.send(request, error => { if (error) stop(); });
+  }).catch(() => null);
+}
+
+async function supervised(command, args, options, board, runId, version) {
+  const started = Date.now();
+  const child = spawn(command, args, options);
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT'];
+  const forward = signal => {
+    board.controller.abort();
+    if (child.exitCode === null && !child.signalCode) child.kill(signal);
+  };
+  for (const name of signals) process.on(name, forward);
+  try {
+    const status = new Promise(resolve => {
+      child.once('error', error => resolve({ error }));
+      child.once('exit', (status, signal) => resolve({ status, signal }));
+    });
+    child.once('spawn', () => {
+      import('./board-session.mjs').then(({ follow }) => follow({
+        ...board, probe: boardProbe, pid: child.pid, launcher: process.pid, runId, started, version,
+      })).catch(() => board.controller.abort());
+    });
+    return await status;
+  } finally {
+    board.controller.abort();
+    for (const name of signals) process.off(name, forward);
+  }
+}
+
+async function run(root, role, value, prompt, headless, chain, controls, board) {
   const command = effectiveSettings(value, role).runtime;
-  cliPreflight(command);
+  const version = board ? await observedPreflight(command) : cliPreflight(command);
   if (command === 'codex') {
-    const auth = spawnSync('codex', ['login', 'status'], { stdio: 'ignore', timeout: 10000 });
-    if (auth.status !== 0) throw Error('Codex is not authenticated. Run codex login, then retry.');
+    const options = { stdio: 'ignore', timeout: 10000 };
+    const status = board
+      ? await once(spawn(command, ['login', 'status'], options), 'exit').then(([code]) => code, () => null)
+      : spawnSync(command, ['login', 'status'], options).status;
+    if (status !== 0) throw Error('Codex is not authenticated. Run codex login, then retry.');
   }
   if (!headless) console.log(`Opening fkit-${role} in ${command}…`);
   const runId = randomUUID();
+  if (board && role === 'lead' && supportsBoardText(version)) {
+    board.link = true;
+    controls = { ...controls, board: { pin: board.pin, model: board.model, version } };
+  }
   const args = launchArgs(root, role, value, prompt, headless, chain, runId, controls);
   const env = { ...process.env, FKIT_CODEX_CHAIN: JSON.stringify(chain), FKIT_CODEX_ROOT: root, FKIT_CODEX_RUN_ID: runId };
   if (command === 'codex') env.FKIT_CODEX_TIMELINE_PARENT = JSON.stringify({ kind: 'session', id: runId });
-  const result = spawnSync(command, args, { cwd: root, stdio: headless ? command === 'claude' ? ['pipe', 'pipe', 'pipe'] : ['pipe', 'inherit', 'inherit'] : 'inherit', input: headless ? prompt : undefined, env, maxBuffer: 8000000 });
+  const result = board ? await supervised(command, args, { cwd: root, stdio: 'inherit', env }, board, runId, version)
+    : spawnSync(command, args, { cwd: root, stdio: headless ? command === 'claude' ? ['pipe', 'pipe', 'pipe'] : ['pipe', 'inherit', 'inherit'] : 'inherit', input: headless ? prompt : undefined, env, maxBuffer: 8000000 });
   if (result.error) throw Error(`${command} session failed: ${result.error.message}`);
   if (result.signal) return result.signal === 'SIGINT' ? 130 : 1;
   if (command === 'claude' && headless) { const decoded = claudeResult(result.stdout, result.status); console.log(decoded.output); return decoded.code ?? 1; }
@@ -360,11 +513,22 @@ async function runPublicCodexConsult(root, role, value, promptFile, chain, contr
   }
 }
 
-function cliPreflight(command) {
-  const probe = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 10000 });
+// A slow CLI check must leave the event loop free to receive the initial eligibility reply on time.
+async function observedPreflight(command) {
+  const probe = await new Promise(resolve => {
+    const child = execFile(command, ['--version'], { timeout: 10000 }, (error, stdout) => {
+      resolve({ error, stdout, status: error ? 1 : 0 });
+    });
+    child.stdin?.end();
+  });
+  return cliPreflight(command, probe);
+}
+
+function cliPreflight(command, probe = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 10000 })) {
   if (probe.error || probe.status !== 0) throw Error(`${command} CLI is unavailable. Install and authenticate that CLI, then retry.`);
   if (command === 'codex') {
     requireCliVersion(probe.stdout);
+    return probe.stdout.trim();
   }
 }
 
@@ -374,8 +538,21 @@ async function main() {
   if (options.command === 'models') { const catalog = modelCatalog(); printCatalog(catalog); if (!catalog.available) process.exitCode = 1; return; }
   if (options.command === 'configure') { await configure(options); return; }
   if (options.command === 'setup' || process.env.FKIT_SETUP_ONLY === '1' && options.command === 'launch') { setup(options.root, options.command === 'setup'); console.log('Managed skills and shared project scaffold ready.'); return; }
-  const value = reviewSettings(loadSettings(options.root));
-  if (options.command === 'settings') { printSettings(value); return; }
+  if (options.command === 'settings') {
+    console.log('Physical project root: ' + options.root);
+    try {
+      const saved = localSettings(options.selection, options.autoBoard ? 'save' : 'read', options.autoBoard);
+      console.log('Automatic board: ' + (saved.value ?? 'on') + (saved.value ? ' [.fkit/auto-board]' : ' [default]'));
+    } catch (error) {
+      throw Error('Automatic board unavailable. ' + error.message + '. Check permissions, Git ignore rules and .fkit/auto-board (on or off).');
+    }
+    if (!options.autoBoard) printSettings(reviewSettings(loadSettings(options.root)));
+    return;
+  }
+  const { lookup, pin } = candidate(options) ? await earlyPins(options) : {};
+  const observation = pin && {};
+  const loaded = loadSettings(options.root, observation);
+  const value = reviewSettings(loaded);
   let role = options.role ?? 'lead';
   const scoped = selected => !options.runtime || effectiveSettings(value, selected).runtime === options.runtime ? value : { ...value, roles: { ...value.roles, [selected]: { runtime: options.runtime, model: null } } };
   if (options.preview) {
@@ -411,28 +588,47 @@ async function main() {
   }
   if (!headless && !stdin.isTTY) throw Error('Noninteractive launch requires --exec PROMPT or --prompt-file PATH');
   if (headless && !prompt?.trim()) throw Error('Headless task must not be empty');
-  if (options.command !== 'consult') setup(options.root);
-  if (!headless && !options.role && fresh(options.root)) {
-    const interview = contained(options.root, join(options.root, '.fkit/interview'));
-    if (existsSync(interview) && !existsSync(join(options.root, '.fkit/intake.md'))) {
-      const intake = spawnSync('bash', [interview], { cwd: options.root, stdio: 'inherit' });
-      if (intake.error) throw intake.error;
-      if (intake.signal || intake.status !== 0) { process.exitCode = intake.status ?? 130; return; }
-    }
-    const code = run(options.root, 'producer', scoped('producer'), 'This is a fresh fkit project. Read .fkit/intake.md if present and execute fkit-initiate-project. Use the runtime binding for architect and wiki consultation. Interview the owner as needed; do not infer consent.', false, ['producer']);
-    if (code !== 0 || fresh(options.root)) { process.exitCode = code || 1; return; }
-  } else if (!headless && !options.role) {
-    const rl = createInterface({ input: stdin, output: stdout });
-    try {
-      console.log(ROLES.map((name, index) => `${index + 1}. ${name}`).join('\n'));
-      const answer = (await rl.question('Choose a role [1, q to quit]: ')).trim() || '1';
-      if (['q', 'quit', 'exit'].includes(answer.toLowerCase())) return;
-      const selected = /^\d+$/.test(answer) ? ROLES[Number(answer) - 1] : ['adv', 'adversarial'].includes(answer) ? 'adversarial-reviewer' : answer;
-      if (!ROLES.includes(selected)) throw Error('Invalid role selection');
-      role = selected;
-    } finally { rl.close(); }
+  if (options.command !== 'consult') setup(options.root, false, lookup);
+  const controller = new AbortController();
+  let board;
+  if (pin && observation.dir === pin.dir && (!options.role || effectiveSettings(scoped(role), role).runtime === 'codex')) {
+    const model = createHash('sha256').update(JSON.stringify(loaded)).digest('hex');
+    const sample = boardProbe({ pin, model }, controller.signal, true);
+    board = { pin, model, controller, sample };
   }
-  process.exitCode = run(options.root, role, scoped(role), prompt, headless, [...chain, role], { planReview: !options['no-plan-review'] });
+  try {
+    process.exitCode = await launch();
+  } finally { controller.abort(); }
+
+  async function launch() {
+    if (!headless && !options.role && fresh(options.root)) {
+      controller.abort();
+      board = undefined;
+      const interview = contained(options.root, join(options.root, '.fkit/interview'));
+      if (existsSync(interview) && !existsSync(join(options.root, '.fkit/intake.md'))) {
+        const intake = spawnSync('bash', [interview], { cwd: options.root, stdio: 'inherit' });
+        if (intake.error) throw intake.error;
+        if (intake.signal || intake.status !== 0) { return intake.status ?? 130; }
+      }
+      const code = await run(options.root, 'producer', scoped('producer'), 'This is a fresh fkit project. Read .fkit/intake.md if present and execute fkit-initiate-project. Use the runtime binding for architect and wiki consultation. Interview the owner as needed; do not infer consent.', false, ['producer']);
+      if (code !== 0 || fresh(options.root)) { return code || 1; }
+    } else if (!headless && !options.role) {
+      const rl = createInterface({ input: stdin, output: stdout });
+      try {
+        console.log(ROLES.map((name, index) => `${index + 1}. ${name}`).join('\n'));
+        const answer = (await rl.question('Choose a role [1, q to quit]: ')).trim() || '1';
+        if (['q', 'quit', 'exit'].includes(answer.toLowerCase())) return;
+        const selected = /^\d+$/.test(answer) ? ROLES[Number(answer) - 1] : ['adv', 'adversarial'].includes(answer) ? 'adversarial-reviewer' : answer;
+        if (!ROLES.includes(selected)) throw Error('Invalid role selection');
+        role = selected;
+      } finally { rl.close(); }
+    }
+    if (role === 'adversarial-reviewer' || effectiveSettings(scoped(role), role).runtime !== 'codex') {
+      controller.abort();
+      board = undefined;
+    }
+    return run(options.root, role, scoped(role), prompt, headless, [...chain, role], { planReview: !options['no-plan-review'] }, board);
+  }
 }
 
 function fresh(root) {

@@ -150,6 +150,12 @@ quote buys fidelity, not proof.
   `/fkit-plan-task <brief> --no-plan-review`, ADR-060) — it also runs the approver consults and the
   Codex plan pass (its *Plan review* section). It writes nothing before approval; in a session it then
   writes `plan-review.md` for a task-folder brief.
+- **`fkit-reduce-comments <paths…>`** — explicit cleanup only. In `fkit coder` use
+  `$fkit-reduce-comments src` and get live approval of the full plan before edits. In `fkit lead`
+  the owner can say “Remove redundant code comments in src.” Load this procedure for both the
+  plan-only consult and fresh Build. Enforce the full ADR-055 marker above, exact frozen scope,
+  applicable task-folder carry and single-writer window. Stop on missing approval, invalid carry
+  or drift. Include the comparison against frozen working bytes in the normal review handoff.
 - **`fkit-process-review`** — evaluate **pasted-in** review feedback (Codex output, a GitHub review,
   ad-hoc comments): verify each claim, classify defect vs frontier-move, assign verdicts, gate on the
   owner's approval, then apply approved fixes. Ephemeral — no review file.

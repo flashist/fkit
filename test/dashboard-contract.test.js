@@ -4544,3 +4544,31 @@ test('0492/skill-grammar: fkit-status lists `depends-on-later-sprint` once, with
   });
   assert.equal(LATER(r.out).length, 1, behaviourBroke('0492', `no depends-on-later-sprint record: ${JSON.stringify(facts(r.out))}`));
 });
+
+test('framed selection matches byte-ordered active ties, markers, board and collisions', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fkit-framed-'));
+  MADE.push(dir);
+  const names = ['low.md', '\uE000.md', '\u{10000}.md'];
+  const framed = input => spawnSync('bash', ['-c', 'exec 3<&0; exec bash "$1" select-framed v1', 'fixture', SCRIPT],
+    { encoding: 'utf8', input, timeout: 10000 });
+  for (const marker of [1, 2]) {
+    const fields = ['3'];
+    names.forEach((name, i) => {
+      const first = i ? '# Sprint 7' : '# Sprint 1';
+      const third = '> ## 🔄 In progress — 2026-12-11.' + (marker === i ? ' ⭐ ACTIVE BOARD' : '');
+      writeFileSync(join(dir, name), first + '\n\n' + third + '\n');
+      fields.push(name, first, third);
+    });
+    const expected = spawnSync('bash', [SCRIPT, 'select-active', dir], { encoding: 'utf8' });
+    const input = fields.join('\0') + '\0';
+    const actual = framed(input);
+    assert.equal(actual.status, 0, actual.stderr);
+    assert.equal(actual.stdout, expected.stdout);
+    assert.match(actual.stdout, /active file="\uE000.md"/u);
+    assert.match(actual.stdout, /ambiguous-active-sprint/);
+    for (const invalid of [input.slice(0, -1), input + 'x', input.replace('# Sprint 7', '# Spr\0int 7')]) {
+      assert.equal(framed(invalid).status, 1);
+    }
+  }
+  assert.equal(framed('0\0').status, 3);
+});

@@ -86,8 +86,10 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 ## Tasks
 
 ### Sprints
+- [[tasks/sprint-15-ai-board-improvements]] — Closed 2026-12-17. Four AI Board tasks done. Automatic activation after a successful top-level text-only turn on eligible macOS projects with Codex CLI 0.177.4. Use `fkit board` manually elsewhere.
+- [[tasks/sprint-16-reducing-code-comments]] — Backlog. Three planned tasks for comment cleanup and coder guidance.
 - [[tasks/sprint-10-the-0472-0482-batch]] — Closed 2026-10-15. Its final open row, plan-review trial `0474`, moved to Sprint 12 and closed there.
-- [[tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]] — In progress, goal unset, 13 done, two cancelled and two in Backlog at the 2026-12-12 sync.
+- [[tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]] — Closed 2026-12-15 with goal unset, 14 done and three cancelled.
 - [[tasks/sprint-13-reset-fkits-tests-to-shipped-script-behaviour]] — ✅ **Done — 2026-10-20**, at `sprints/done/sprint-13.md` (agent-closed): ADR-057's five tasks `0526`–`0530`, opened and closed in two days
 - [[tasks/sprint-14-port-aiboard-to-node-adr-052-phase-2]] — ✅ **Done — 2026-10-23**, at `sprints/done/sprint-14.md` (agent-closed): "AI-Board phase 1" = ADR-052 phase 2 (`0417`–`0423`, gate PASS) + `0536` (`fkit board`); ⛔ not the owner's word for phase 3+
 - [[tasks/sprint-11-fkit-aiboard-convergence]] — ✅ **Done — 2026-09-30, at `sprints/done/sprint-11.md`. Closed by `/fkit-sprint-done` (agent-closed — not owner-verified)**, because ADR-052 concluded the convergence question it was opened for. ⚠️ **There is no Sprint 10** — deliberately left empty for fkit's own backlog work. Its gate sections (ADR-051's trial) are history; `0405`/`0410` moved to the Backlog board.
@@ -101,7 +103,7 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 - [[tasks/sprint-4-ship-the-use-ready-self-healing-update]] — 🔒 **CLOSED 2026-08-10**, archived at `sprints/done/sprint-4.md`. The structure-check + consent-gated self-heal capability, all eight `0241` follow-ups. **8 done · 0 open** — a plain close, not a rollover. ⛔ **ARCHIVED UNVERIFIED: every one of the eight carries `(agent-closed — not owner-verified)` and no human checked any of them.** The stale-install test was never run; the promise is carried by `0262`, which has not run either — *assigned, not met*
 - [[tasks/sprint-3-close-the-rank-integrity-loop]] — ~~🟢 **The ACTIVE board** (`sprints/sprint-3.md`)~~ 🔒 **CLOSED and archived 2026-08-07 at `sprints/done/sprint-3.md`** *(corrected 2026-08-13 by the `0263` resync — it had not been the active board since 2026-08-07, and two boards have opened since)*, opened 2026-08-06 by owner ruling (*"Roll over to Sprint 3."*). Ranks restart at `P1` — cite a rank **with its board**, a bare `P3` is now ambiguous. All four rows shipped 2026-08-06, every close agent-closed: `0181` (step-5 narrowing), `0182` (closed-rank guard), `0241` (structure-check design), `0222` (ADR-038)
 - [[tasks/sprint-2-remove-omnigent]] — 🔒 **CLOSED 2026-08-06, archived at `sprints/done/sprint-2.md`** — rolled over to Sprint 3 by owner ruling, executed under `0185`. Final: **138 done · 5 cancelled · 45 moved to Backlog · 1 moved to Sprint 3 (`0222`, frozen `P189`) — of 189; not one closed rank renumbered on any board.** Grew 22 → 189, long past its original Omnigent-removal theme; **25+ consecutive agent-closed rows**, none counted by anything. ⚠️ **Archived, not frozen** — dated corrections may still be appended to the board file
-- [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]] — Standing board for unsprinted briefs. The latest sync covers the `0380` close, the historical `0474` move and the new Codex follow-up `0546`.
+- [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]] — Standing board for unsprinted briefs. Ten moved rows now point to archived Sprint 12. Bare-launch proposal `0555` is in Backlog.
 
 ### Sprint 2 — the removal chain
 - [[tasks/extract-scaffold-into-claude]] — Move the shared scaffold out of `omnigent/` (Phase 0.1)
@@ -497,3 +499,15 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 - [[tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]] — Task `0543` (cancelled). Cancelled 2026-12-10. Claude live acceptance remained unrun and Codex follow-up moved to task 0546.
 - [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]] — Task `0544` (done). Codex single-task review, final owner approval, records, opt-outs and interrupted-close inspection.
 - [[tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]] — Task `0547` (done). Local Codex consult journal and deadline summary with bounded storage and explicit coverage gaps.
+
+### Sprint 12 — final two dispositions
+
+- [[tasks/correct-the-plan-mode-is-a-structural-write-wall-wording]] — Task `0545` (cancelled). Claude plan-mode wording became obsolete. The interactive shell check remained inconclusive.
+- [[tasks/set-the-project-owner-communication-language-from-the-lead]] — Task `0548` (done). Lead sets the project’s owner conversation language, defaulting to English.
+
+### Sprint 15 — AI Board Improvements
+
+- [[tasks/serve-project-boards-from-one-local-fkit-server]] — Task `0549` (done). One local read-only server with a picker and separate project links for its lifetime.
+- [[tasks/investigate-automatic-ai-board-availability-at-fkit-startup]] — Task `0553` (done). Manual runs exposed linked data across projects. Incomplete study led to separate scoping only.
+- [[tasks/make-ai-board-available-during-active-fkit-sessions]] — Task `0556` (done). Default-on access for eligible sessions with a settings opt-out. Final synthetic checks passed 2/2.
+- [[tasks/show-the-working-projects-ai-board-link-at-lead-startup]] — Task `0554` (done). An early Lead message may show a verified working-project link once available.

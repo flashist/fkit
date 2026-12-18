@@ -1,10 +1,10 @@
 # Sprint 12 — goal not yet set: the nine "Set A" Backlog tasks plus the plan-review trial
 
-**Source**: `ai-agents/sprints/sprint-12.md`
-**Status**: in-progress — board banner dated 2026-10-15, rechecked 2026-12-12
+**Source**: `ai-agents/sprints/done/sprint-12.md`
+**Status**: done
 **Sprint/Tag**: Sprint 12 · opened 2026-10-15 · driven by `/fkit-sprint-ship-loop --plan-review` from `fkit lead` sessions
 
-> ⭐ **Ingested 2026-10-23** (sync `96c7263`→`5ccf2c2`). The board is still open, so this page describes it as read at `5ccf2c2`.
+> ⭐ **Ingested 2026-10-23** (sync `96c7263`→`5ccf2c2`). The board was open at `5ccf2c2`. The final count appears under Outcome, before the dated snapshots.
 
 ## Goal
 **Not set** — the H1 is a producer placeholder. The board exists by owner rulings of 2026-10-15, relayed by `fkit-lead` to a spawned producer with no owner channel:
@@ -34,13 +34,17 @@
 All closes carry `(agent-closed — not owner-verified)`.
 
 ## Outcome
+
+**Closed 2026-12-15** (agent-closed — not owner-verified). All 17 rows were settled, 14 done and three cancelled (`0503`, `0543`, `0545`). The goal remained unset. The final changes were the cancellation of [[tasks/correct-the-plan-mode-is-a-structural-write-wall-wording]] and completion of [[tasks/set-the-project-owner-communication-language-from-the-lead]].
+
+### October snapshot at `5ccf2c2`
 - **9 of 10 rows closed** (8 ✅, 1 ⛔); `0474` open. ⚠️ **Drift seen, not repaired:** the board's driver notes still say *"`0474` stays `🔲 Backlog` until the owner gives his specific word"*, while its row reads `🔄 In progress`. Which is current is the producer's to reconcile.
 - **Paused, not closed:** the owner paused Sprint 12 on 2026-10-19 for the test reset (Sprint 13) and kept it paused through Sprint 14. Both later boards record it as `🔄 In progress`, untouched. With two sprints `🔄 In progress`, `select-active` picks the lowest-ordered (Sprint 12) unless a banner carries `⭐ ACTIVE BOARD` — none does (ADR-047).
 - **Plan review:** eight of this board's tasks (`0284`, `0334`, `0385`, `0503`, `0507`, `0508`, `0510`, `0516`) have plan-review trial logs, back-filled 2026-10-20 for `0474` together with Sprint 13's five — see [[tasks/build-the-opt-in-plan-review-step-off-by-default]].
 
 ### Board at the 2026-12-12 sync
 
-The board is in progress with its goal still unset. It has 17 rows: 13 done, two cancelled and two in Backlog. The October snapshot above predates the closure of [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]], [[tasks/make-plan-review-the-default-for-the-sprint-loop-with-an-opt-out-parameter]] and [[tasks/design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task]], the cancellation of [[tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]], and the closure of [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]] and [[tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]]. `0545` (the legacy Claude wording task) and `0548` (the owner communication language) remain in Backlog.
+The board was in progress with its goal still unset. It had 17 rows: 13 done, two cancelled and two in Backlog. The October snapshot above predates the closure of [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]], [[tasks/make-plan-review-the-default-for-the-sprint-loop-with-an-opt-out-parameter]] and [[tasks/design-plan-review-on-by-default-for-the-coder-session-task-ship-loop-and-plain-plan-task]], the cancellation of [[tasks/turn-plan-review-on-by-default-in-fkit-coder-sessions-and-plain-fkit-plan-task]], and the closure of [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]] and [[tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]]. `0545` (the legacy Claude wording task) and `0548` (the owner communication language) remained in Backlog.
 
 ## Related
 - [[tasks/sprint-10-the-0472-0482-batch]] — the board `0474` was carried from

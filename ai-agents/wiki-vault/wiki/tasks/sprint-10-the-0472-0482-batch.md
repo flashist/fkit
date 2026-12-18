@@ -1,6 +1,6 @@
 # Sprint 10 — the `0472`–`0482` batch: steadier and faster checks, a correct `fkit update`, honest docs, opt-in plan review, and the owner-involvement record (Phase A only)
 
-**Source**: `ai-agents/sprints/done/sprint-10.md` *(archived 2026-10-15; was `ai-agents/sprints/sprint-10.md`)*
+**Source**: `ai-agents/sprints/done/sprint-10.md`
 **Status**: done — archived 2026-10-15 (agent-closed — not owner-verified)
 **Sprint/Tag**: Sprint 10 · opened 2026-10-04 · driven by `/fkit-sprint-ship-loop` from `fkit-lead` sessions
 > ✅ *Dated update 2026-10-14 (sync `79a7dbf`→`baf6a4e`), lines above left as written:* banner unchanged —
@@ -8,7 +8,7 @@
 > ✅ *Dated update 2026-10-23 (sync `96c7263`→`5ccf2c2`), lines above left as written:* **closed** — line 3 now reads
 > `✅ Done — 2026-10-15. Closed by /fkit-sprint-done (agent-closed — not owner-verified). Superseded by Sprint 12`.
 > 23 rows closed (22 ✅, 1 ⛔); the one open row, `0474`, was relocated to Sprint 12. The `**Source**` path above was
-> updated in place to the archive (the board moved); the old path is kept beside it.
+> updated in place when the board moved from the sprints directory into its archive.
 
 ## Goal
 Ship the user-facing tasks filed 2026-09-30 → 2026-10-02 (`0472`–`0482`, minus `0478`, already closed):
@@ -128,7 +128,7 @@ text verified as the owner's verbatim words.**
 
 ### Trial follow-up, 2026-12-12
 
-The archived board’s moved row now points to the Done brief for [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]. Sprint 10 closed on 2026-10-15. The trial closed through Sprint 12.
+The archived board’s moved row now points to the Done brief for [[tasks/trial-plan-review-on-3-to-5-real-tasks-and-put-default-optional-or-drop-to-the-owner]]. Sprint 10 closed on 2026-10-15. The trial closed through Sprint 12. Both the banner and moved row now point to `ai-agents/sprints/done/sprint-12.md`.
 
 ## Related
 - [[tasks/sprint-11-fkit-aiboard-convergence]] — the board that left `10` empty; Sprint 10 opened after it closed

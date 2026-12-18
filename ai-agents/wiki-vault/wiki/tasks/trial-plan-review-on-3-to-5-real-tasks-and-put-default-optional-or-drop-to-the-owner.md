@@ -16,6 +16,8 @@ The trial summary (`ai-agents/knowledge-base/reports/2026-10-24-plan-review-tria
 
 The owner chose a provisional default with an opt-out on 2026-10-24, pending real-project use. Thirteen logs were backfilled, five passes had flagged partial model diversity, and no controlled timing or outcome baseline was collected. The trial establishes what happened in fkit’s own runs.
 
+The trial brief and summary now point to `ai-agents/sprints/done/sprint-12.md`. The trial occupied P10 there after moving from Sprint 10.
+
 ## Related
 
 - [[tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]]

@@ -118,7 +118,7 @@ plan_sprint_from_h1() {   # <plan-file> -> the H1 segment identity, or nothing. 
   # one word.
   # ⚠️ FIRST LINE ONLY (ADR-040 §2.1). The former rule scanned the whole file for `^# Sprint N`;
   # this is a deliberate narrowing, not a no-op.
-  head -1 "$1" | awk -v tok="$SPRINT_ID_RE" '
+  if [ "$framed" = yes ]; then printf '%s\n' "$first_line"; else head -1 "$1"; fi | awk -v tok="$SPRINT_ID_RE" '
     substr($0, 1, 2) == "# " {
       t = substr($0, 3)
       gsub(/ - /, "\n", t); gsub(/—/, "\n", t); gsub(/–/, "\n", t); gsub(/:/, "\n", t)
@@ -172,7 +172,7 @@ resolve_identity() {   # <plan-file> -> the identity, or nothing.  ADR-040 ladde
   # ⚠️ 0265 WIDENED THE BLAST RADIUS, which is why this is fixed here rather than left to 0264's
   # ladder: `select-active` and `sibling_claimants` now run this ladder over files THE CALLER NEVER
   # NAMED, so one unreadable file in `sprints/` could mis-select the active sprint for the whole board.
-  [ -r "$1" ] || return 0
+  [ "$framed" = yes ] || [ -r "$1" ] || return 0
   _id=$(plan_sprint_from_h1 "$1")
   if [ -z "$_id" ]; then
     _id=$(plan_sprint_from_stem "$1")
@@ -232,7 +232,8 @@ SPRINT_STATUS_RE='^> ## (🔲 Backlog|🔄 In progress|✅ Done|⛔ Cancelled|�
 # never a guessed status. ADR-040 §Context — a wrong answer is strictly worse than none.
 plan_status_raw() {
   _l3=""
-  [ -r "$1" ] && _l3=$(sed -n '3p' "$1" 2>/dev/null)
+  if [ "$framed" = yes ]; then _l3=$third_line
+  elif [ -r "$1" ]; then _l3=$(sed -n '3p' "$1" 2>/dev/null); fi
   if printf '%s' "$_l3" | grep -qE "$SPRINT_STATUS_RE"; then
     case "$_l3" in
       '> ## 🔲 Backlog'*)     printf 'Backlog\tok' ;;
@@ -263,7 +264,8 @@ plan_status_raw() {
 # way: the malformed record is already loud.
 plan_has_active_marker() {
   _l3=""
-  [ -r "$1" ] && _l3=$(sed -n '3p' "$1" 2>/dev/null)
+  if [ "$framed" = yes ]; then _l3=$third_line
+  elif [ -r "$1" ]; then _l3=$(sed -n '3p' "$1" 2>/dev/null); fi
   printf '%s' "$_l3" | grep -qE "$SPRINT_STATUS_RE" || return 1
   case "$_l3" in *'⭐ ACTIVE BOARD'*) return 0 ;; esac
   return 1
@@ -450,23 +452,66 @@ mode_successor() {
 # `select-active <sprints-dir>` — ADR-041 §1 in full, executed in shell rather than described in
 # prose. The candidate list is printed ALWAYS, not only in the empty case: one code path, and §1.6's
 # report then needs no second mode.
-mode_select_active() {
-  [ -d "$1" ] || die "no such sprints directory: $1"
-  # ONE RECORD PER CANDIDATE, five TAB-separated fields:
-  #   basename <TAB> identity <TAB> status <TAB> status-kind <TAB> marker-flag
-  # ⚠️ Fields are read with `%%`/`#` prefix-suffix stripping, NEVER with `read`/`set --` under an IFS of
-  # tab — tab is IFS *whitespace*, which COLLAPSES runs, so an empty identity would shift every later
-  # field left. That is the same trap the row extractor documents at its `US, NOT tab` warning.
-  _recs=""
-  set +f
-  for _f in "$1"/*.md; do          # DEPTH 1 ONLY — `done/` and `cancelled/` are excluded by construction
-    [ -f "$_f" ] || continue
-    _sr=$(plan_status_raw "$_f")
-    _mk="-"; plan_has_active_marker "$_f" && _mk="marker"
-    _recs="${_recs}$(basename "$_f")	$(resolve_identity "$_f")	${_sr%%	*}	${_sr#*	}	${_mk}
+framed=no
+
+candidate_record() {
+  _sr=$(plan_status_raw "$1")
+  _mk="-"; plan_has_active_marker "$1" && _mk="marker"
+  _recs="${_recs}$(basename "$1")	$(resolve_identity "$1")	${_sr%%	*}	${_sr#*	}	${_mk}
 "
+}
+
+# The reader already holds verified bytes. Reopening a name here could follow a replacement.
+frame_field() {
+  IFS= read -r -d '' -n 65537 field <&3 || die 'Incomplete dashboard input'
+  [ "${#field}" -le 65536 ] || die 'Oversized dashboard field'
+  case "$field" in *$'\n'*) die 'Invalid dashboard field' ;; esac
+  remaining=$((remaining - ${#field} - 1))
+  [ "$remaining" -ge 0 ] || die 'Oversized dashboard input'
+}
+
+framed_candidates() {
+  remaining=8388608
+  previous=""
+  frame_field
+  [[ "$field" =~ ^(0|[1-9][0-9]{0,5})$ ]] && [ "$field" -le 100000 ] || die 'Invalid dashboard count'
+  count=$field
+  for ((i=0; i<count; i++)); do
+    frame_field
+    case "$field" in .*|*/*|*$'\t'*|*$'\r'*) die 'Invalid sprint name' ;; *.md) ;; *) die 'Invalid sprint name' ;; esac
+    [[ "$field" > "$previous" ]] || die 'Unordered sprint name'
+    previous=$field
+    frame_field; first_line=$field
+    frame_field; third_line=$field
+    third_lines[i]=$field
+    candidate_record "./$previous"
   done
-  set -f
+  if IFS= read -r -d '' -n 1 field <&3; then die 'Trailing dashboard input'; fi
+}
+
+selection_siblings() {
+  _out=""
+  for _record in $_recs; do
+    _name=${_record%%	*}
+    _tail=${_record#*	}
+    [ "$_name" != "$1" ] && [ "${_tail%%	*}" = "$2" ] || continue
+    _out="${_out:+$_out, }$_name"
+  done
+  printf '%s' "$_out"
+}
+
+mode_select_active() {
+  _recs=""
+  if [ "$framed" = yes ]; then
+    framed_candidates
+  else
+    [ -d "$1" ] || die "no such sprints directory: $1"
+    set +f
+    for _f in "$1"/*.md; do
+      [ -f "$_f" ] && candidate_record "$_f"
+    done
+    set -f
+  fi
 
   # --- §6.4's rule, IN THIS ORDER AND THERE IS NO OTHER: resolve identity + status (above) → FILTER
   # to the eligible set → order lowest-first → tie-break by byte order, first wins.
@@ -620,7 +665,9 @@ mode_select_active() {
   printf '%s\n' '⟦FACTS⟧'
   OLD_IFS=$IFS; IFS='
 '
+  row=0
   for _r in $_recs; do
+    if [ "$framed" = yes ]; then third_line=${third_lines[row]}; row=$((row+1)); fi
     _b=${_r%%	*}; _rest=${_r#*	}
     _i=${_rest%%	*}; _rest=${_rest#*	}
     _st=${_rest%%	*}; _rest=${_rest#*	}
@@ -640,7 +687,7 @@ mode_select_active() {
         # typed a status onto the line, the record fires once, and fixing the line silences it.
         # ⭐ `line3=` carries the offending text so the reader does not have to go and find it.
         printf 'drift sprint-status-malformed plan="%s" line3="%s"\n' \
-          "$(fact_value "$_b")" "$(fact_value "$(sed -n '3p' "$1/$_b" 2>/dev/null)")" ;;
+          "$(fact_value "$_b")" "$(fact_value "$(if [ "$framed" = yes ]; then printf '%s' "$third_line"; else sed -n '3p' "$1/$_b" 2>/dev/null; fi)")" ;;
     esac
     # The marker is only ever set on a WELL-FORMED banner, so `$_st` here is a resolved status.
     if [ "$_mk" = "marker" ] && [ "$_st" != "In progress" ]; then
@@ -678,7 +725,8 @@ mode_select_active() {
 '
   for _r in $_ordered; do
     _b=${_r%%	*}; _rest=${_r#*	}; _i=${_rest%%	*}
-    _also=$(sibling_claimants "$1/$_b" "$_i")
+    if [ "$framed" = yes ]; then _also=$(selection_siblings "$_b" "$_i")
+    else _also=$(sibling_claimants "$1/$_b" "$_i"); fi
     [ -n "$_also" ] && printf 'drift ambiguous-active-sprint identity="%s" chosen="%s" also="%s"\n' \
       "$(fact_value "$_i")" "$(fact_value "$_b")" "$(fact_value "$_also")"
   done
@@ -705,6 +753,7 @@ if [ $# -eq 2 ]; then
     identity)      mode_identity "$2" ;;
     status)        mode_status "$2" ;;
     select-active) mode_select_active "$2" ;;
+    select-framed) [ "$2" = v1 ] || die "$USAGE"; framed=yes; mode_select_active . ;;
     *)             die "$USAGE" ;;
   esac
 fi

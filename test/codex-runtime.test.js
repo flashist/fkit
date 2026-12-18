@@ -1,13 +1,16 @@
 // Exercise the role boundary at the public CLI and MCP transports without account access.
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmdirSync, rmSync, writeFileSync, mkdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import { promisify } from 'node:util';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmdirSync, rmSync, writeFileSync, mkdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import { constants as osConstants, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createHash, randomUUID } from 'node:crypto';
 import { KIT, ownership } from '../codex/materialize.mjs';
 import { launchArgs } from '../codex/fkit.mjs';
 import { loadSettings } from '../codex/settings.mjs';
@@ -39,29 +42,42 @@ else if (args.includes('list')) {
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
   }
-  return { root, env, cli };
+  async function cliAsync(...args) {
+    const result = await runCli(root, env, args, '', 20000);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  return { root, env, cli, cliAsync };
 }
 
-// Independent projects can exercise language settings during the mandatory 30-second poll.
-describe('Codex role sessions', { concurrency: 2 }, () => {
+// Independent projects can exercise language and board settings during the mandatory 30-second poll.
+describe('Codex role sessions', { concurrency: 4 }, () => {
   test('a slow consult can be polled and collected or explicitly cancelled', { timeout: 90000 }, pollConsult);
-  describe('Project language and procedure setup', { concurrency: false }, languageContracts);
+  describe('Project language and procedure setup', { concurrency: 2 }, languageContracts);
+  describe('Board settings', { concurrency: false }, () => {
+    test('automatic board settings are checkout-local and independent of runtime setup', boardSettings);
+    test('parallel setup and preference saves retain all ignore entries', parallelSetup);
+    test('board eligibility stays bound to the original checkout, tree and settings', boardEligibility);
+    test('disposable Codex observer accepts only a matching complete root turn', boardRecords);
+    test('Lead board lookup is scoped, disposable and single-use across MCP calls', { timeout: 30000 }, boardLinkTransport);
+  });
+  test('public launcher preserves the terminal and excludes nested or ambiguous selections', boardLaunch);
 });
 
-function checkSetup(t) {
-  const { root, cli } = fixture(t);
+async function checkSetup(t) {
+  const { root, cliAsync } = fixture(t);
   writeFileSync(join(root, 'AGENTS.md'), '# Owner instructions\n');
-  cli('setup');
+  await cliAsync('setup');
   const brief = join(root, 'ai-agents/tasks/backlog/fixture.md');
   writeFileSync(brief, 'Keep this brief');
-  cli('setup');
+  await cliAsync('setup');
   assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /^# Owner instructions/m);
   assert.equal(readFileSync(brief, 'utf8'), 'Keep this brief');
   const map = ownership();
   const installed = readdirSync(join(root, '.agents/skills')).sort();
   assert.deepEqual(installed, [...new Set(Object.values(map).flat())].sort());
   for (const [role, skills] of Object.entries(map)) {
-    const preview = JSON.parse(cli(role, '--preview'));
+    const preview = JSON.parse(await cliAsync(role, '--preview'));
     assert.equal(preview.settings.runtime, 'codex');
     assert.equal(preview.settings.model, null);
     assert.deepEqual(preview.skills, skills);
@@ -70,7 +86,7 @@ function checkSetup(t) {
   }
   const shared = map.lead.filter(name => name !== 'fkit-language');
   for (const args of [['lead', '--exec', 'task'], ['lead', '--prompt-file', 'task.md'], ['consult', 'lead'], ['lead', '--runtime', 'claude']]) {
-    assert.deepEqual(JSON.parse(cli(...args, '--preview')).skills, shared);
+    assert.deepEqual(JSON.parse(await cliAsync(...args, '--preview')).skills, shared);
   }
   for (const role of ['lead', 'producer', 'wiki', 'coder']) {
     const flags = launchArgs(root, role, loadSettings(root), '', false);
@@ -935,7 +951,7 @@ test('reclaim protects live processes and children after the recorder dies', { t
   setInterval(() => {}, 1000);
 } else if (args[0] === '--version')`);
   const script = `
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { runCodexConsult } from ${JSON.stringify(join(KIT, 'codex/consult-runner.mjs'))};
 import { startConsultTimeline } from ${JSON.stringify(join(KIT, 'codex/consult-timeline.mjs'))};
 const root = process.cwd();
@@ -1122,11 +1138,21 @@ function interactiveFixture(t) {
       fs.writeFileSync('ai-agents/knowledge-base/PROJECT.md', '# Initialized project');
     }
   } else if (args.includes('exec'))`);
-  project.open = (...args) => spawnSync(join(KIT, 'bin/fkit'), args, {
-    cwd: root, env: { ...env, NODE_OPTIONS: '--require=' + JSON.stringify(tty) },
-    encoding: 'utf8', input: '1\n', timeout: 10000,
-  });
+  project.open = (...args) => runCli(root, { ...env, NODE_OPTIONS: '--require=' + JSON.stringify(tty) },
+    args, '1\n', 10000);
   return project;
+}
+
+// Blocking through successive launches can let a sibling's timeout discard its unread output.
+async function runCli(cwd, env, args, input, timeout) {
+  const result = promisify(execFile)(join(KIT, 'bin/fkit'), args, { cwd, env, encoding: 'utf8', timeout });
+  result.child.stdin.end(input);
+  const { code = 0, stdout, stderr } = await result.catch(error => {
+    if (error.killed || !Number.isInteger(error.code)) throw error;
+    return error;
+  });
+  assert.equal(result.child.killed, false, 'Launcher timed out before output was collected');
+  return { status: code, stdout, stderr };
 }
 
 async function ownerSession(t, { root, env }, {
@@ -1180,7 +1206,7 @@ async function ownerSession(t, { root, env }, {
   }
   await result(request('initialize', { capabilities: forms ? { elicitation: { form: {} } } : { elicitation: { url: {} } } }));
   const tools = (await result(request('tools/list'))).tools.map(tool => tool.name);
-  return { tools, start, send, form, finish, result, accept, cancel, choose, language, runId: args[5] };
+  return { server, request, tools, start, send, form, finish, result, accept, cancel, choose, language, runId: args[5] };
 }
 
 function languageContracts() {
@@ -1194,6 +1220,9 @@ function languageContracts() {
     });
     const installed = install(KIT, share);
     assert.equal(installed.status, 0, installed.stderr);
+    const observer = join(share, 'codex/board-session.mjs');
+    assert.ok(existsSync(observer));
+    unlinkSync(observer);
     const setup = spawnSync(join(root, 'bin/fkit'), ['setup'], { cwd: root, env, encoding: 'utf8' });
     assert.equal(setup.status, 0, setup.stderr);
     assert.match(readFileSync(join(root, languageSkill), 'utf8'), /<!-- fkit-codex-generated -->\s*$/);
@@ -1208,7 +1237,7 @@ function languageContracts() {
     }
   });
 
-  test('language skill follows interactive Lead selection after intake, menu and direct launch', t => {
+  test('language skill follows interactive Lead selection after intake, menu and direct launch', async t => {
     const { root, open, cli } = interactiveFixture(t);
     const skill = join(realpathSync(root), languageSkill);
     const pref = join(root, preference);
@@ -1216,7 +1245,7 @@ function languageContracts() {
     const settings = join(root, '.fkit/model-settings.json');
     const before = readFileSync(settings);
     writeFileSync(join(root, '.fkit/intake.md'), 'Fixture intake');
-    const fresh = open();
+    const fresh = await open();
     assert.equal(fresh.status, 0, fresh.stderr + fresh.stdout);
     const [producer, lead] = calls(root);
     assert.match(producer.at(-1), /fresh fkit project.*language "en"/);
@@ -1230,12 +1259,12 @@ function languageContracts() {
     }
     unlinkSync(skill);
     writeFileSync(pref, JSON.stringify(record('ru')));
-    const menu = open();
+    const menu = await open();
     assert.equal(menu.status, 0, menu.stderr);
     assert.ok(existsSync(skill));
     assert.equal(serverFlags(calls(root).at(-1))[2], 'lead');
     for (const role of ['lead', 'adversarial-reviewer']) {
-      const result = open(role);
+      const result = await open(role);
       assert.equal(result.status, 0, result.stderr);
       const flags = calls(root).at(-1);
       assert.match(flags.at(-1), /Greet .*language "ru"/);
@@ -1244,7 +1273,7 @@ function languageContracts() {
     }
     writeFileSync(skill, 'Owner copy');
     for (const args of [['setup'], ['lead']]) {
-      const conflict = open(...args);
+      const conflict = await open(...args);
       assert.notEqual(conflict.status, 0);
       assert.match(conflict.stderr, /unowned skill/);
     }
@@ -1252,7 +1281,7 @@ function languageContracts() {
     const headless = calls(root).at(-1);
     assert.ok(headless.some(arg => arg.includes(`{path=${JSON.stringify(skill)},enabled=false}`)));
     assert.ok(!headless.some(arg => arg.includes('tools.fkit_language.')));
-    assert.equal(open('coder').status, 0);
+    assert.equal((await open('coder')).status, 0);
     assert.equal(readFileSync(skill, 'utf8'), 'Owner copy');
     assert.deepEqual(readFileSync(settings), before);
     assert.deepEqual(savedLanguage(root), record('ru'));
@@ -1287,7 +1316,7 @@ function languageContracts() {
     cli('configure', '--model', 'primary');
     const settings = join(root, '.fkit/model-settings.json');
     const before = readFileSync(settings);
-    const launch = open('lead');
+    const launch = await open('lead');
     assert.equal(launch.status, 0, launch.stderr);
     const args = serverFlags(calls(root)[0]);
     const lead = await ownerSession(t, project, { args });
@@ -1687,4 +1716,501 @@ function languageContracts() {
     writeFileSync(join(state, 'shiploop-fixture'), '');
     assert.equal(stop('No footer'), '');
   });
+}
+
+async function boardSettings(t) {
+  const { root, env } = fixture(t);
+  const cli = (...args) => promisify(execFile)(join(KIT, 'bin/fkit'), ['settings', ...args], {
+    cwd: root, env, timeout: 20000,
+  });
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: root });
+    assert.equal(r.status, 0, r.stderr.toString());
+  };
+  const physical = realpathSync.native(root);
+  const ignore = join(root, '.gitignore'), local = join(root, '.fkit'), pref = join(local, 'auto-board');
+  const save = ['--auto-board', 'off'];
+  const reject = (...args) => assert.rejects(cli(...args), error => Number.isInteger(error.code) && error.code > 0);
+  assert.match((await cli()).stdout, /Automatic board: on \[default\]/);
+  for (const args of [['--auto-board', 'yes'], [...save, ...save], [...save, '--preview'],
+    [...save, '--exec', ''], [...save, '--root', ''], [...save, '--root', '.', '--root', '.']]) await reject(...args);
+  mkdirSync(join(root, 'B', 'child'), { recursive: true });
+  symlinkSync(join(root, 'B', 'child'), join(root, 'alias'));
+  await reject('--root', physical + '/alias/..', ...save);
+  assert.ok(!existsSync(ignore) && !existsSync(join(root, 'B', '.gitignore')));
+  writeFileSync(ignore, 'old');
+  assert.match((await cli(...save)).stdout, /off \[.fkit\/auto-board\]/);
+  assert.equal(readFileSync(ignore, 'utf8'), 'old\n.fkit/\n');
+  assert.deepEqual(readdirSync(local), ['auto-board']);
+  assert.ok(!existsSync(join(root, 'ai-agents')));
+  assert.equal(lstatSync(pref).mode & 0o777, 0o600);
+  for (const bad of ['off\r\n', 'on\n\n', 'ON', '']) {
+    writeFileSync(pref, bad);
+    await reject();
+    await reject(...save);
+    assert.equal(readFileSync(pref, 'utf8'), bad);
+  }
+  unlinkSync(pref);
+  symlinkSync(ignore, pref);
+  await reject(...save);
+  unlinkSync(pref);
+  git('init', '-q');
+  writeFileSync(ignore, '.fkit/\n!.fkit/\n!.fkit/auto-board\n');
+  await reject(...save);
+  assert.ok(!existsSync(pref));
+  writeFileSync(ignore, 'unrelated\n');
+  writeFileSync(join(local, 'Auto-Board'), 'on');
+  git('add', '-f', '.fkit/Auto-Board');
+  await reject(...save);
+  assert.equal(readFileSync(ignore, 'utf8'), 'unrelated\n');
+  assert.equal(readFileSync(join(local, 'Auto-Board'), 'utf8'), 'on');
+  git('rm', '--cached', '-q', '.fkit/Auto-Board');
+  unlinkSync(join(local, 'Auto-Board'));
+  await cli(...save);
+  git('check-ignore', '-q', '.fkit/auto-board');
+  git('-C', 'B', 'init', '-q');
+  await cli('--root', 'B', '--auto-board', 'on');
+  git('-C', 'B', 'check-ignore', '-q', '.fkit/auto-board');
+  assert.equal(readFileSync(pref, 'utf8'), 'off\n');
+  writeFileSync(join(root, 'bin/git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  await reject('--auto-board', 'on');
+  assert.equal(readFileSync(pref, 'utf8'), 'off\n');
+}
+
+async function parallelSetup(t) {
+  const { root, env, cli } = fixture(t);
+  const ignore = join(root, '.gitignore');
+  cli('settings', '--auto-board', 'on');
+  writeFileSync(ignore, 'existing\n');
+  const launches = [['setup'], ['settings', '--auto-board', 'off']].map(args => {
+    const child = spawn(join(KIT, 'bin/fkit'), args, { cwd: root, env, timeout: 20000 });
+    return once(child, 'close').then(([code]) => assert.equal(code, 0));
+  });
+  appendFileSync(ignore, 'owner\n');
+  await Promise.all(launches);
+  const lines = readFileSync(ignore, 'utf8').split('\n');
+  for (const line of ['existing', 'owner', '.fkit/', '.agents/skills/fkit-*/']) assert.ok(lines.includes(line), line);
+  assert.match(cli('settings'), /Automatic board: off/);
+}
+
+function physicalId(path) {
+  const st = lstatSync(path, { bigint: true });
+  return st.dev + ':' + st.ino;
+}
+
+function boardEligibility(t) {
+  const { root: temp, cli } = fixture(t);
+  const root = realpathSync.native(temp);
+  cli('setup');
+  const tree = join(root, 'ai-agents'), project = join(tree, 'knowledge-base/PROJECT.md');
+  const state = join(root, '.fkit/auto-board');
+  const pin = { root, dir: physicalId(root), tree: physicalId(tree) };
+  const model = createHash('sha256').update(JSON.stringify(loadSettings(root))).digest('hex');
+  function check(expected) {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import { observe } from './codex/board-session.mjs';
+      try { console.log(observe(${JSON.stringify({ pin, model })})); } catch { console.log(false); }
+    `], { cwd: KIT, encoding: 'utf8', timeout: 5000, env: {} });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), String(expected));
+  }
+  check(false);
+  writeFileSync(project, '# Initialized');
+  check(true);
+  symlinkSync(tree, join(root, 'alias'));
+  pin.path = root + '/alias/..';
+  check(false);
+  delete pin.path;
+  for (const value of ['off\n', 'on\r\n', 'on']) {
+    writeFileSync(state, value);
+    check(value === 'on');
+  }
+  unlinkSync(state);
+  symlinkSync(project, state);
+  check(false);
+  unlinkSync(state);
+  renameSync(tree, tree + '-old');
+  for (const name of ['tasks', 'sprints', 'knowledge-base']) mkdirSync(join(tree, name), { recursive: true });
+  writeFileSync(project, '# Other');
+  check(false);
+  renameSync(tree, tree + '-other');
+  renameSync(tree + '-old', tree);
+  check(true);
+  cli('configure', '--model', 'changed');
+  check(false);
+}
+
+function boardRecords(t) {
+  const root = realpathSync.native(fixture(t).root);
+  const sid = randomUUID(), turn = randomUUID(), runId = randomUUID();
+  const home = join(root, 'profile');
+  const path = join(home, 'sessions/2026/12/17/rollout-2026-12-17T09-00-00-' + sid + '.jsonl');
+  mkdirSync(dirname(path), { recursive: true });
+  const started = Date.now() - 1000;
+  const timestamp = new Date().toISOString();
+  const row = (type, payload) => JSON.stringify({ type, timestamp, payload }) + '\n';
+  const event = (type, extra = {}) => row('event_msg', { type, turn_id: turn, ...extra });
+  const meta = { id: sid, source: 'cli', cwd: root, timestamp, originator: 'codex-tui', cli_version: '0.177.4' };
+  const item = (type, thread_id = sid) => event('item_completed', { thread_id, item: { type } });
+  const context = event('task_started') + row('response_item', { type: 'additional_tools' }) + row('world_state', {}) +
+    row('turn_context', { turn_id: turn, cwd: root }) + event('thread_settings_applied', { thread_id: sid });
+  const start = context + item('UserMessage') + item('AgentMessage');
+  const prefix = row('session_meta', meta) + start;
+  const blocked = prefix + item('HookPrompt');
+  const message = { last_agent_message: 'private fixture content' };
+  const success = row('token_usage_record', { turn_id: turn }) + event('task_complete', message);
+  const invocation = { server: 'fkit_roles', tool: 'fkit_ask_owner' };
+  const tool = { invocation, call_id: 'fixture' };
+  const begin = event('mcp_tool_call_begin', tool);
+  const end = (answer, changes) => event('mcp_tool_call_end', { ...tool, result: {
+    Ok: { isError: false, content: [{ type: 'text', text: JSON.stringify(answer) }] },
+  }, ...changes });
+  const accepted = { action: 'accept', answered: true, answer: 'private fixture content' };
+  writeFileSync(join(home, 'config.toml'), 'model_reasoning_effort="medium"\n' + '# ordinary profile setting\n'.repeat(40));
+  writeFileSync(path, '');
+  const request = { pin: { root, dir: physicalId(root) }, pid: 42, launcher: 41, runId, started,
+    home, version: 'codex-cli 0.177.4', discover: true, text: true, forms: false };
+  const fields = (path, type, fd, mode) => {
+    const stat = lstatSync(path, { bigint: true });
+    return ['f' + fd, 'a' + mode, 't' + type, 'D0x' + stat.dev.toString(16), 'i' + stat.ino, 'n' + path].join('\0') + '\0\n';
+  };
+  const cwd = fields(root, 'DIR', 'cwd', ' '), open = fields(path, 'REG', '7', 'w');
+  // Synthetic OS records keep the real CLI and every personal journal outside this test.
+  const script = `
+    import { syncBuiltinESMExports } from 'node:module';
+    import cp from 'node:child_process';
+    import { writeFileSync } from 'node:fs';
+    import assert from 'node:assert/strict';
+    import { follow, observe } from './codex/board-session.mjs';
+    const activations = [];
+    for (const platform of ['linux', 'darwin']) {
+      Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+      for (const version of ['codex-cli 0.177.4', 'codex-cli 0.177.5', undefined]) {
+        await follow({ controller: new AbortController(), sample: true, version,
+          probe: ({ text, forms }) => { activations.push({ platform, version, text, forms }); } });
+      }
+    }
+    assert.deepEqual(activations, [{ platform:'darwin', version:'codex-cli 0.177.4', text:true, forms:false }]);
+    let files, mode;
+    const argsText = 'mcp_servers.fkit_roles.args=${runId}';
+    cp.spawnSync = (file, args) => {
+      if (file.endsWith('/lsof')) return {status:0, stdout: files};
+      if (file.endsWith('/pgrep')) return {status:0, stdout: args.includes('-fl') ?
+        '42 ' + argsText + (mode === 'bypass' ? ' --dangerously-bypass-hook-trust' : '') : mode === 'wrong' ? '43' : '42'};
+      if (mode) return {error:{code:'EPERM'}};
+      return {status:0, stdout: args.includes('command=') ? argsText : '41 Thu Dec 17 15:17:39 2026 /bin/codex'};
+    };
+    syncBuiltinESMExports();
+    let cursor;
+    for (const [input, descriptors, resume, forms, fallback] of JSON.parse(process.argv[1])) {
+      mode = fallback;
+      files = descriptors;
+      writeFileSync(${JSON.stringify(path)}, input);
+      try {
+        const next = observe({...${JSON.stringify(request)}, forms, cursor:resume ? cursor : undefined});
+        cursor = next.cursor;
+        console.log(JSON.stringify(next));
+      } catch { console.log('null'); }
+    }`;
+  const direct = fields(join(root, 'bin/codex'), 'REG', 'txt', ' ') + open;
+  const cases = [
+    [prefix + success.trimEnd(), false], [prefix + success, true, open, true],
+    [prefix + success, true, direct, false, 'direct'],
+    [prefix + success, false, open, false, 'direct'],
+    [prefix + success, false, direct, false, 'wrong'],
+    [prefix + success, false, direct, false, 'bypass'],
+    [prefix, false], [blocked, false, open, true],
+    [blocked + item('AgentMessage'), false, open, true],
+    [blocked + item('AgentMessage') + success, true, open, true],
+    [blocked + success, false],
+    [blocked + event('turn_aborted') + success, false],
+    [prefix + item('HookPrompt', randomUUID()) + item('AgentMessage') + success, false],
+    [row('session_meta', meta) + context + item('UserMessage') + item('HookPrompt') + item('AgentMessage') + success, false],
+    [prefix + row('token_usage_record', { turn_id: randomUUID() }) + success, false],
+    [prefix + event('stream_error') + success, false],
+    [prefix + event('task_complete', { ...message, error: {} }), false],
+    [prefix + event('task_complete', { ...message, success: false }), false],
+    [row('session_meta', meta) + context + item('UserMessage') + success, false],
+    [prefix + item('AgentMessage', randomUUID()) + success, false],
+    [prefix + item('McpToolCall') + success, false],
+    [prefix + row('response_item', { type: 'custom_tool_call' }) + success, false],
+    [prefix + event('hook_completed') + success, false],
+    [prefix + begin + end(accepted) + success, false],
+    [row('session_meta', { ...meta, originator: 'codex_cli_rs' }) + start + success, false],
+    [prefix + event('turn_aborted') + success, false], [prefix + event('error') + success, false],
+    [prefix + event('task_complete', { ...message, turn_id: randomUUID() }), false],
+    [prefix + event('task_complete', { ...message, status: 'failed' }), false],
+    [prefix + event('task_complete', { last_agent_message: '  ' }), false],
+    [row('session_meta', { ...meta, source: 'subagent' }) + start + success, false],
+    [row('session_meta', { ...meta, timestamp: new Date(0).toISOString() }) + start + success, false],
+    [prefix + success, false, open + open], [prefix + success, false, open.replace('aw', 'ar')],
+    [prefix + 'invalid\n' + success, false], [prefix + begin + end(accepted), false],
+  ];
+  const formCases = [
+    [prefix + begin, false],
+    [prefix + begin + end({ ...accepted, action: 'cancel' }), false],
+    [prefix + begin + end({ ...accepted, answered: false }), false],
+    [prefix + begin + end({ ...accepted, kind: 'custom', comment: '' }), false],
+    [prefix + begin + end({ ...accepted, action: 'decline' }), false],
+    [prefix + begin + end(accepted, { call_id: 'other' }), false],
+    [prefix + begin + end(accepted, { invocation: { ...invocation, server: 'other' } }), false],
+    [prefix + begin + end(accepted), true],
+  ];
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script,
+    JSON.stringify([...cases, ...formCases].map(([input, , files = open, resume, mode], i) =>
+      [input, 'p42\0\n' + cwd + files, resume, i >= cases.length, mode]))],
+  { cwd: KIT, env: {}, encoding: 'utf8', timeout: 5000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /private fixture content/);
+  assert.deepEqual(result.stdout.trim().split('\n').map(line => !!JSON.parse(line)?.cursor?.ready),
+    [...cases, ...formCases].map(c => c[1]));
+}
+
+async function boardLaunch(t) {
+  if (!['darwin', 'linux'].includes(process.platform)) return;
+  const { root, env, cliAsync } = interactiveFixture(t);
+  const cwd = realpathSync.native(root);
+  await cliAsync('setup');
+  writeFileSync(join(cwd, 'ai-agents/knowledge-base/PROJECT.md'), '# Initialized');
+  const trace = join(cwd, 'started.log'), tty = join(cwd, 'terminal.cjs');
+  for (const name of Object.keys(env)) {
+    if (/^(FKIT_CODEX_|CODEX_|CLAUDE|FKIT_AIBOARD)/.test(name)) delete env[name];
+  }
+  env.FKIT_NO_SELF_HOST = '1';
+  env.NODE_OPTIONS = '--require=' + JSON.stringify(tty);
+  // Synchronize successful stat delivery with the kit lookup so load cannot turn a positive case into a cutoff.
+  appendFileSync(tty, `
+    Object.defineProperty(process.stdout, 'isTTY', {value:true});
+    const cp = require('node:child_process'), spawn = cp.spawn;
+    const custom = require('node:util').promisify.custom;
+    const lookup = cp.execFile[custom];
+    let completed;
+    cp.execFile[custom] = async (...args) => {
+      const result = await lookup(...args);
+      await completed;
+      return result;
+    };
+    const log = value => require('node:fs').appendFileSync(${JSON.stringify(trace)}, value + '\\n');
+    cp.spawn = (file, args, options) => {
+      if (file === '/usr/bin/stat') {
+        log('stat');
+        if (process.env.STALL === 'stat') return spawn(process.execPath, ['-e', 'setTimeout(()=>process.exit(1),15000)'], options);
+        const stat = spawn(file, args, options);
+        completed = require('node:events').once(stat, 'close');
+        return stat;
+      }
+      if (file === 'codex' && args.includes('--')) log('role');
+      if (options?.stdio?.includes?.('ipc')) {
+        log('sample');
+        if (options.env.NODE_OPTIONS) log('inherited preload');
+        if (process.env.STALL === 'sample') return spawn(process.execPath, ['-e', 'setTimeout(()=>process.exit(1),15000)'], options);
+      }
+      return spawn(file, args, options);
+    };
+    require('node:module').syncBuiltinESMExports();`);
+  modifyStub(root, "if (args.at(-1).includes('fresh fkit project'))", `
+    if (process.env.EXIT_CODE) process.exit(Number(process.env.EXIT_CODE));
+    if (args.at(-1).includes('fresh fkit project'))`);
+  const launch = async (args, extra = {}, input = '1\n') => {
+    writeFileSync(trace, '');
+    const { status, stdout, stderr } = await runCli(cwd, { ...env, ...extra }, args, input, 12000);
+    assert.equal(status, Number(extra.EXIT_CODE ?? 0), stderr);
+    assert.doesNotMatch(stdout, /https?:|[Aa]utomatic board|[Bb]oard URL/);
+    return readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean);
+  };
+  assert.deepEqual(await launch(['coder'], { STALL: 'stat' }), ['stat']);
+  assert.deepEqual(await launch([], { STALL: 'stat' }, 'q\n'), ['stat']);
+  assert.deepEqual(await launch(['coder', '--root', '.', '--root', '.']), []);
+  assert.deepEqual(await launch(['coder', '--root', '']), []);
+  assert.deepEqual(await launch(['coder', '--prompt-file', '']), []);
+  assert.deepEqual(await launch(['coder'], { FKIT_CODEX_CHAIN: '[]' }), []);
+  assert.deepEqual(await launch(['coder'], { FKIT_AIBOARD: 'custom' }), []);
+  const supervised = ['stat', 'sample', 'role'];
+  assert.deepEqual(await launch(['coder', '--root', cwd], { STALL: 'sample', EXIT_CODE: '7' }), supervised);
+  assert.deepEqual(await launch([]), supervised);
+  const flags = calls(root).at(-1);
+  assert.equal(flags[flags.indexOf('--cd') + 1], cwd);
+  assert.ok(flags.some(arg => arg.startsWith('hooks.Stop=')));
+  assert.equal(serverFlags(flags)[4], 'interactive');
+  const approval = 'mcp_servers.fkit_roles.tools.fkit_board_link.approval_mode="approve"';
+  assert.ok(!flags.includes(approval));
+  modifyStub(root, 'codex-cli 0.175.0', 'codex-cli 0.177.4');
+  mkdirSync(join(cwd, 'component'));
+  const path = cwd + '/component/..';
+  for (const args of [['lead', '--root', path], [], ['coder']]) {
+    await launch(args);
+    const call = calls(root).at(-1), server = serverFlags(call);
+    const eligible = process.platform === 'darwin' && server[2] === 'lead';
+    assert.equal(call.includes(approval), eligible);
+    assert.equal(server[8], 'en');
+    assert.equal(server.length, eligible ? 10 : 9);
+    if (eligible) {
+      const { pin } = JSON.parse(server[9]);
+      assert.equal(pin.root, cwd);
+      if (args.length) assert.equal(pin.path, path);
+    }
+  }
+}
+
+async function boardLinkTransport(t) {
+  const project = fixture(t);
+  project.cli('setup');
+  const root = realpathSync.native(project.root);
+  const file = name => join(root, name);
+  writeFileSync(file('ai-agents/knowledge-base/PROJECT.md'), '# Initialized');
+  const temp = createServer();
+  temp.listen(0, '127.0.0.1');
+  await once(temp, 'listening');
+  const { port } = temp.address();
+  await new Promise(resolve => temp.close(resolve));
+  for (const name of [...readdirSync(join(KIT, 'codex')).filter(f => f.endsWith('.mjs')).map(f => 'codex/' + f),
+    'vendor/aiboard/index.html', 'claude/skills/fkit-status/dashboard.sh']) {
+    mkdirSync(dirname(file(name)), { recursive: true });
+    copyFileSync(join(KIT, name), file(name));
+  }
+  const reader = 'bin/fkit-board.mjs';
+  // MCP uses another connection, so local admission alone cannot order its lookup after the tag.
+  writeFileSync(file(reader), readFileSync(join(KIT, reader), 'utf8').replace(/const DEFAULT_PORT = \d+;/, `
+    const DEFAULT_PORT = ${port};
+    if (process.argv[2] === '--listener') {
+      const proto = process.getBuiltinModule('http').Server.prototype, emit = proto.emit;
+      proto.emit = function (event, req, socket, ...args) {
+        const result = emit.call(this, event, req, socket, ...args);
+        if (event === 'upgrade' && req.url === '/_fkit/register') {
+          process.getBuiltinModule('readline').createInterface({ input: socket }).on('line', line => {
+            const frame = JSON.parse(line);
+            if (frame.tag && frame.proof && !socket.destroyed)
+              process.getBuiltinModule('fs').writeFileSync(${JSON.stringify(file('tagged'))}, '');
+          }).on('error', () => {});
+        }
+        return result;
+      };
+    }
+  `));
+  writeFileSync(file('platform.cjs'), "Object.defineProperty(process, 'platform', {value:'darwin'});");
+  project.env.NODE_OPTIONS = '--require=' + JSON.stringify(file('platform.cjs'));
+  const runId = randomUUID();
+  mkdirSync(file('raw'));
+  const pin = { root, dir: physicalId(root), tree: physicalId(file('ai-agents')), path: root + '/raw/..' };
+  const model = createHash('sha256').update(JSON.stringify(loadSettings(root))).digest('hex');
+  const metadata = { pin, model, version: 'codex-cli 0.177.4' };
+  const args = [file('codex/server.mjs'), root, 'lead', '["lead"]', 'interactive', runId,
+    '{"runtime":"codex"}', JSON.stringify({ kind: 'session', id: runId }), 'en', JSON.stringify(metadata)];
+  const name = 'fkit_board_link';
+  const session = overrides => ownerSession(t, project, { args: Object.assign([...args], overrides) });
+  const empty = { content: [] };
+  const check = async (overrides, listed, body = {}) => {
+    const s = await session(overrides);
+    assert.equal(s.tools.includes(name), listed);
+    assert.deepEqual(await s.result(s.start(body, name)), empty);
+    assert.deepEqual(await s.result(s.start({}, name)), empty);
+    s.server.stdin.end();
+  };
+  for (const overrides of [{ 2: 'coder', 3: '["coder"]' }, { 3: '["producer","lead"]' },
+    { 4: 'headless' }, { 5: randomUUID() }, { 6: '{"runtime":"claude"}' }, { 9: '{}' },
+    { 9: JSON.stringify({ ...metadata, version: 'codex-cli 0.177.5' }) }]) await check(overrides, false);
+  await check({}, true);
+  const { openBoardSession } = await import(file(reader));
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const { id } = await openBoardSession({ pin, runId, signal: controller.signal, live: () => true });
+  await until(() => existsSync(file('tagged')), 4000);
+  await check({}, true, { project: id });
+  const s = await session();
+  const request = s.start({}, name);
+  assert.deepEqual(await s.result(s.start({}, name)), empty);
+  const response = await s.result(request);
+  assert.deepEqual(response.content, [{ type: 'text', text: 'http://127.0.0.1:' + port + '/p/' + id + '/' }]);
+  assert.deepEqual(await s.result(s.start({}, name)), empty);
+  s.server.stdin.end();
+  rmdirSync(file('raw'));
+  symlinkSync(file('ai-agents'), file('raw'));
+  await check({}, true);
+  unlinkSync(file('raw'));
+  mkdirSync(file('raw'));
+  writeFileSync(file('.fkit/auto-board'), 'off');
+  await check({}, true);
+  unlinkSync(file('.fkit/auto-board'));
+
+  const observer = file('codex/board-session.mjs');
+  const original = readFileSync(observer, 'utf8');
+  for (const clock of ['wall', 'elapsed']) {
+    // Expire inside the second pin check while abort delivery is still pending.
+    writeFileSync(observer, original.replace('requireProof(physicalRoot(path)', `
+      if (globalThis.checked) {
+        const fs = process.getBuiltinModule('fs');
+        const proto = process.getBuiltinModule('net').Socket.prototype, write = proto.write;
+        proto.write = function (data, ...args) {
+          if (String(data).includes('"recheck"')) fs.writeFileSync(root + '/late-frame', '');
+          return write.call(this, data, ...args);
+        };
+        fs.writeFileSync(root + '/expired-${clock}', '');
+        ${clock === 'wall' ? 'Date.now = () => Infinity;' : 'process.hrtime.bigint = () => 2n ** 63n;'}
+      }
+      globalThis.checked = true;
+      requireProof(physicalRoot(path)`));
+    await check({}, true);
+    assert.ok(existsSync(file('expired-' + clock)));
+    assert.ok(!existsSync(file('late-frame')));
+  }
+  writeFileSync(observer, original.replace('requireProof(physicalRoot(path)', `
+    const fs = process.getBuiltinModule('fs');
+    if (!fs.existsSync(root + '/suspended')) {
+      fs.writeFileSync(root + '/checking', '');
+      const pause = new Int32Array(new SharedArrayBuffer(4)), end = performance.now() + 4000;
+      while (!fs.existsSync(root + '/suspended')) {
+        if (performance.now() >= end) throw Error();
+        Atomics.wait(pause, 0, 0, 10);
+      }
+      fs.unlinkSync(root + '/checking');
+    }
+    requireProof(physicalRoot(path)`));
+  const late = await session();
+  const pending = late.start({}, name);
+  await until(() => existsSync(file('checking')), 4000);
+  assert.ok(late.server.kill('SIGSTOP'));
+  try {
+    writeFileSync(file('suspended'), '');
+    await delay(1600);
+    assert.ok(!existsSync(file('checking')));
+  } finally { late.server.kill('SIGCONT'); }
+  assert.deepEqual(await late.result(pending), empty);
+  late.server.stdin.end();
+  writeFileSync(observer, original);
+  writeFileSync(observer, readFileSync(observer, 'utf8').replace('requireProof(physicalRoot(path)', `
+    if (process.env.NODE_OPTIONS) throw Error();
+    const fs = process.getBuiltinModule('fs');
+    fs.writeFileSync(root + '/waiting.tmp', process.pid + ' ' + process.ppid);
+    fs.renameSync(root + '/waiting.tmp', root + '/waiting');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000);
+    requireProof(physicalRoot(path)`));
+  async function until(condition, ms) {
+    const end = performance.now() + ms;
+    while (!condition()) {
+      assert.ok(performance.now() < end);
+      await delay(10);
+    }
+  }
+  for (const mode of ['cancel', 'kill', 'timeout']) {
+    const server = await session();
+    const request = server.start({}, name);
+    await until(() => existsSync(file('waiting')), 4000);
+    const pids = readFileSync(file('waiting'), 'utf8').split(' ').map(Number);
+    assert.equal(pids.length, 2);
+    assert.ok(pids.every(pid => Number.isSafeInteger(pid) && pid > 0));
+    unlinkSync(file('waiting'));
+    assert.deepEqual(await server.result(server.request('ping')), {});
+    if (mode === 'kill') server.server.kill('SIGKILL');
+    else {
+      if (mode === 'cancel') server.send(server.cancel(request));
+      assert.deepEqual(await server.result(request), empty);
+      assert.deepEqual(await server.result(server.request('ping')), {});
+      server.server.stdin.end();
+    }
+    await until(() => pids.every(pid => {
+      try { process.kill(pid, 0); return false; } catch (err) { return err.code === 'ESRCH'; }
+    }), 3000);
+  }
+  unlinkSync(observer);
+  await check({}, true);
 }

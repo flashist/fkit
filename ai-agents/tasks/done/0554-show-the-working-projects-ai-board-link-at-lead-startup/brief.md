@@ -10,7 +10,7 @@ Sprint 15
 3
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -51,3 +51,10 @@ return it to the owner via Lead for disposition. This applies even if the dashbo
 - **Additional hard gate:** the 0553 decision covers scoping 0556 only. Require separate owner
   approval and evidence of implemented, verified auto-start. Record the implementation reference
   when available. Neither task's status proves delivery.
+- **Pickup 2026-12-17.** Lead checked the [0553 delivery](../../done/0553-investigate-automatic-ai-board-availability-at-fkit-startup/worklog.md),
+  separate [0556 plan 12 approval](../../done/0556-make-ai-board-available-during-active-fkit-sessions/plan-review.md)
+  and [post-R16 installed checks](../../done/0556-make-ai-board-available-during-active-fkit-sessions/worklog.md).
+  The owner accepted macOS with Codex CLI 0.177.4 and separately requested 0554.
+  The installed synthetic checks confirmed project-specific access after a successful
+  top-level text-only turn and no activation when disabled. A report alone, cancellation,
+  refusal or missing implementation evidence would leave this task on hold.

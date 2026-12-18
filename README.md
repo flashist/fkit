@@ -153,10 +153,28 @@ plain `codex` or `claude` uses its ordinary session settings.
 
 ## Web board
 
+**Automatic access defaults to on for eligible sessions.** Only macOS Codex CLI
+0.177.4 can join after a successful text-only turn in an initialized checkout.
+A text-only role greeting can qualify. FKit leaves hook trust unchanged and opens no tab.
+After a completed text-only greeting, Lead may show a clickable **AI Board** link
+when answering your next message. It checks once and silently skips the link
+if your session's board is still starting, busy or unverified. The link can expire
+before you click it. Codex history may retain the message and tool result.
+
+Run `fkit settings` to see the preference and its source.
+Save `fkit settings --auto-board off` or `fkit settings --auto-board on` before or after
+setup. The choice applies to future launches and rejoining across all roles.
+Exit existing sessions to end their automatic access. See [session limits](docs/board.md#session-limits).
+
+**Anyone on local loopback can read registered projects without authentication.**
+The projects share one browser origin, including names, paths, cards, briefs and worklogs.
+
 Run `fkit board` in a trusted project, open the printed link and leave that terminal running.
 Run the same command in another project to add it to the **Project** picker. Each tab shows one
-project's **read-only** tasks and sprints. Repeat launches return the same links until the first
-server stops. To restore the list after a restart, run the command in each project again.
+project's **read-only** tasks and sprints. Ctrl+C in the first manual terminal clears all manual
+registrations. If it started the server, the server stops and automatic sessions can rejoin.
+If automatic serving started first, only projects with live automatic sessions keep their links.
+Run the command again in each project to restore manual access.
 
 The reader needs Node.js and trusts other local processes. It listens on IPv4 loopback, port 8585.
 Use the same fkit install and port to share. For a busy port or a custom page, use `--port 0` to
