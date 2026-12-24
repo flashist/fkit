@@ -1,0 +1,26 @@
+# Review — 0558
+
+Task: [brief.md](./brief.md)
+File(s) under review: `claude/skills/fkit-reduce-comments/SKILL.md`, `CHANGELOG.md`, `ai-agents/sprints/sprint-16.md`, `brief.md`, `plan.md`, `plan-review.md`, `worklog.md` (the last four in this task folder).
+Status: closed-out
+Coverage: both reviewers measured — primary `gpt-6.2-sol` and independent `gpt-6.3-astra` (actual session `turn_context` models, CLI 0.179.0); typed adversarial run `6b3f2495-0918-4065-8082-463ec9eac43c` exited 0, neither cancelled nor truncated. Both executed the retained read-only fixture helpers under umask 077 (expected exits 0/1) and `/bin/sh -n` on the failing baseline (exit 2).
+
+## Reviewer findings
+
+| # | Round | Sev | Location | Claim |
+|---|-------|-----|----------|-------|
+
+Round 1 — ✅ Ready to merge. No confirmed defects, no suppressed findings, no new accepted residuals. The independent pass returned an explicit clean verdict against the same scoped diff and all four untracked records. The dispatcher reported: “Primary model selected: gpt-6.2-sol; second pass reported: gpt-6.3-astra. Evaluate its evidence before a complete verdict.” The coder's recorded model is `gpt-6.2-sol` (CLI 0.179.0). The earlier plan-review passes remain flagged for their shared model, as recorded in `plan-review.md`; this distinct-model implementation review is a separate round.
+
+- Reviewed working tree at `dc9b9e32ec0f0e5079981759d8835ac8e7fa8c79`; scoped tracked diff SHA-256 `72a56d0aa79ed56d057125786cf5ab7d1296c6493bdced55ca7f4a2a6bc8852a` (8,192 bytes). The typed prompt contained that diff and the exact contents of all four untracked records. Excluded the two pre-existing 0552 plan changes. Approved draft 2 blob `9c1af66746540edd8c5ebaeacd714d0ea7106188` and both product postimages match the worklog. Sprint addition preserves existing priorities and dependencies.
+- `claude/skills/fkit-reduce-comments/SKILL.md:48-54` ("Select applicable existing project checks first") satisfies the planning changes; `:99-120` ("Before the first authoritative check", "Do not waive a failed actual check") preserves failure stops while requiring justified, contract-aware preparation controls. Sections 2 and 4 are byte-identical to HEAD, preserving approval, carry, metadata and interruption/recovery gates in both routes. `:165-174` ("retaining the original exit and logs") covers the reporting change. No new permanent tests or runtime edits, consistent with ADR-057 and approved plan 2.
+- Verified all eight retained evidence SHA-256 values against `worklog.md` § Evidence and review handoff. Independently ran the existing `audit.py`, `faulty-audit.py` and `late-audit.py` with direct Python `-IB` on retained disposable images, without writes. The faulty source-mode-equality control rejected the legitimate copy (1), corrected helper accepted legitimate preparation and both actual green lanes (0), rejected injected mode and payload violations (1), and rejected a stale baseline destination for candidate expectations (1). The deliberately faulty late helper rejected legitimate candidate output (1) and accepted stale baseline output (0); the corrected diagnostic accepted the legitimate candidate (0). This confirms the defect was in the injected helper and does not turn its failed actual check into a pass. Green `sh -n`/`sh script.sh` both exited 0 and produced identical `receipt#ok\n` runtime output; the required failing baseline syntax check exited 2. Retained logs show every injected actual failure stopped, and independently compared target roster/bytes/modes match pristine in all four stopped cases and the candidate in the green case. Six simulated gate branches reported no writes; actual live role compliance, writer loss and concurrency were not exercised.
+- Retained suite log, timestamps and exit file verify the coder's approved `npm test` run: exit 0, 1054 tests, 1053 pass, 0 fail, 1 opt-in benchmark skipped, 116.81 s. Relevant product files and pre-existing task records match the test checkout and its input manifest in bytes/modes; worklog added later. Scoped `git diff --check` passed. Full suite not rerun per caller; release, prove-red, standalone docs, install and build checks inapplicable per approved plan. Original escalated test did not have OS-enforced external-network prohibition; worklog records no external network activity observed.
+
+## Coder response
+
+| # | Verdict | Defect / Frontier | Action | Status |
+|---|---------|-------------------|--------|--------|
+Round 1 (Process-review, 2026-12-19): Zero novel findings; zero verdict rows. Accepted residuals and in-scope ADRs checked; no loop, severity, defect/frontier or regression dispositions required. Transported ledger SHA-256, approved plan blob, reviewed full-index diff, product postimages, all eight retained evidence hashes and prior suite result matched. Convergence: closeout. No code changes or further checks required for this round; no new residuals. Both implementation reviewers measured. Earlier shared-model plan-review flags remain recorded; live role compliance, concurrency and OS-enforced external-network isolation remain unverified. No fixture or suite rerun.
+
+## Accepted residuals (shared, do-not-re-litigate)

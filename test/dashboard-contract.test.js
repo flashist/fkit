@@ -2,20 +2,20 @@
 
 // SCOPE: ADR-014 §2 fenced fkit's test scope at "exactly two things" (the argv handed to `claude`, and
 // the skillOverrides map). ADR-017 rule 4 WIDENS that fence to a third: the stdout contract of a
-// shipped skill executable. This suite is that third thing. It is not a scope violation — it is the
-// recorded widening. See adr-017 §Decision 4.
-//
-// The renderer is a pure function of (sprint plan + the briefs it links) -> (stdout, exit code), so it
-// tests as fixtures-in, exact-text-out. No model, no auth, no network.
-//
+// shipped skill executable.
+
+
+// Fixture trees isolate the stdout contract from models, authentication and the network.
+
+
 // ⚠️ DELIBERATELY NOT ROUTED THROUGH THE LAUNCHER. harness.mjs's makeProject() spawns fkit-claude.sh
-// and stubs `claude` on PATH; this script needs none of that — it needs a fixture directory. Testing a
-// pure function through `exec claude` would be testing the wrong boundary (design spec §7 caveat). We
-// reuse only REPO and cleanup() from the harness.
-//
+// and stubs `claude` on PATH. Going through `exec claude` would test the wrong boundary
+// (2026-07-16-design-deterministic-dashboard-for-fkit-status.md §7, Harness caveat).
+
+
 // ⚠️ Invoked as `bash <path>`, never `./<path>` — mirroring the skill's real call site, which is what
-// makes the exec bit irrelevant (ADR-017 rule 2). A test that ran ./dashboard.sh would pass here and
-// prove nothing about a consumer's machine.
+// makes the exec bit irrelevant (ADR-017 rule 2). Direct execution depends on local permissions and
+// cannot establish portability to consumer machines.
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,16 +29,16 @@ const SCRIPT = join(REPO, 'claude', 'skills', 'fkit-status', 'dashboard.sh');
 const MADE = [];
 after(() => MADE.forEach(cleanup));
 
-// Build a throwaway ai-agents/ tree. `briefs` maps "<dir>/<file>.md" -> brief body fields.
-//
-// ⚠️ POST-MIGRATION LAYOUT (task 76). A brief now lives at `tasks/<board>/<NNNN>-<slug>/brief.md`,
-// not `tasks/<board>/<slug>.md`. This helper folds each brief into a folder transparently: it assigns
-// a deterministic 4-digit ID (insertion order), writes the brief as `brief.md` inside `<ID>-<slug>/`,
-// injects a matching `## ID` field (so the `id-mismatch` drift check stays silent), and folder-izes
-// every task href in the plan text — `../tasks/<B>/<slug>.md` → `../tasks/<B>/<ID>-<slug>/brief.md`,
-// PRESERVING the board token `<B>` the test wrote so the link-rot/relocation cases still fire. Tests
-// keep writing the flat `slug.md` shape in their inline rows and briefs maps; the fold is invisible
-// to them except where a test pins exact stdout (those expectations carry the folder href).
+// `briefs` maps "<dir>/<file>.md" to brief bodies.
+
+// Folder layout (0062). Exact stdout needs `tasks/<board>/<NNNN>-<slug>/brief.md`.
+// Four-digit IDs follow insertion order. Fill missing IDs in matching headers to avoid `brief-missing-id`.
+
+// Only matching flat hrefs for supplied slugs are folded. Preserve the board token
+// so link-rot and relocation cases still fire.
+
+
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 
@@ -58,7 +58,7 @@ function foldBriefsAndPlan(agents, briefs, planText) {
     const withId = /\n## ID\n/.test(body)
       ? body
       : body.replace(/^(# .*\n\n)/, `$1## ID\n${id}\n\n`);
-    // Mirror the ## ID fold: task 0106 made ## Owner mandatory, so a brief without one now emits a
+    // A missing `## Owner` triggers
     // `brief-missing-owner` drift. Inject a default owner when absent so existing fixtures stay clean;
     // a fixture that WANTS the missing-owner case declares `## Owner` with an empty value (that matches
     // this guard, so no injection, and the empty value renders `—` + drift).
@@ -77,8 +77,8 @@ function foldBriefsAndPlan(agents, briefs, planText) {
   return out;
 }
 
-// `planName` exists because for ADR-040's T2–T11 THE FILENAME IS THE THING UNDER TEST (rung 2).
-// Defaulted to the historic `sprint-1.md`, so every pre-existing caller is unaffected.
+// `planName` lets ADR-040 fixtures control the filename fallback or disable it with a prose stem.
+
 function fixture({ plan, briefs = {}, planDir = 'sprints', planName = 'sprint-1.md' }) {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -99,12 +99,12 @@ function brief({ title = 'T', sprint = 'Sprint 1', status = '🔲 Backlog', prio
 
 // ADR-047 §2 — the line-3 sprint-status banner. ⚠️ THE DEFAULT IS NOT DECORATION: after ADR-047 a
 // board with no banner has status `unresolved`, is never eligible, and (with an eligible identity)
-// emits `drift sprint-status-missing`. Measured on this suite: adding that one drift reds 17
-// render-path tests — exact-stdout, roll-up, `0210/*`, `task 65/*` — none of which is about sprint
-// status. Giving the two shared fixture builders a default banner takes all 17 back to green with NO
-// expected-stdout string touched, because the banner lives in the plan SOURCE and never reaches the
-// rendered board.
-//
+// emits `drift sprint-status-missing`. The default keeps unrelated render tests free of that drift.
+
+
+
+
+
 // ⚠️ ACCEPTED COST, NAMED: "no banner" stops being the default fixture state, so a regression where the
 // render path FAILS to emit `sprint-status-missing` is pinned by P3 alone. ⛔ P3 is therefore not
 // optional and must assert both routes.
@@ -160,8 +160,8 @@ test('clean sprint: board renders; roll-up prints only non-zero terms', () => {
   const { code, out } = run(p);
   assert.equal(code, 0);
   assert.match(out, /^⟦fkit-dashboard v2⟧/);
-  // The board shows OPEN WORK ONLY (task 65) — the clean ✅ row is omitted. The roll-up is unchanged
-  // and still counts it, which is the whole mitigation: rows hidden, scope visible.
+  // The roll-up still counts the hidden ✅ row so scope stays visible.
+
   assert.equal(boardRows(out).length, 1, 'the done row is filtered out of the board');
   assert.match(boardRows(out)[0], /Beta/);
   assert.equal(rollup(out).trim(), '1 done · 1 backlog  —  of 2');
@@ -224,12 +224,12 @@ test('➡️ Moved with a matching brief ## Sprint: NOT drift; next step is in S
   });
   const { out } = run(p);
   assert.equal(facts(out).filter((f) => f.startsWith('drift')).length, 0, 'a correctly-moved row is not drift');
-  // ➡️ Moved is the third inert state and is filtered from the board (task 65). The `in Sprint N`
-  // next-step rendering is covered by the clause-trim test below, whose no-brief fixture renders a
-  // moved row via `missing-brief` drift WITHOUT a disagreement — the only combination that still
-  // reaches `in Sprint N`. ⚠️ NOT by the disagreeing-target test that follows this one: disagreement
-  // takes the `waiting on owner` override, so it can never assert this shape. An earlier revision of
-  // this comment claimed it did, and the shape silently lost all coverage (review R1).
+
+
+
+
+
+
   assert.equal(boardRows(out).length, 0, 'a clean moved row is off the board');
   assert.doesNotMatch(rollup(out), /drift/);
 });
@@ -248,16 +248,16 @@ test('➡️ Moved whose target disagrees with the brief ## Sprint: IS drift', (
   assert.match(boardRows(out)[0], /\| waiting on owner \|$/);
 });
 
-// 6b — ⚠️ Rule 1 in its GENERAL form, not just via a ➡️ row. The brief's ## Sprint is read FIRST: if
-// it names a different sprint than the plan, the status cross-check is SKIPPED entirely — the brief
-// belongs to that other sprint now and its status is that sprint's business. Without this, a closed
-// plan flags every departed row forever and hands the owner phantom decisions.
-// (Caught by mutation testing: tests 5/6 only covered the `moved` branch and left this one green.)
+// 6b — Rule 1 also covers non-moved rows. On a numbered sprint board a foreign ## Sprint skips
+// the status cross-check so departed rows don't keep generating phantom owner decisions.
+
+
+
 test('rule 1: a brief claiming another sprint skips the status cross-check, even on a non-moved row', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
-    // Plan (Sprint 1) says Backlog; the brief says ✅ Done — but the brief has moved on to Sprint 2,
-    // so its status is not this plan's to reconcile.
+
+
     briefs: { 'backlog/a.md': brief({ title: 'Alpha', sprint: 'Sprint 2', status: '✅ Done', priority: 1 }) },
   });
   const { out } = run(p);
@@ -296,8 +296,8 @@ test('missing brief: fact emitted, row still renders', () => {
   assert.equal(rollupSum(out), 1);
 });
 
-// 9 — the sentinel carries the RAW Depends on: text. The script never interprets it: `ready` vs
-// `after N` is the one column the skill calls the easiest place to start making things up.
+// 9 — preserve dependency text in the sentinel. Readiness is the skill's call because
+// guessing at free-text dependencies can invent a `ready`.
 test('🔲 with a Depends on: line → ⟨derive: …⟩ carrying the raw text, never a guess', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -340,9 +340,9 @@ test('decorated Depends-on (⚠️ before the label) → LOUD ⟨UNPARSEABLE⟩ 
   );
 });
 
-// 9c — the guard is LETTER-BLOCKED: prose that merely MENTIONS "Depends on" (a letter before the label,
-// or inside a code span) is NOT a declaration and must NOT trip the guard. Regression guard for the
-// naive "any mention" reading, which would fabricate drift on task 0107's own brief.
+// 9c — An ASCII letter before "Depends on" or a code span around it blocks the guard.
+// Treating every mention as a declaration would fabricate drift on 0107’s own brief.
+
 test('prose mention of Depends on (letters before the label) → still ⟨none recorded⟩, no drift', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -399,10 +399,10 @@ test('missing plan file: non-zero exit, message on stderr', () => {
 });
 
 // 12 — a reason recorded as a paragraph is trimmed to its FIRST CLAUSE; the table NEVER wraps.
-// ⚠️ The fixture must contain a REAL clause boundary. The original used a single 400-char token and
-// asserted only `length < 400` + the presence of `…` — which passes against ANY truncation, and so
-// blessed a byte-cap implementation that did not honour the contract at all (R11/R12). Assert the
-// trim POINT, not merely that something got shorter.
+// ⚠️ Use a real clause boundary and assert the trim point. Length and `…` alone admit a byte cap.
+
+
+
 test('paragraph reason in a cell: trimmed at the first clause boundary', () => {
   const p = fixture({
     plan: plan(['| 🚧 Blocked — the owner must rule first. Then a second clause. And a third. | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -415,7 +415,7 @@ test('paragraph reason in a cell: trimmed at the first clause boundary', () => {
 });
 
 // A short multi-clause cell is NOT immune just because it is under some byte count, and a long
-// single-clause cell is NOT cut mid-sentence. Both were wrong under the byte cap (R12).
+// single-clause cell is NOT cut mid-sentence.
 test('the clause trim is not a byte count: long single clause survives whole', () => {
   const oneClause = `🔲 Backlog — ${'word '.repeat(40).trim()}`;
   const p = fixture({
@@ -429,33 +429,33 @@ test('the clause trim is not a byte count: long single clause survives whole', (
 });
 
 // ⚠️ A markdown link contains a period (`sprint-2.md`). Cutting at the first bare `.` would sever it.
-// The boundary is period-SPACE. This is why every live ➡️ Moved cell survives.
+// The boundary is period-SPACE.
 test('the clause trim never severs a markdown link in a moved cell', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Sprint 2](../sprint-2.md) — priority 12 (rescoped) | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
-    // ⚠️ NO BRIEF, deliberately. A clean ➡️ Moved row is filtered off the board (task 65), so this
-    // presentation test needs the row to RENDER: the resulting `missing-brief` drift forces it back
-    // on. The Status cell — the only thing under test — is byte-for-byte what it always was.
+    // A clean ➡️ Moved row is filtered (0039). Keep this fixture without a brief so
+    // `missing-brief` forces it to render. Keep the sole direct `in Sprint N` assertion (0039 review R1).
+
     briefs: {},
   });
   const { out } = run(p);
   const cells = boardRows(out)[0].split('|').map((c) => c.trim());
   assert.match(cells[1], /\(\.\.\/sprint-2\.md\)/, 'the link survives intact');
   assert.doesNotMatch(cells[1], /…/);
-  // ⚠️ THE SOLE SURVIVING COVERAGE of the `in Sprint N` next-step shape (review R1). It lives here,
-  // on a presentation test, because this is the only fixture left that renders a moved row without a
-  // disagreement — every other moved row is either filtered off the board (clean) or overridden to
-  // `waiting on owner` (disagreeing). Do not remove it, and do not give this fixture a brief.
+
+
+
+
   assert.match(boardRows(out)[0], /\| in Sprint 2 \|$/, 'moved rows still resolve to `in Sprint N`');
 });
 
 // 13 — two ## Status tables: parse the FIRST and REPORT the fact. The script must not silently pick
-// one of two candidate boards. No such plan exists today; this is a hand-edit guard.
+// one of two candidate boards. This is a hand-edit guard.
 test('two ## Status sections: the first is parsed, and the ambiguity is reported', () => {
   const p = fixture({
     // ⚠️ An OPEN row, so the board-length assertion below measures table selection rather than the
-    // task-65 open-work filter. With a ✅ row here, "1 row" and "0 rows" would both be explicable and
-    // the test would stop discriminating.
+    // open-work filter. A clean ✅ row would be hidden.
+
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |'], {
       extraSections: '\n## Status\n\n| Status | Priority | Task | Brief |\n|---|---|---|---|\n| 🔲 Backlog | 9 | Decoy | [`z.md`](../tasks/backlog/z.md) |\n',
     }),
@@ -486,25 +486,25 @@ test('a marker outside the six: reported as nonconformance and still counted', (
   assert.match(rollup(out), /1 unrecognized/);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// Round-1 review regressions (ledger: ai-agents/reviews/build-deterministic-dashboard-script-for-
-// fkit-status.md). Each pins a defect that shipped green because the suite asserted substrings
-// rather than exact output (R10). Fixture-shaped gaps, not code-shaped: mutation testing could not
-// have surfaced them, because no fixture contained the triggering input.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// R10 — ⚠️ THE KEYSTONE. §7 mandates "assert exact stdout"; nothing did, which is *why* R2/R3/R7
-// shipped green. This pins the whole contract at once: row rendering, fact ordering, the roll-up's
-// exact spacing, AND the absence of any extra record.
+// Mutation testing cannot expose a missing triggering input (0020 review, R1).
+
+
+
+
+
+// Exact stdout catches spacing, ordering and extra records (0020 review R10,
+// 2026-07-16-design-deterministic-dashboard-for-fkit-status.md §7).
+
 test('R10: exact stdout — the full contract, pinned byte for byte', () => {
   const p = fixture({
     plan: plan([
       '| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |',
       '| 🔲 Backlog | 2 | Beta | [`b.md`](../tasks/backlog/b.md) |',
-      // ⚠️ 0409: the THIRD row carries a `*( … )*` annotation, so the Task-cell trim is pinned HERE, in
-      // the byte-exact test, and not only by the 0409/* behaviour tests. Before 0409 no fixture in this
-      // file contained an annotation at all — R10 stayed green through any change to the Task cell,
-      // which is the coverage gap 0409 found and this row closes.
+      // ⚠️ 0409: keep the Task-cell trim in the byte-exact test, including the single space before `…`.
+
+
+
       '| 🔲 Backlog | 3 | **Gamma** *(filing prose that belongs in the brief, not in a table cell. Owner `fkit-coder`.)* | [`c.md`](../tasks/backlog/c.md) |',
     ]),
     briefs: {
@@ -520,13 +520,13 @@ test('R10: exact stdout — the full contract, pinned byte for byte', () => {
     '⟦BOARD⟧',
     '| Status | # | Task | Filename | Owner | Next step |',
     '|---|---|---|---|---|---|',
-    // ⚠️ The ✅ row is ABSENT BY DESIGN (task 65: the board shows open work only). The roll-up below
-    // still reads `1 done · 2 backlog  —  of 3` — that mismatch between rows shown and rows counted
-    // is the contract, not a bug. Do not "restore" the done row to make them agree.
+    // ⚠️ The ✅ row is ABSENT BY DESIGN (task 0039: the board shows open work only). The roll-up
+    // still counts it. Do not "restore" the done row to make rows shown and rows counted agree.
+
     '| 🔲 Backlog | 2 | Beta | [`b.md`](../tasks/backlog/0002-b/brief.md) | fkit-coder | ⟨derive: none recorded⟩ |',
-    // ⚠️ `**Gamma** …` — the annotation is GONE and the elision is VISIBLE. The space before the `…`
-    // is the one the board wrote before its `*(`; the trim normalises any trailing whitespace to
-    // exactly one space, so this byte sequence is the contract.
+
+
+
     '| 🔲 Backlog | 3 | **Gamma** … | [`c.md`](../tasks/backlog/0003-c/brief.md) | fkit-coder | ⟨derive: none recorded⟩ |',
     '',
     '1 done · 2 backlog  —  of 3',
@@ -597,9 +597,9 @@ test('R2: an unparseable row hard-fails rather than silently vanishing from the 
   assert.doesNotMatch(out, /of 1/, 'must never redefine M as the surviving-row count');
 });
 
-// R3 — ⚠️ §9's protected split. An out-of-vocabulary marker is NONCONFORMANCE, and nonconformance
-// does not take the `waiting on owner` override. Structural: an unknown marker can never equal the
-// brief's key, so an unguarded rule 3 fires on every such row.
+// §9 — An unknown plan marker gives no basis for comparison. Treat it as nonconformance,
+// since a fabricated disagreement would force the `waiting on owner` override.
+
 test('R3: an out-of-vocabulary marker does NOT take the waiting-on-owner override', () => {
   const p = fixture({
     plan: plan(['| WIP | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
@@ -628,8 +628,8 @@ test('R4: a long dependency list is not truncated — no task number is lost', (
   assert.match(boardRows(out)[0], /task 99/, 'the last dependency survives into the cell');
 });
 
-// R5 — an ABSENT source says nothing; that is not a disagreement (SKILL.md:88). Reported as a defect
-// in the brief, and deliberately off the override.
+
+
 test('R5: a brief with no ## Status is nonconformance, not a false disagreement', () => {
   const p = fixture({
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
@@ -641,7 +641,7 @@ test('R5: a brief with no ## Status is nonconformance, not a false disagreement'
   assert.match(boardRows(out)[0], /\| closed \|$/, 'an absent brief status must not force waiting on owner');
 });
 
-// R6 — an unresolvable moved row must not render as cleanly moved.
+// A missing brief ## Sprint prevents checking the move even when the target parses.
 test('R6: a ➡️ Moved brief with no ## Sprint is reported, not rendered clean', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Sprint 2](../sprint-2.md) — priority 3 | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -749,14 +749,14 @@ test('R8: a product-prefixed H1 on a `plan-sprint-N.md` filename must keep rule 
   const { out } = run(planPath);
   // The drift facts ride the assertion message on purpose: the red output must show
   // `drift unresolved-plan-sprint` — the identity failing to resolve — so a reader can see it is red
-  // for THE STATED REASON and not some other one, without a second assertion that would itself
-  // invert to red the moment 0264 lands.
+  // for THE STATED REASON without requiring the defect to persist.
+
   const drift = facts(out).filter((f) => f.startsWith('drift '));
   // Fixture-integrity guard. The assertion below is an ABSENCE check, so an unresolved plan→brief
   // link satisfies it while the defect is fully intact — dashboard.sh emits `drift missing-brief`
-  // instead of `drift disagreement`, `unresolved-plan-sprint` still fires, and the case flips green
-  // for a reason that has nothing to do with what it pins (verified by A/B). This guard holds both
-  // today and once 0264 lands — the link resolves in both — so it never inverts.
+  // instead of `drift disagreement`, so the absence alone can give a false green.
+
+
   assert.equal(
     drift.filter((f) => f.includes('missing-brief')).length,
     0,
@@ -769,23 +769,23 @@ test('R8: a product-prefixed H1 on a `plan-sprint-N.md` filename must keep rule 
   );
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// ADR-040 T2–T11 — the identity grammar (task 0264). T1 is the case immediately above (task 0259);
-// it is NOT duplicated here. ADR-040:
+
+// ADR-040 T2–T11 — the identity grammar (0264). T1 is the case immediately above (0259).
+
 //   ai-agents/knowledge-base/decisions/adr-040-a-plan-s-sprint-identity-is-a-whole-h1-segment-never-a-substring.md
-//
-// The grammar's hard constraint, in ADR-040's words: a WRONG identity is strictly worse than NO
-// identity. A wrong one makes drift rule 1 live and wrong — a silent failure; no identity at all is
-// reported as `unresolved-plan-sprint` — a loud one. Most cases below therefore pin a REFUSAL.
+
+
+// A wrong identity silently misapplies drift rule 1. An absent identity is
+// reported as `unresolved-plan-sprint`.
 //
 // ⛔ T8 is deliberately absent: ADR-040's T8 is the existing R7 test `task 68: the backlog identity
 // also silences the plan-level drift clause, not just the fact`. Its obligation is that it stays
 // GREEN BYTE-UNCHANGED, not that it be duplicated here.
 
-// Every case below asserts an ABSENCE, or a presence that a broken fixture would also produce, so
-// each one first proves the plan→brief link resolved — the same guard T1's own comment explains. A
-// fixture whose link is broken emits `drift missing-brief` instead, and the real assertions then
-// pass (or fail) for a reason that has nothing to do with the identity grammar.
+// A broken link emits `drift missing-brief` and can make an absence assertion pass
+// without exercising the identity grammar. Require a resolved link first.
+
+
 function adr040Drift(out, where) {
   const drift = facts(out).filter((f) => f.startsWith('drift '));
   assert.equal(
@@ -798,9 +798,9 @@ function adr040Drift(out, where) {
 
 const ADR040_ROW = '| ✅ Done | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |';
 
-// T2 — THE DISCRIMINATOR T1 cannot be. T1 goes green under ADR-040's REJECTED numeric-only widening,
-// which resolves `plan-sprint-4.md` → `Sprint 4` correctly by luck. This case does not.
-//
+// T2 — THE DISCRIMINATOR T1 cannot be. Reject numeric-only widening.
+
+
 // ⚠️ Under that rejected widening — an UNANCHORED numeric match, which finds `Sprint 4` inside the
 // segment `Sprint 4c` — BOTH assertions below invert: (A) identity `Sprint 4` would equal the
 // brief's, rule 1 would stop skipping, and a disagreement would fire; (B) identity `Sprint 4` would
@@ -881,9 +881,9 @@ test('ADR-040 T4: `plan-index.md` with a prose H1 resolves EMPTY and is reported
 });
 
 // T5 — THE BINDING REGRESSION GUARD. ADR-040 §7: "A genuinely unidentifiable plan MUST still report
-// `unresolved-plan-sprint`." An implementation that drops this case does not satisfy ADR-040,
-// however well it resolves the other eleven rows. The pressure this guard is under is that every
-// other case pushes toward resolving MORE plans; this one pins the floor.
+// `unresolved-plan-sprint`."
+
+
 test('ADR-040 T5: a genuinely unidentifiable plan is still REPORTED, not silently ignored', () => {
   for (const [where, title] of [
     // (a) ADR-040's own named fixture shape — no `Sprint` token at all.
@@ -907,23 +907,23 @@ test('ADR-040 T5: a genuinely unidentifiable plan is still REPORTED, not silentl
   }
 });
 
-// T6 — TWO DIFFERENT identity tokens in one H1: refuse, do not guess. ADR-040 §2.5. Both sub-cases
-// below use `# Sprint 5 — Sprint 6`, so what they pin is the REFUSAL on two different tokens, and
-// where the identity comes from once rung 1 has refused.
-//
-// ⚠️ WHAT THIS TEST DOES **NOT** COVER (0264 review R3, deferred by owner ruling 2026-08-11).
-// The rule counts DISTINCT tokens, not total, so `# Sprint 5 — Sprint 5` names one sprint twice and
-// still RESOLVES. That behavior is implemented (the `seen` de-dup at `dashboard.sh:118`) but **no
-// test pins it**: dropping `seen` entirely leaves the whole suite green (measured). Both fixtures
-// here use two DIFFERENT identities, so neither exercises the de-dup. An earlier version of this
-// comment claimed that coverage; it did not exist. Adding the guard is filed as follow-up work —
-// see residual A2 item 1 in this task's `review.md`. Do not read this test as covering it.
+// T6 — TWO DIFFERENT identity tokens in one H1: refuse, do not guess. ADR-040 §2.5.
+
+
+
+// ⚠️ T6 does not cover de-duplication. See 0271/1 for the repeated-token case.
+
+
+
+
+
+
 test('ADR-040 T6: an H1 naming two different sprints refuses at rung 1', () => {
   const title = '# Sprint 5 — Sprint 6';
 
-  // (a) rung 1 refuses, so the FILENAME decides. Discriminated on purpose: a brief reading
-  //     `## Sprint: Sprint 5` plus a status mismatch fires a disagreement only if the identity is
-  //     `Sprint 5`. It would NOT fire if rung 1 had guessed `Sprint 6`.
+  // (a) The filename should decide. A disagreement excludes a guess of `Sprint 6`,
+  //     but alone cannot distinguish `Sprint 5` from an unresolved identity.
+
   const a = fixture({
     planName: 'sprint-5.md',
     plan: plan([ADR040_ROW], { title }),
@@ -952,18 +952,18 @@ test('ADR-040 T6: an H1 naming two different sprints refuses at rung 1', () => {
 });
 
 // 0271/1 — THE DISTINCT-vs-TOTAL COUNT. ADR-040 §2.5 refuses on two or more DISTINCT tokens, so
-// `# Sprint 5 — Sprint 5` names ONE sprint twice and must RESOLVE. The `seen` de-dup at
-// `dashboard.sh:100` is what implements that, and T6 above cannot pin it — both of its fixtures use
-// two DIFFERENT tokens. Measured in 0264: dropping `seen` left the whole suite green at 129/129.
-//
+// `# Sprint 5 — Sprint 5` names ONE sprint twice and must RESOLVE.
+
+
+
 // ⚠️ `planName: 'hardening.md'` is LOAD-BEARING. Rung 2 must be unable to answer, or a mutant that
-// refuses at rung 1 would fall through to the filename and this test would pass while proving nothing
+// refuses at rung 1 could pass via a matching `sprint-5.md` filename while proving nothing about rung 1
 // — which is exactly how T6a is built, in the opposite direction.
 //
-// ⚠️ ASSERTION IDIOM (owner ruling 2026-09-10, verbatim "Field-tolerant"): assert on the FIELDS under
-// test, never on whole-line stdout equality. 0338 extends this script's output grammar on purpose; a
-// guard written as exact equality would red it for doing its job. Accepted cost, named by the owner:
-// a stray EXTRA field would not be caught here.
+// 0271 plan U1, "Field-tolerant (Rec)" — match the fields under test, never whole lines.
+// This allows deliberate grammar extensions (0338) but can miss stray fields, an accepted risk.
+
+
 test('ADR-040 0271/1: an H1 naming the SAME sprint twice resolves — the count is DISTINCT, not total', () => {
   const p = fixture({
     planName: 'hardening.md',
@@ -976,9 +976,9 @@ test('ADR-040 0271/1: an H1 naming the SAME sprint twice resolves — the count 
     0,
     `one identity named twice must RESOLVE at rung 1, not refuse. Drift facts: ${JSON.stringify(drift)}`,
   );
-  // The discriminating half: the identity really is `Sprint 5`, so rule 1 does NOT skip, and the row's
-  // `✅ Done` against the brief's `🔲 Backlog` fires exactly one disagreement. Resolve to anything else
-  // — or to nothing — and rule 1 skips, and this count is 0.
+  // A different numbered sprint skips this cross-check. An unresolved plan does not,
+  // so the separate resolution assertion above matters.
+
   assert.equal(
     drift.filter((f) => f.startsWith('drift disagreement')).length,
     1,
@@ -986,13 +986,13 @@ test('ADR-040 0271/1: an H1 naming the SAME sprint twice resolves — the count 
   );
 });
 
-// 0271/2 — FIRST LINE ONLY. ADR-040 §2.1 reads the H1 from line 1, and `dashboard.sh:85` is
-// `head -1 "$1"` — a deliberate narrowing of the former whole-file scan, not a no-op. Measured in
-// 0264: replacing it with `cat "$1"` left the whole suite green at 129/129. Two consequences go
-// unguarded without this test — the owner-approved narrowing can be silently reverted, and a
-// whole-file scan can `print` twice and hand PLAN_SPRINT a MULTI-LINE value, a shape no consumer
-// expects.
-//
+// 0271/2 — FIRST LINE ONLY. ADR-040 §2.1 limits the H1 scan to line 1. A whole-file scan
+// could also hand PLAN_SPRINT a multi-line value its consumers do not expect.
+
+
+
+
+
 // The fixture puts a decoy H1 on LINE 2. Line 1 carries no identity token, so the landed code resolves
 // EMPTY and reports it; under `cat` the decoy answers instead and the report goes quiet — which is the
 // silent revert this pins. `planName: 'hardening.md'` again keeps rung 2 out of the way.
@@ -1014,8 +1014,8 @@ test('ADR-040 0271/2: the H1 is read from LINE 1 ONLY — a token on line 2 does
 // T7 — the suffix bound is exactly ONE lowercase letter (owner-ruled 2026-08-10, verbatim option
 // label "One letter (Recommended)").
 //   `Sprint 4th` — ADR-040's own T7 row: two letters, refused.
-//   `Sprint 4C`  — uppercase, refused. Not an ADR row; it is coverage for ADR-040 §5's refusal list,
-//                  added here because it is the same fixture shape and costs one loop iteration.
+//   `Sprint 4C`  — uppercase, refused under ADR-040 §5.
+
 test('ADR-040 T7: the suffix is one LOWERCASE letter — `Sprint 4th` and `Sprint 4C` are refused', () => {
   for (const [where, title] of [
     ['T7a', '# Foo — Sprint 4th — bar'],
@@ -1036,12 +1036,12 @@ test('ADR-040 T7: the suffix is one LOWERCASE letter — `Sprint 4th` and `Sprin
   }
 });
 
-// T9 — THE `moved_target` COMPANION (ADR-040 §6). `moved_target` is NOT one of the three
-// PLAN_SPRINT consumers — it is an independent parser of the same sprint vocabulary, and drift
+// T9 — THE `moved_target` COMPANION (ADR-040 §6). This parser is independent of
+// PLAN_SPRINT but must use the same sprint vocabulary. Drift
 // rule 2 compares it against the brief's `## Sprint`. Making `Sprint 4c` a first-class identity
-// without making it a first-class MOVE TARGET arms a phantom `drift disagreement` on every moved
-// row: `[Sprint 4c]` parses as `Sprint 4`, which disagrees with a brief reading `Sprint 4c`.
-// ⚠️ RED before the companion change, by construction.
+// without preserving its suffix in a MOVE TARGET would make `[Sprint 4c]` parse as `Sprint 4`,
+// creating a phantom disagreement with a brief reading `Sprint 4c`.
+
 test('ADR-040 T9: a `➡️ Moved to [Sprint 4c]` target keeps its suffix', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Sprint 4c](../sprint-4c.md) — priority 3 | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1066,15 +1066,15 @@ test('ADR-040 T9: a `➡️ Moved to [Sprint 4c]` target keeps its suffix', () =
   );
 });
 
-// T10 — THE ONLY TEST THAT EXERCISES RUNG 2's `plan-` PREFIX AT ALL. The prefix was owner-ruled in
-// on 2026-08-10 ("Include `plan-` (Recommended)") KNOWING no observed file requires it — every row
-// in the downstream report's §7 table resolves at rung 1. ADR-040 §3 marks the rung a deliberate
-// forward bet, and ADR-040:158-160 states the consequence: "an unevidenced rung that no test
-// exercises can ship broken and stay broken."
-//
-// ⚠️ Sub-case B is NOT optional. Sub-case A alone goes green under ANY resolved identity that is
-// not `Sprint 9` — including a broken one — which is precisely the weakness T1's own comment names
-// about itself. B pins the VALUE `Sprint 7`.
+// T10 — RUNG 2's `plan-` PREFIX. The prefix was owner-ruled in
+// on 2026-08-10 ("Include `plan-` (Recommended)") as forward cover (ADR-040 §3).
+// No observed file required it. An untested rung could ship broken and stay broken.
+
+
+
+// ⚠️ A mistaken `Sprint 8` would also skip the `Sprint 9` brief in A. Keep B to pin `Sprint 7`.
+
+
 test('ADR-040 T10: rung 2 resolves `plan-sprint-7.md` to `Sprint 7` through the `plan-` prefix', () => {
   const title = '# Hardening push'; // genuinely prose — rung 1 must find nothing here.
 
@@ -1132,23 +1132,23 @@ test('ADR-040 T11: the `plan-` allowlist is closed — `hotfix-post-sprint-2.md`
   assert.match(rollup(out), /on the plan itself/);
 });
 
-// §2.2 — THE DELIMITER LIST IS NORMATIVE, AND THREE QUARTERS OF IT WAS UNGUARDED (0264 review R1).
-// Every other H1 fixture in this file — the ten ADR-040 cases above and every pre-existing one —
-// uses the EM DASH. Collapsing the split to em-dash-only therefore left the whole suite green
-// (measured), so an edit dropping the colon, en dash or spaced hyphen would ship silently and
-// `# Roadmap: Sprint 4`, `# Product – Sprint 4 – theme` and `# Product - Sprint 4 - theme` would
-// quietly stop resolving. T5b's `# Roadmap: Sprint 4 carryover` does not cover this: it is a
-// REFUSAL case, and it refuses whether or not colon splitting works.
-//
-// Each sub-case below is therefore a POSITIVE one — the split is what MANUFACTURES the matching
-// segment, so deleting that one `gsub` reds that one sub-case and no other.
-//
-// ⚠️ Both assertions are needed to pin the VALUE, and neither does it alone (the trap T10's comment
-// names). The plan cell is `✅ Done`, the brief is `🔲 Backlog`, and the brief names `Sprint 4`:
-//   · identity `Sprint 4`  -> rule 1 does NOT skip -> disagreement 1, unresolved 0   <- the only pass
+// §2.2 — The delimiter list is normative. The colon, en dash and spaced hyphen each need
+// a positive case. T5b's `# Roadmap: Sprint 4 carryover` refuses with or without colon splitting.
+
+
+
+
+
+
+
+
+
+// ⚠️ Both assertions matter for the three outcomes below. A `Backlog` guess can also pass.
+// The plan cell is `✅ Done`, the brief is `🔲 Backlog`, and the brief names `Sprint 4`:
+//   · identity `Sprint 4`  -> rule 1 does NOT skip -> disagreement 1, unresolved 0   <- passes
 //   · identity EMPTY       -> rule 1 inert         -> disagreement 1, unresolved 1   <- reds on #1
 //   · identity `Sprint 9`  -> rule 1 SKIPS         -> disagreement 0, unresolved 0   <- reds on #2
-// The em dash is deliberately NOT re-tested here — it is exercised by T2, T3, T5, T6 and T7 above.
+// The positive 0271/1 case above guards em-dash splitting.
 for (const [delim, h1] of [
   ['a colon', '# Geoconflict: Sprint 4: Monetization'],
   ['an en dash', '# Geoconflict – Sprint 4 – Monetization'],
@@ -1175,8 +1175,8 @@ for (const [delim, h1] of [
   });
 }
 
-// R14 — `grep -c` prints 0 AND exits 1, so `|| echo 0` emitted both and yielded "0\n0", which would
-// throw "integer expression expected". Unreachable today; pinned so it cannot arm itself later.
+// With zero matches `grep -c` prints 0 and exits 1, so `|| echo 0` can produce "0\n0" and
+// trigger "integer expression expected". This single-table case does not exercise zero matches.
 test('R14: STATUS_SECTIONS is a clean integer on a single-table plan', () => {
   const p = fixture({
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
@@ -1188,16 +1188,16 @@ test('R14: STATUS_SECTIONS is a clean integer on a single-table plan', () => {
   assert.equal(facts(out).filter((f) => f.includes('multiple-status-tables')).length, 0);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// Round-2 regressions. The lesson of round 2, in the reviewer's words: round 1 "closed the INSTANCE
-// the finding named, not the CLASS it belonged to". R2 named `NF<5` → two more doors dropped rows.
-// R1 named unanchored matching → the anchor then fit one author's convention, not the documented
-// contract. R4 named the byte cap → the line-based truncator underneath survived it.
-// These tests pin the CLASS. When touching row admission or field extraction, ask "what ELSE reaches
-// this outcome?" — not "is the named case fixed?".
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// R17 — ⚠️ ROW ADMISSION IS A CLASS. Any line that fails to become a record silently redefines M.
+// Round-2 regressions (0020 review): when changing row admission or field extraction, test the failure class.
+// R17: the `NF<5` fix left two silent-drop paths, redefining M. Every candidate row needs a record.
+// R1's anchor excluded a prescribed declaration form; R4's byte-cap fix left the line-based truncator.
+
+
+
+
+
+
 test('R17: an empty Status cell still produces a row — M is the table, not the survivors', () => {
   const p = fixture({
     plan: plan([
@@ -1212,9 +1212,9 @@ test('R17: an empty Status cell still produces a row — M is the table, not the
     },
   });
   const { out } = run(p);
-  // The ✅ row is filtered (task 65); the blank-status row is NOT — it carries `missing-status-cell`
-  // nonconformance, and a drifted row always renders. THE POINT OF R17 IS UNCHANGED and is now
-  // carried by the roll-up: M is still 3, so the unparsed row did not vanish from the record.
+
+
+
   assert.equal(boardRows(out).length, 2, 'the blank-status row renders on its drift; only the clean ✅ is hidden');
   assert.ok(boardRows(out).some((r) => r.includes('Beta')), 'the blank-status row is the one that must not vanish');
   assert.match(rollup(out), /—  of 3$|—  of 3 /, 'M counts the table, not the rows that parsed');
@@ -1234,19 +1234,19 @@ test('R17: a GFM row without leading/trailing pipes is still admitted', () => {
     },
   });
   const { out } = run(p);
-  // The pipe-less row is the ADMISSION being tested; the ✅ row is filtered by task 65. Admission is
-  // therefore asserted through the roll-up (M=2), which counts every admitted row regardless of the
-  // board filter — a stronger check here than a row count that the filter also moves.
+
+
+
   assert.equal(boardRows(out).length, 1, 'the open pipe-less row reaches the board');
   assert.match(boardRows(out)[0], /Beta/, 'and it is the pipe-less one');
   assert.equal(rollupSum(out), 2, 'GFM allows the outer pipes to be omitted — both rows were admitted');
 });
 
-// R18 — ⚠️ THE SPLIT IS ABOUT THE OVERRIDE, NOT DETECTION. Round 1 over-corrected and let a cosmetic
-// defect (a missing em-dash) SUPPRESS a genuine plan/brief/location contradiction.
+// R18 — Keep override and detection separate. A missing em-dash must never
+// suppress a genuine plan/brief/location contradiction.
 test('R18: a nonconforming marker does not suppress genuine drift detection', () => {
   const p = fixture({
-    // Plan says Blocked (and omits the mandatory reason); the brief says Done and sits in done/.
+
     plan: plan(['| 🚧 Blocked | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
     briefs: { 'done/a.md': brief({ title: 'Alpha', status: '✅ Done', priority: 1 }) },
   });
@@ -1259,8 +1259,8 @@ test('R18: a nonconforming marker does not suppress genuine drift detection', ()
   assert.match(boardRows(out)[0], /\| waiting on owner \|$/, 'a genuine disagreement still takes the override');
 });
 
-// ...but an UNPARSEABLE plan marker still must not manufacture a disagreement (R3 must not regress):
-// it can never equal the brief's key, so comparing it is meaningless, not informative.
+
+
 test('R18/R3: an unparseable marker is reported without a phantom disagreement', () => {
   const p = fixture({
     plan: plan(['| WIP | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
@@ -1293,13 +1293,13 @@ test('R19: a `## Depends on` section is parsed', () => {
   assert.ok(facts(out).includes('derive 0001 depends="task 7"'));
 });
 
-// The loud fallback: a brief that MENTIONS a dependency but declares none we can locate must not be
-// reported as having none. `none recorded` → the LLM prints `ready` → the ABSENCE of a dependency is
-// invented, which is R1's failure with the sign flipped.
-// ⚠️ The fixture must be a genuine DECLARATION that yields nothing — not prose. An earlier version of
-// this test used prose ("this depends on something…") and so asserted the over-broad `grep -qi`
-// behaviour that R31 proved wrong: it manufactured drift on 4 live briefs. Prose is not a
-// declaration, and the loud fallback must fire on a broken declaration, not on the English language.
+
+
+
+
+
+
+
 test('R19: a declaration that yields nothing fails loud, never as `none recorded`', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1310,9 +1310,9 @@ test('R19: a declaration that yields nothing fails loud, never as `none recorded
   assert.doesNotMatch(boardRows(out)[0], /none recorded/, 'must never claim there is no dependency');
 });
 
-// R20 — ⚠️ TRUNCATION IS A CLASS TOO. Round 1 removed the byte cap and left `grep -m1`, which is
-// line-based: a wrapped declaration lost every dependency after the wrap, and now without even the
-// `…` that had signalled the loss.
+// R20 — Line-based `grep -m1` silently loses dependencies after a wrap even without a byte cap.
+
+
 test('R20: a wrapped declaration keeps every dependency across the line break', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1361,13 +1361,13 @@ test('R21: the clause trim is presentation-only and never manufactures drift', (
   });
   const { out } = run(p);
   assert.equal(facts(out).filter((f) => f.startsWith('drift')).length, 0, 'date and reason are both present — no defect');
-  // Clean ⛔ ⇒ filtered from the board (task 65). Absence IS the assertion here: had the trim
-  // manufactured a `cancelled-without-reason`, the row would have been forced back onto the board.
+
+
   assert.equal(boardRows(out).length, 0, 'no manufactured drift, so the cancelled row stays hidden');
 });
 
-// R22 — every drift record must reach the roll-up clause, or SKILL.md's "every drift record is an
-// owner decision" is false for the ones that never surface.
+
+
 test('R22: plan-level drift reaches the roll-up clause', () => {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -1409,12 +1409,12 @@ test('R25: a cancelled cell missing its DATE says so, not "without-reason"', () 
   assert.equal(facts(out).filter((f) => f.includes('cancelled-without-reason')).length, 0);
 });
 
-// R27 (task 64, review R3) — the ADR-025 agent-closed qualifier contains an em-dash of its OWN, so a
+// R27 (0054 review R3) — the ADR-025 agent-closed qualifier contains an em-dash of its OWN, so a
 // naive `grep -q '—'` on the raw cell accepts a cancellation that has NO reason: the qualifier
 // satisfies the check meant for the reason. The lint then reports CLEAN on the one closure path
-// nobody audits (`cancelled/`), which is strictly worse than having no lint — it manufactures
-// confidence. The fix strips `(agent-closed …)` before both conformance tests.
-//
+// nobody audits (`cancelled/`). Strip `(agent-closed …)` before both conformance tests.
+
+
 // ⚠️ ASSERT THE OWNER FORM TOO. Stripping is a rewrite of the value the checks see, so it can regress
 // the plain owner marker just as easily as it fixes the agent one. Both directions are pinned here.
 test('R27: an agent-closed cancellation with NO reason is caught, not passed as clean', () => {
@@ -1467,18 +1467,18 @@ test('R26: a literal US byte in a cell cannot corrupt field alignment', () => {
   assert.doesNotMatch(out, //, 'the byte is neutralised, not passed through into the board');
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// THE DEPENDENCY GRAMMAR MATRIX (round 3, finding R36).
-//
-// ⚠️ WHY THIS EXISTS. `depends_raw` was wrong three rounds running while its tests stayed green,
-// because I wrote each fixture from the shape I had just made work. The clearest proof: the round-2
-// fixture for `**Depends on:** <content>` was live task 41's declaration FLATTENED ONTO ONE LINE —
-// and flattening is precisely what hid the bug that the real, wrapped declaration exposed. A fixture
-// derived from the implementation cannot falsify the implementation.
-//
-// So: enumerate the GRAMMAR (4 forms) crossed with the HAZARDS (wrapped · fan-in · pipe), and take
-// the shapes from LIVE BRIEFS, not from what the parser happens to accept.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+// ⚠️ Flattening the wrapped declaration from the 0020 brief hid a parsing failure.
+// Take fixture shapes from briefs independently of the parser.
+
+
+
+
+// Cross declaration forms with wrapping, fan-in and pipe hazards (0020 review R36).
+
+
 
 const FORMS = {
   'S  section':      '\n## Depends on\n- task 12\n',
@@ -1501,9 +1501,9 @@ for (const [name, extra] of Object.entries(FORMS)) {
   });
 }
 
-// HAZARD × FORM. Each of these lost a dependency in a previous round.
+
 const HAZARDS = {
-  // ⚠️ Taken VERBATIM from live task 41 — wrapped, which is what the flattened fixture hid.
+
   'BL wrapped (live task 41 shape)': {
     extra: '\n- **Depends on:** [`t12`](../done/t12.md)\n  **(hard).** Do not begin before that spec is owner-reviewed.\n',
     must: [/t12/, /hard/],
@@ -1534,10 +1534,10 @@ for (const [name, { extra, must }] of Object.entries(HAZARDS)) {
   });
 }
 
-// ⚠️ The FIRST declaration wins. Live task 36's continuation prose contains a SECOND
+// ⚠️ The first bold declaration here must win. The continuation in 0072 contains a SECOND
 // `**Depends on: 28 (hard).**`, and awk's greedy `.*` selected it once wrap-joining was added —
-// silently dropping tasks 25, 26 and 27. This cell was missing from the matrix and the bug shipped
-// through a green suite for exactly that reason.
+// silently dropping tasks 25, 26 and 27.
+
 test('grammar hazard: a second declaration in continuation prose does not hijack the first', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1555,18 +1555,18 @@ test('grammar hazard: a second declaration in continuation prose does not hijack
   assert.doesNotMatch(f, /^derive 0001 depends="28 \(hard\)/, 'the later mention must not hijack it');
 });
 
-// R34 — GFM escapes a literal pipe in a cell as `\|`. It is CONTENT. Splitting on it shifted every
-// later field: a six-column board, the priority set to cell debris, and a phantom drift on a row that
-// was clean.
+// Splitting the Status cell at `\|` puts its trailing text in Priority and can manufacture drift.
+
+
 test('R34: a GFM-escaped pipe in the Status cell is content, not a delimiter', () => {
   const p = fixture({
     plan: plan(['| 🚧 Blocked — a \\| b | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
     briefs: { 'backlog/a.md': brief({ title: 'Alpha', status: '🚧 Blocked — a b', priority: 1 }) },
   });
   const { out } = run(p);
-  // ⚠️ Assert the exact row: a naive split('|') would itself re-split the escape and "prove" a
-  // six-column board that isn't there. The escape must survive INTO the output, still escaped, so
-  // the rendered markdown is six columns.
+  // Compare the exact row. A naive split('|') would count the escaped pipe as a separator,
+  // and losing the escape would break the six-column Markdown table.
+
   assert.equal(
     boardRows(out)[0],
     '| 🚧 Blocked — a \\| b | 1 | Alpha | [`a.md`](../tasks/backlog/0001-a/brief.md) | fkit-coder | ⟨derive: none recorded⟩ |',
@@ -1591,8 +1591,8 @@ test('grammar hazard: a pipe in any form cannot break the table', () => {
 
 
 test('task 0106: the Owner column renders the brief owner; a missing owner is `—` + drift', () => {
-  // Explicit `## Owner` bodies: the fold injects a default only when `## Owner` is ABSENT, so an empty
-  // `## Owner` value survives as the intentional missing-owner case.
+
+
   const withOwner = '# Alpha\n\n## Sprint\nSprint 1\n\n## Priority\n1\n\n## Status\n🔲 Backlog\n\n## Owner\nfkit-wiki\n\n## Context\n\nBody.\n';
   // Beta is ✅ Done — normally OMITTED from the open-work board. Its empty `## Owner` therefore also
   // proves `mark_drift`'s FUSED effects: the drift both FORCE-RENDERS the otherwise-hidden row AND
@@ -1627,22 +1627,22 @@ test('task 0106: the Owner column renders the brief owner; a missing owner is `�
   );
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// THE NEGATIVE AXIS (round 4, the second half of R36's lesson).
-//
-// ⚠️ Round 3's matrix fixed WHERE fixtures came from (live briefs, not the implementation) but every
-// cell was still a WELL-FORMED DECLARATION. Nothing in it could falsify the FALLBACK — so four highs
-// hid in the space the matrix had no axis for: a form the guard didn't know, a parse that returned
-// text but the wrong text, prose that outranked a real declaration. A happy-path matrix cannot test
-// a guard whose entire job is the unhappy path.
-//
-// So: {prose-with-colon · code-span · near-miss heading · label-with-no-content · sub-bullets}
-//     × {before / after the real declaration}.
-// The contract being pinned, in one line: SILENCE means no declaration; LOUD means a declaration we
-// could not read. Never the reverse — a fabricated `ready` is invisible, a false alarm is not.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// NEGATIVE: things that must NOT be read as declarations, and must NOT trip the loud path either.
+
+
+// Well-formed declarations alone cannot expose false alarms on prose or a fallback that
+// silently accepts a partial parse. A fabricated `ready` is harder to spot than a false alarm.
+
+
+
+
+// Cross prose-with-colon, code spans, near-miss headings, empty labels and sub-bullets
+// with placement before and after the real declaration (0020 review, negative axis).
+
+
+
+
+
 const NOT_DECLARATIONS = {
   'English prose':        '\n## Context\nWhether this ships depends on the owner ruling first.\n',
   'prose with a colon':   '\n## Context\nWe discuss Depends on: formats at length in this section.\n',
@@ -1680,7 +1680,7 @@ for (const [name, extra] of Object.entries({
   });
 }
 
-// LOUD: a declaration we cannot read. The ONLY thing that may fire the fallback.
+
 test('negative: a declaration with no content is LOUD, never `none recorded`', () => {
   for (const extra of ['\n- **Depends on:**\n', '\n## Depends on\n\n## Notes\nx\n']) {
     const p = fixture({
@@ -1707,7 +1707,7 @@ test('negative: a label whose dependencies are sub-bullets keeps them', () => {
   assert.match(f, /task 13/, 'sub-bullet 2 survives');
 });
 
-// R41 — the admission window: opens AT the separator, closes at the first blank/pipe-less line.
+// The separator opens row admission. A blank line or a line without a pipe closes it.
 test('R41: pipe-prose BEFORE the table is not admitted', () => {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -1748,18 +1748,18 @@ test('R41: a pipe block with NO separator row is not a table — hard-fail, not 
   assert.notEqual(code, 0, 'GFM requires the delimiter row; without it there is no board to render');
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+
 // POSITIONAL NEGATIVE SPACE (round 5). The axis added in round 4 covered "shapes that must not
 // parse". It had no cell for **shapes that must not parse because of WHERE THEY SIT** — inside a code
 // span, inside a fence, inside a sentence. That gap is where R45–R48 hid.
-//
-// ⚠️ And the inverse matters more: the span rule was implemented as a LINE-scoped veto, so a real
-// declaration sharing a line with a span mention was discarded whole → `none recorded` → a FABRICATED
-// `ready`. Masking (not vetoing) is what fixes both directions at once.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// R46 — ⚠️ the high. Rule 3 ORDERS over-including trailing prose, so a declaration sharing a line
-// with a span mention is expected, not exotic.
+// A line-wide veto would discard a real declaration beside a span mention,
+// yielding `none recorded` and a fabricated `ready`. Mask the span instead.
+
+
+
+// R46 — Rule 3 over-includes trailing prose for BL/P/S. BI ends at the closing bold.
+// A span mention outside that delimiter must not veto the declaration.
 test('R46: a span mention does not veto a real declaration on the same line', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1781,7 +1781,7 @@ test('R47: a bold declaration inside a code span does not parse', () => {
   assert.equal(facts(out).filter((f) => f.includes('task 77')).length, 0);
 });
 
-// R48 — fenced blocks. 4 of the 41 live briefs carry both a fence and a declaration.
+
 test('R48: a declaration inside a fence does not parse, and no fence marker leaks', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1831,16 +1831,16 @@ test('R51: a `## Status report` section is not a second Status table', () => {
   );
 });
 
-// R56 — ⚠️ THE GUARD AND THE PARSER MUST NOT DISAGREE ABOUT WHAT A HEADING IS.
-// `[ \t]` is not portable across grep dialects: BSD grep (what a consumer actually has) reads it as
+// ⚠️ The heading guard and parser must agree.
+// `[ \t]` is not portable across grep dialects: BSD grep reads it as
 // the literal set {backslash, space, t} and does NOT match a tab; awk expands `\t` and does. So the
 // same regex text gave two answers, and `## Status<TAB>` made the guard `die` while the parser
 // happily accepted the section. The fix is a REAL tab, expanded in bash, so neither engine parses the
 // escape at all.
-//
-// ⚠️ This was invisible on the dev machine because `grep` on PATH is ugrep, which agrees with awk —
-// so this suite was green against a grep no consumer has. The fix makes the answer dialect-
-// independent, which is the only reason this test means anything regardless of which grep runs it.
+
+
+
+
 test('R56: a `## Status` heading with a trailing tab parses — guard and parser agree', () => {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -1861,9 +1861,9 @@ test('R56: a `## Status` heading with a trailing tab parses — guard and parser
   assert.ok(facts(out).includes('total 1'));
 });
 
-// R50/R53 — ⚠️ the negative axis and the exact-stdout pin never intersected, which is exactly how an
-// undocumented `form=` field shipped green: no assertion had ever seen the loud path's full output.
-// One exact-stdout assertion on the UNHAPPY path retires that whole class.
+// Exact stdout on a clean board cannot catch an unexpected field on the `depends-unparseable` path.
+
+
 test('R50/R53: exact stdout on the LOUD path — the fact is pinned in full', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1888,7 +1888,7 @@ test('R50/R53: exact stdout on the LOUD path — the fact is pinned in full', ()
   ].join('\n'));
 });
 
-// R31 — the colonless declaration is a DECLARATION, not an unparseable mention. 4 live briefs.
+
 test('R31: `**Depends on nothing.**` declares no dependency — it is not drift', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1899,7 +1899,7 @@ test('R31: `**Depends on nothing.**` declares no dependency — it is not drift'
   assert.match(facts(out).find((l) => l.startsWith('derive 0001')) || '', /nothing/);
 });
 
-// ...and ordinary prose using the words must not trip the loud fallback either.
+
 test('R31: prose saying "depends on" does not manufacture drift', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -1948,15 +1948,15 @@ test('a quote inside a Depends on: line cannot break the key="value" grammar', (
   assert.equal((f.match(/"/g) || []).length, 2, 'exactly the two delimiting quotes survive');
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────────
-// TASK 65 — THE OPEN-WORK FILTER. The board renders open work only; ✅/⛔/➡️ rows are omitted.
+
+// THE OPEN-WORK FILTER (0039 brief). Clean ✅/⛔/➡️ rows are omitted.
 //
 // ⚠️ THIS IS A CONSCIOUS REVERSAL of the script's original "show the dead rows" principle (owner
 // ruling, 2026-07-18), and these tests exist to stop it being silently reverted BACK by a reader who
 // finds the old principle quoted in an older SKILL.md revision or an ADR. The reversal is only safe
 // because of three properties, and there is a test below for each: the roll-up still counts every
-// row, ⟦FACTS⟧ still reports on hidden rows, and a DRIFTED row renders whatever its marker says.
-// ───────────────────────────────────────────────────────────────────────────────────────────────────
+// row, closed-task drift reaches ⟦FACTS⟧, and a DRIFTED row renders whatever its marker says.
+
 
 
 const INERT_PLAN = [
@@ -1984,9 +1984,9 @@ test('task 65: done, cancelled and moved rows are all omitted from the board', (
   }
 });
 
-// PROPERTY 1 — scope stays visible. This is the mitigation the owner ruled in when reversing
-// "show the dead rows": rows go, totals stay. A roll-up that counted only rendered rows would hide
-// the scope twice over and make the board lie in the direction the old principle warned about.
+// PROPERTY 1 — scope stays visible. Rows go, totals stay.
+
+
 test('task 65: the roll-up still counts every hidden row, and M is the whole table', () => {
   const p = fixture({ plan: plan(INERT_PLAN), briefs: INERT_BRIEFS });
   const { out } = run(p);
@@ -1995,18 +1995,18 @@ test('task 65: the roll-up still counts every hidden row, and M is the whole tab
   assert.equal(boardRows(out).length, 1, 'rows shown ≠ rows counted — deliberately');
 });
 
-// PROPERTY 2 — a hidden row is still REPORTED. Beats 2 and 6 narrate from ⟦FACTS⟧, so drift on a
-// closed task must survive the filter; otherwise filtering the board would silently filter the
-// owner's decision list too.
+// PROPERTY 2 — drift on closed work must reach ⟦FACTS⟧ or the owner's decision list loses it.
+
+
 test('task 65: a drift fact on a closed-marked row survives into ⟦FACTS⟧ and the roll-up clause', () => {
   const p = fixture({
     // ⛔ with no date: nonconformance. It does NOT flip the state to unknown, so the row stays
-    // cancelled — and the fact must still reach ⟦FACTS⟧.
-    //
-    // ⚠️ THE ROW HERE RENDERS, and the title says so deliberately (review R5). "A drift fact about a
-    // HIDDEN row" is an unreachable scenario by construction — every in-loop drift fact calls
-    // `mark_drift`, which is what forces the row back onto the board. What survives the filter for a
-    // genuinely hidden row is `total` / `count *`, asserted in the roll-up test above.
+    // cancelled.
+
+    // `mark_drift` makes the closed-marked row visible (0039 review R3/R5).
+    // Hidden rows still contribute to `total` / `count *` in ⟦FACTS⟧; a task drift fact without a visible row is a bug.
+
+
     plan: plan([
       '| ⛔ Cancelled — superseded | 1 | Alpha | [`a.md`](../tasks/cancelled/a.md) |',
       '| 🔲 Backlog | 2 | Beta | [`b.md`](../tasks/backlog/b.md) |',
@@ -2021,10 +2021,10 @@ test('task 65: a drift fact on a closed-marked row survives into ⟦FACTS⟧ and
   assert.match(rollup(out), /drift on tasks 0001\b/, 'and it reaches the roll-up drift clause');
 });
 
-// PROPERTY 3 — THE SAFETY VALVE, and the reason we filter on RECONCILED state rather than the raw
-// marker. A row stamped ✅ whose brief disagrees is not known to be done; hiding it would bury the
-// finding. ⚠️ If this test ever fails, the filter has started hiding drift — stop and fix the filter,
-// do not relax the test.
+// PROPERTY 3 — THE SAFETY VALVE. Filter on marker and drift together. Hiding a ✅ row whose
+// brief disagrees would bury the finding. Fix a filter that hides drift, do not relax the test.
+
+
 test('task 65: a done-marked row WITH drift still renders, and says waiting on owner', () => {
   const p = fixture({
     plan: plan(['| ✅ Done | 1 | Alpha | [`a.md`](../tasks/done/a.md) |']),
@@ -2037,10 +2037,10 @@ test('task 65: a done-marked row WITH drift still renders, and says waiting on o
   assert.ok(facts(out).some((f) => f.startsWith('drift disagreement 0001')));
 });
 
-// The `closed` and `dead` next-step shapes are still reachable — on rows a NONCONFORMANCE forced back
-// onto the board. Nonconformance does not take the waiting-on-owner override (SKILL.md), so a
-// cancelled row stays `dead` even while rendering. Without this, filtering would quietly delete two of
-// the script's four next-step shapes from the suite's coverage.
+
+
+
+
 test('task 65: nonconformance renders the row but leaves its next step inert', () => {
   const p = fixture({
     plan: plan([
@@ -2061,7 +2061,7 @@ test('task 65: nonconformance renders the row but leaves its next step inert', (
 });
 
 // A plan of nothing but closed work renders an EMPTY board — legitimately. The roll-up is what tells
-// the owner the sprint exists and is finished; an empty board must not be mistaken for a parse
+// the owner all rows are closed. An empty board must not be mistaken for a parse
 // failure, which exits non-zero and takes SKILL.md's flagged fallback instead.
 test('task 65: an all-closed sprint renders an empty board, exit 0, roll-up intact', () => {
   const p = fixture({
@@ -2075,17 +2075,17 @@ test('task 65: an all-closed sprint renders an empty board, exit 0, roll-up inta
   assert.ok(facts(out).includes('total 1'));
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────────
-// TASK 68 — THE BACKLOG BOARD. `ai-agents/sprints/backlog.md` is a real board with the same table
-// shape as a sprint plan, but two things a sprint plan never has: no `Sprint N` identity, and no
-// priority numbers (its cells are `—`, because the board is unranked by design).
-//
-// ⚠️ Both of those used to degrade the output silently — a permanent false `unresolved-plan-sprint`
-// drift record, and every FACTS record keyed `?` so several distinct drifted rows collapsed to one
-// unattributable entry. These tests pin both fixes AND pin that the numbered sprint path is unchanged.
-// ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// A backlog board: unranked (`—`) priorities, prose H1, filename `backlog.md`.
+// THE BACKLOG BOARD (0080). `ai-agents/sprints/backlog.md` shares the sprint table shape
+// but has no `Sprint N` identity. Its unranked Priority cells are `—` by design.
+
+
+// ⚠️ Backlog used to emit permanent false `unresolved-plan-sprint` drift and key every FACTS record `?`,
+// silently collapsing distinct drifted rows into one unattributable entry. 0080 measured unchanged Sprint 2 output;
+// 0103 later inverted the ID rule. Keep both Backlog fixes and the numbered-board foreign-sprint skip (0080 review R1).
+
+
+
 function backlogFixture(rows, briefs = {}) {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -2110,7 +2110,7 @@ test('task 68: the backlog board resolves to the `Backlog` identity — no phant
   );
   const { code, out } = run(p);
   assert.equal(code, 0);
-  // Neither the H1 nor the filename yields `Sprint N`; without the backlog rule this would fire.
+
   assert.equal(
     facts(out).filter((f) => f.includes('unresolved-plan-sprint')).length, 0,
     'a well-formed backlog board must not report drift against itself',
@@ -2118,14 +2118,14 @@ test('task 68: the backlog board resolves to the `Backlog` identity — no phant
   assert.equal(facts(out).filter((f) => f.startsWith('drift')).length, 0, 'and no other drift either');
 });
 
-// Rule 1 skips the status cross-check when a brief names a DIFFERENT sprint than the board. A
-// `Backlog` board and a `## Sprint: Backlog` brief MATCH, so the rule does not skip and real drift is
-// still caught.
-//
-// ⚠️ SCOPE OF THIS TEST, stated honestly (review R6): the fixture writes its own brief, so this pins
+
+
+
+
+// This fixture writes its own brief (0080 review R6). It pins
 // the SCRIPT'S behavior given matching values. It does **not** and cannot guarantee that the repo's
-// real briefs still say `Backlog` — if task 67's normalization were reverted in the live tree, this
-// test would stay green. That coupling is enforced by the live board, not here.
+// real briefs still say `Backlog`. Reverting the normalization in 0001 would leave it green.
+
 test('task 68: rule 1 does NOT skip on the backlog board — real status drift is still found', () => {
   const p = backlogFixture(
     ['| 🔲 Backlog | — | Alpha | [`a.md`](../tasks/backlog/a.md) |'],
@@ -2139,9 +2139,9 @@ test('task 68: rule 1 does NOT skip on the backlog board — real status drift i
   );
 });
 
-// Re-pointed by task 0103: the id is now the folder's bare `NNNN` prefix, not the whole folder name.
-// The POINT of the test is unchanged and still load-bearing — an unranked board must not collapse
-// every drifted row to a single unattributable `?`.
+
+
+
 test('task 0103: FACTS records key by the FOLDER ID even when the priority cell is `—`', () => {
   const p = backlogFixture(
     [
@@ -2164,10 +2164,10 @@ test('task 0103: FACTS records key by the FOLDER ID even when the priority cell 
 });
 
 // ⚠️ THE FOLDER ID WINS, AND THIS TEST WAS DELIBERATELY INVERTED (task 0103; decision report
-// 2026-07-26-decide-task-folder-name-numeric-prefix.md §8 item 5). It used to assert the PRIORITY won
-// (`drift nonconformance 7`) — the pre-Option-C contract, and the reason a red bar here on the day
-// item 1 landed was the change WORKING. Priority is mutable board rank; the folder ID is permanent
-// identity (ADR-029 Decisions 3 and 6). Do NOT "restore" the old assertion or revert step 1.
+// 2026-07-26-decide-task-folder-name-numeric-prefix.md §8 item 5). Priority is mutable board rank.
+// The bare `NNNN` folder prefix is permanent identity (ADR-029 Decisions 3 and 6).
+// Do not restore the old priority assertion (`drift nonconformance 7`) or revert step 1.
+
 test('task 0103: a numbered sprint plan keys FACTS by the FOLDER ID, not by the priority', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 7 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2199,7 +2199,7 @@ test('task 68: `—` priority cells render verbatim and the roll-up is still cor
 });
 
 // A brief whose ## Priority carries a free-text qualifier (`Unscheduled — high-value (…)`) is live in
-// this repo. It must not become a number, and must not break the stem fallback.
+// this repo. It must not become a number.
 test('task 68: a free-text ## Priority qualifier does not leak into the board or the FACTS id', () => {
   const p = backlogFixture(
     ['| 🔲 Backlog | — | Alpha | [`a.md`](../tasks/backlog/a.md) |'],
@@ -2209,16 +2209,16 @@ test('task 68: a free-text ## Priority qualifier does not leak into the board or
   assert.equal(code, 0);
   assert.match(boardRows(out)[0], /\| — \|/, 'the board shows the plan cell, never the brief field');
   assert.ok(facts(out).some((f) => /^drift nonconformance \d{4} /.test(f)), 'the folder ID still keys the record');
-  // ⚠️ THE DISTINGUISHING ASSERTION (review R5). Without this the test passes for ANY brief priority,
-  // so it proved nothing about the free-text qualifier it exists to test. The qualifier must not reach
-  // the board cell, the FACTS id, or anywhere else in the output.
+  // ⚠️ Checking the folder ID alone would miss the qualifier leaking elsewhere in the output.
+
+
   assert.doesNotMatch(out, /high-value/, 'the free-text qualifier leaks nowhere');
   assert.doesNotMatch(out, /Unscheduled/, 'nor does the brief-side Priority field at all');
 });
 
-// R7 — `PLAN_SPRINT` has THREE consumers, not one. I claimed only drift rule 1 changed behavior; the
-// review showed the `unresolved-plan-sprint` fact and the roll-up's plan-level-drift clause changed
-// too. Those two ARE the intended fix — but nothing asserted them, so a regression would be silent.
+// Keep ADR-040 T8 intact. Rule 1 alone misses fact and roll-up regressions (0080 review R7).
+
+
 test('task 68: the backlog identity also silences the plan-level drift clause, not just the fact', () => {
   const p = backlogFixture(
     ['| 🔲 Backlog | — | Alpha | [`a.md`](../tasks/backlog/a.md) |'],
@@ -2230,8 +2230,8 @@ test('task 68: the backlog identity also silences the plan-level drift clause, n
   assert.doesNotMatch(rollup(out), /drift/, 'a clean backlog board carries no drift clause at all');
 });
 
-// A plan with NO recoverable identity must still report — the backlog rule is one filename, not a
-// blanket "stop complaining about unresolved sprints".
+
+
 test('task 68: a genuinely unidentifiable plan still reports unresolved-plan-sprint', () => {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -2246,20 +2246,20 @@ test('task 68: a genuinely unidentifiable plan still reports unresolved-plan-spr
   assert.match(rollup(out), /on the plan itself/);
 });
 
-// R2 — the stem is NOT always a single token. Reproduced live before the guard: two rows yielded
-// `drift on tasks my, re[a]d, task` — a phantom third task, and a broken positional FACTS grammar.
-// ⚠️ Glob metacharacters matter as much as spaces: `$DRIFT_TASKS` is word-split UNQUOTED.
-// ⚠️ TASK 0103 ADDED THE THIRD ROW, AND WITHOUT IT THIS TEST PROVES NOTHING. Once the folder ID
-// became the primary id, the first two fixtures key on their SAFE numeric prefixes (`0001`, `0002`)
-// and never reach the sanitiser this test exists to guard — it would have stayed GREEN while its
-// coverage silently vanished, which is worse than a red bar. The third row's folder carries NO
-// numeric prefix, so the ladder falls through to arm 3 and the sanitiser is exercised for real.
+// Spaces can break positional FACTS fields and create phantom tasks in the roll-up.
+
+// ⚠️ `$DRIFT_TASKS` is word-split unquoted. Keep the glob guard as well as sanitisation.
+// ⚠️ The first two folders have safe numeric prefixes (`0001`, `0002`) and bypass the sanitiser.
+
+
+
+
 test('task 0103: a folder with spaces or glob metacharacters cannot break the FACTS grammar', () => {
   const p = backlogFixture(
     [
       '| 🔲 Backlog | — | Spaced | [`my task.md`](../tasks/backlog/my task.md) |',
       '| 🔲 Backlog | — | Globby | [`re[a]d.md`](../tasks/backlog/re[a]d.md) |',
-      // Written raw: its slug is absent from `briefs`, so the ID fold leaves the href alone and the
+      // Written raw as a folder href, outside the flat `slug.md` rewrite. The
       // folder name reaches the ladder unprefixed — `raw name` → arm 3 → sanitised `raw-name`.
       '| 🔲 Backlog | — | Raw | [`raw name`](../tasks/backlog/raw name/brief.md) |',
     ],
@@ -2279,19 +2279,19 @@ test('task 0103: a folder with spaces or glob metacharacters cannot break the FA
     assert.doesNotMatch(id, /[^A-Za-z0-9._-]/, `id ${id} must be a single safe token`);
   }
   assert.ok(ids.includes('raw-name'), 'the unprefixed folder reached the sanitiser (arm 3), not a raw space');
-  // The roll-up must name exactly the three real tasks — not four, and not a phantom.
+
   const named = rollup(out).replace(/^.*drift on tasks /, '').replace(/ — see above\..*$/, '').split(', ');
   assert.equal(named.length, 3, `roll-up invented a task: ${JSON.stringify(named)}`);
 });
 
-// R1 — THE REGRESSION GUARD. Giving `backlog.md` a `Backlog` identity activated drift rule 1's skip,
-// silently losing a finding the script reported before task 68. A/B verified at the time; this test is
-// what stops it coming back.
-//
-// ⚠️ "Scheduled but still on the unscheduled board" is the backlog board's HIGHEST-VALUE drift. Rule 1
-// exists to excuse a brief that names another sprint — legitimate on a sprint board (a moved row),
-// and precisely the defect here. If this test goes red, do not relax it: the skip has been
-// re-activated and the board has gone quiet about scheduled work.
+// Scheduled work left on Backlog is drift. Never apply the foreign-sprint skip here (0080 review R1).
+
+
+
+// This fixture also varies status. ADR-041 S4 isolates scheduling from status and location differences.
+
+
+
 test('task 68 / R1: a backlog row whose brief names a real sprint is DRIFT, never a rule-1 skip', () => {
   const p = backlogFixture(
     ['| 🔲 Backlog | — | Alpha | [`a.md`](../tasks/backlog/a.md) |'],
@@ -2304,7 +2304,7 @@ test('task 68 / R1: a backlog row whose brief names a real sprint is DRIFT, neve
   assert.match(boardRows(out)[0], /\| waiting on owner \|$/);
 });
 
-// The mirror case: rule 1 STILL skips on a real sprint board. The backlog arm must not have broken it.
+
 test('task 68 / R1: rule 1 still skips normally on a numbered sprint board', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2317,17 +2317,17 @@ test('task 68 / R1: rule 1 still skips normally on a numbered sprint board', () 
   );
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
-// TASK 76 — the two new drift kinds the folder migration introduces (design spec §3.5, §4; ADR-029
-// Decisions 5 and 1). Both are §10 "assertions to add" and both are RED-PROVED: the negative case
-// confirms the check bites, so a check that reported regardless of input cannot pass here
-// (test/prove-red.sh's header is the same discipline applied to the launcher guards).
 
-// Build a single-task tree at tasks/done/<folderName>/ with a caller-controlled brief body (no `## ID`
-// auto-injection — these tests deliberately control the ID carrier), plus optional companion files.
-// `priority` is the PLAN ROW's Priority cell, defaulted to `1` so every existing caller is unchanged.
-// It is a parameter at all so task 0103's red-proof can HOLD the folder and MOVE the priority — the
-// only way to show the FACTS id follows the folder rather than merely correlating with it.
+// Folder migration (0062, ADR-029 Decisions 5 and 1). Pair each failure with a clean case
+// so a check that reports regardless of input cannot pass. See
+// 2026-07-19-design-task-folder-structure-and-id-scheme.md §§3.5, 4, 10.
+
+
+// No `## ID` injection here because the tests must control the ID carrier.
+
+// `priority` is the PLAN ROW's Priority cell.
+// Task 0103's red-proof holds the folder and varies the plan-row priority.
+
 function folderTree({ folderName, briefBody = null, companions = [], priority = '1' }) {
   const root = mkdtempSync(join(tmpdir(), 'fkit-dash-'));
   MADE.push(root);
@@ -2353,8 +2353,8 @@ test('task 76: id-mismatch — brief ## ID disagrees with folder prefix → drif
     facts(bad.out).some((f) => /^drift id-mismatch 0042 brief_id="0099" folder="0042-alpha"/.test(f)),
     'the record names BOTH carriers (folder authoritative), like the status cross-check',
   );
-  // RED-PROVE: make the ID match the folder — the record MUST disappear. A check that fired regardless
-  // would still fire here and fail this assertion.
+  // RED-PROVE: make the ID match the folder — the record MUST disappear.
+
   const good = folderTree({ folderName: '0042-alpha', briefBody: doneBrief('0042') });
   assert.equal(
     facts(good.out).filter((f) => f.includes('id-mismatch')).length, 0,
@@ -2377,8 +2377,8 @@ test('task 76: malformed-folder — a folder without brief.md is drift; adding b
     facts(good.out).filter((f) => f.includes('malformed-folder')).length, 0,
     'a folder containing brief.md is the normal case — the guard bites',
   );
-  // And brief.md PLUS a reserved companion (plan.md) is still the normal case, never malformed —
-  // assert it explicitly, or the check would flag every task that has a plan.
+  // A false alarm on this combination would flag every task with a plan.
+
   const withPlan = folderTree({ folderName: '0042-alpha', briefBody: doneBrief('0042'), companions: ['plan.md'] });
   assert.equal(
     facts(withPlan.out).filter((f) => f.includes('malformed-folder')).length, 0,
@@ -2388,7 +2388,7 @@ test('task 76: malformed-folder — a folder without brief.md is drift; adding b
 
 // R#4 (owner-approved) — a brief with NO `## ID` is `brief-missing-id`, symmetric with
 // `brief-missing-status`: an absent second carrier the id-mismatch reconciliation cannot see. Since
-// ADR-029 every brief carries `## ID`, so its absence is a real defect. Red-proved.
+// ADR-029 every brief carries `## ID`, so its absence is a real defect.
 const noIdBrief = '# Alpha\n\n## Sprint\nSprint 1\n\n## Priority\n1\n\n## Status\n✅ Done\n\n## Context\n\nB.\n';
 
 test('task 76: brief-missing-id — a brief with no ## ID is nonconformance; adding ## ID clears it', () => {
@@ -2406,13 +2406,13 @@ test('task 76: brief-missing-id — a brief with no ## ID is nonconformance; add
   );
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+
 // TASK 0103 — the FACTS id comes from the FOLDER, not the priority (ADR-029 Decision 6, completed;
-// decision report 2026-07-26-decide-task-folder-name-numeric-prefix.md §8 item 1). RED-PROVED in
-// BOTH directions: hold one variable, move the other, and watch which one the id follows. One leg
-// alone is satisfiable by coincidence — leg 1 passes if the id merely CORRELATES with the folder,
-// and leg 2 is what rules the priority out as the carrier.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+// decision report 2026-07-26-decide-task-folder-name-numeric-prefix.md §8 item 1).
+// Both controls matter: changing the folder at fixed priority excludes priority alone.
+// Changing priority at fixed folder checks that the ID stays fixed.
+
+
 test('task 0103: the FACTS id follows the FOLDER ID, and does not follow the priority', () => {
   const idOf = (r) => facts(r.out).find((f) => f.startsWith('drift nonconformance ')).split(' ')[2];
 
@@ -2429,8 +2429,8 @@ test('task 0103: the FACTS id follows the FOLDER ID, and does not follow the pri
 });
 
 // The same inversion, proved through the `P<n>` rank token the board now renders (report §8 item 2).
-// `task_id()` already strips the `P` (verified by execution), so the token is inert to the id — but
-// nothing asserted it, and a parser change that broke it would otherwise ship silently.
+
+
 test('task 0103: a `P<n>` priority cell parses cleanly and still does not become the id', () => {
   const r = folderTree({ folderName: '0042-alpha', briefBody: noIdBrief, priority: 'P9' });
   assert.equal(r.code, 0, 'a P-prefixed rank cell is not a parse failure');
@@ -2440,19 +2440,19 @@ test('task 0103: a `P<n>` priority cell parses cleanly and still does not become
   assert.match(boardRows(r.out)[0], /\| P9 \|/, 'and the board renders the rank cell verbatim, `P` and all');
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+
 // task 0210 — THE REVERSE MOVE: `➡️ Moved to [Backlog](backlog.md)`.
 //
-// The target extractor only ever knew the word `Sprint`, so a row de-scoped back onto the backlog
-// board parsed as target-less and was reported `moved-without-target` — a correctly-written marker
-// flagged as malformed.
-//
+// A Sprint-only extractor reports a valid reverse move as `moved-without-target`.
+
+
+
 // ⚠️ THE FIX IS `sed -nE`, AND THAT IS NOT COSMETIC. The obvious repair — a BRE alternation
 // `\(Sprint [0-9][0-9]*\|Backlog\)` — is a REGRESSION on BSD sed, which reads `\|` as a literal pipe:
 // neither branch then matches, so the FORWARD form breaks too and every live `➡️ Moved to [Sprint N]`
-// row becomes drift. It passes on GNU/Linux CI and fails on the consumer's Mac. Case E below is the
-// forward-form regression guard that catches exactly that; do not delete it as redundant.
-// ─────────────────────────────────────────────────────────────────────────────────────────────────
+// row becomes drift. GNU sed can mask the failure. Keep case E as the forward regression guard.
+
+
 
 // A — the happy path the task exists for.
 test('0210/A: ➡️ Moved to [Backlog] with a matching brief ## Sprint: parsed, no drift, off the board', () => {
@@ -2480,7 +2480,7 @@ test('0210/B: ➡️ Moved to [Backlog] whose brief still names a sprint: IS dri
   assert.match(boardRows(out)[0], /\| waiting on owner \|$/);
 });
 
-// C — the R6 shape, with a Backlog target: unresolvable, so reported, not rendered clean.
+// C — Resolving the Backlog target cannot replace the missing brief ## Sprint.
 test('0210/C: ➡️ Moved to [Backlog] with a brief that has no ## Sprint is reported', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Backlog](backlog.md) | P12 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2493,12 +2493,12 @@ test('0210/C: ➡️ Moved to [Backlog] with a brief that has no ## Sprint is re
   );
 });
 
-// D — the genuinely target-less marker must STILL be caught, AND the widened vocabulary must not have
-// widened to "anything". TWO fixtures, because they are two different guards and only one of them was
-// here before 0210's round-1 review (finding R3): the bare `➡️ Moved` row exercises the no-`Moved to`
-// path only, so an OVER-WIDE repair — `s/.*Moved to \[*([A-Za-z]+ ?[0-9]*).*/\1/p`, which happily
-// resolves `➡️ Moved to Narnia` to the target `Narnia` — left every other case in this file green and
-// would have shipped silently. The second row is what makes this test guard what its name claims.
+// D — guard both the target-less marker and the boundary of the widened target vocabulary.
+
+// The bare `➡️ Moved` row exercises only the no-`Moved to` path. The over-wide matcher
+// `s/.*Moved to \[*([A-Za-z]+ ?[0-9]*).*/\1/p` would accept `➡️ Moved to Narnia`.
+// 0210 review R3 demonstrated that all six original cases missed this. Keep both rows.
+
 test('0210/D: a bare ➡️ Moved AND a ➡️ Moved to a non-target are both still moved-without-target', () => {
   const p = fixture({
     plan: plan([
@@ -2522,7 +2522,7 @@ test('0210/D: a bare ➡️ Moved AND a ➡️ Moved to a non-target are both st
 });
 
 // E — ⚠️ THE BSD REGRESSION GUARD. Two digits, so a `[0-9][0-9]*`-to-ERE slip that dropped the `+`
-// would read `Sprint 1`; and an alternation written as a BSD-hostile `\|` would read NOTHING here.
+// would read `Sprint 1`.
 test('0210/E: the forward form still parses, multi-digit and all (BSD \\| regression guard)', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to [Sprint 12](../sprint-12.md) — priority 3 | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2537,8 +2537,8 @@ test('0210/E: the forward form still parses, multi-digit and all (BSD \\| regres
 // F — the archived href. A sprint plan moves to `sprints/done/` and its marker becomes `../backlog.md`
 // (the link-rot class tasks 0050/0076 repaired). The parse is href-agnostic; pin that it stays so.
 test('0210/F: the archived `../backlog.md` href parses identically — the label is what is read', () => {
-  // ⚠️ THE BANNER IS PART OF THE FIXTURE, NOT DECORATION (ADR-047 §7). This is the suite's ONLY
-  // `sprints/done/` fixture, and an archived board with a non-terminal status emits
+  // ⚠️ THE BANNER IS PART OF THE FIXTURE, NOT DECORATION (ADR-047 §7).
+  // An archived board with a non-terminal status emits
   // `drift sprint-archived-not-terminal` — which would red the zero-drift assertion below for a reason
   // that has nothing to do with the href parse under test. A `✅ Done` board under `done/` is the
   // consistent pair, so both carriers agree and no sprint-level drift fires.
@@ -2553,12 +2553,12 @@ test('0210/F: the archived `../backlog.md` href parses identically — the label
   assert.ok(facts(out).includes('count moved 1'));
 });
 
-// G — ⚠️ THE `\[*` GUARD (round-1 review, finding R4). The extractor's `\[*` is zero-or-more ON
-// PURPOSE: historic rows recorded the move as UNLINKED PROSE (`➡️ Moved to Sprint 2 — priority 7`,
-// live in ai-agents/sprints/done/sprint-1.md), and those must keep parsing. Nothing pinned that `*`
-// — every other `Moved to` fixture in this file is bracketed — so tightening it to a mandatory `\[`
-// left the ENTIRE suite green while turning every legacy unlinked row into `moved-without-target`
-// drift. The comment above the extractor in dashboard.sh asserts this behavior; this is the test.
+// G — `\[*` must allow zero opening brackets for unlinked moves like
+// `➡️ Moved to Sprint 2 — priority 7` (0050 brief). Requiring `\[` would cause `moved-without-target` drift.
+
+
+
+
 test('0210/G: the legacy UNLINKED prose form still parses — `\\[*` is zero-or-more by design', () => {
   const p = fixture({
     plan: plan(['| ➡️ Moved to Sprint 2 — priority 7 | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2569,7 +2569,7 @@ test('0210/G: the legacy UNLINKED prose form still parses — `\\[*` is zero-or-
   assert.ok(facts(out).includes('count moved 1'), 'and it resolves to `Sprint 2`, so rule 2 agrees with the brief');
 });
 
-// ===================================================================================================
+
 // ADR-041 — selection by resolved identity (task 0265). S1–S8 plus the §2 `Backlog` token cases.
 //
 // ⚠️ WHY THESE TEST A MODE AND NOT JUST A FUNCTION. ADR-041 §1.4 (ordering) and §1.5 (the
@@ -2578,20 +2578,20 @@ test('0210/G: the legacy UNLINKED prose form still parses — `\\[*` is zero-or-
 // exactly the gap §1.4 names when it says the ordering is "pinned by no test". `select-active` exists
 // so S1–S8 are mechanically assertable. See ADR-041 §5.
 //
-// ⚠️ ON S1, STATED HONESTLY. This is A CONTRACT BEING WRITTEN FOR THE FIRST TIME, not a bug being
-// fixed. ADR-041 §1.4 explicitly WITHDRAWS the earlier claim that today's code text-sorts
-// `sprint-9` above `sprint-10` — there is no sort anywhere in the code; SKILL.md:26-28 is prose
-// instructing a model, and a model asked for the highest N will most likely answer 10. The real
-// defect was weaker and still sufficient: nothing pinned the ordering. Do not restate the withdrawn
-// claim in a test name or a comment.
+// ⚠️ ADR-041 §1.4 withdrew the claim that the old selector text-sorted `sprint-9` above
+// `sprint-10`. The gap was untested ordering. Do not repeat that claim in a test or comment.
+
+
+
+
 
 function runMode(args, env = {}) {
   const r = spawnSync('bash', [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
   return { code: r.status, out: r.stdout || '', err: r.stderr || '' };
 }
 
-// Several plans in one `sprints/`. `plans` maps filename -> full plan text.
-//
+
+
 // ⚠️ `foldBriefsAndPlan` is called once PER PLAN and is idempotent: it restarts its sequence each
 // call, so every plan gets the same brief ids and the shared brief files are rewritten identically.
 function sprintsFixture({ plans, briefs = {} }) {
@@ -2607,9 +2607,9 @@ function sprintsFixture({ plans, briefs = {} }) {
   return { sprintsDir: join(agents, 'sprints'), planPath: (n) => join(agents, 'sprints', n) };
 }
 
-// A plan whose H1 carries no identity — the filename rung is then the thing under test.
+// A prose-only H1 isolates the filename rung.
 // ⭐ It carries the same default line-3 banner as `plan()` (see DEFAULT_BANNER), so the S-scenarios keep
-// testing the IDENTITY ladder instead of silently turning into status tests. `banner: null` suppresses it.
+// testing the IDENTITY ladder instead of status. Pass `null` as the second argument to omit the banner.
 const prosePlan = (h1 = '# Hardening — the launcher sprint', banner = DEFAULT_BANNER) =>
   (banner ? `${h1}\n\n${banner}\n>\n\nBody prose.\n` : `${h1}\n\nBody prose.\n`);
 
@@ -2620,7 +2620,7 @@ const activeLines = (out) => selectLines(out).filter((l) => l.startsWith('active
 // ⛔ `activeLine` MUST NOT BE `find(l => l.startsWith('active'))` — ADR-047 §2.4 and P17. `active` is
 // PLURAL after ADR-047, and `find` silently returns only the first, so a test asserting one line while
 // the script printed three would stay GREEN. It throws instead: a wrong test can no longer pass quietly.
-// Use `activeLines` for the plural cases.
+
 const activeLine = (out) => {
   const ls = activeLines(out);
   if (ls.length > 1) {
@@ -2628,11 +2628,11 @@ const activeLine = (out) => {
   }
   return ls[0];
 };
-// ⛔ AND NEITHER MAY `boardLine` BE A `find` — same ADR-047 §2.4 hazard, same reason. `board` is
-// EXACTLY ONE line by contract, so a second one is the script being broken, and `find` is precisely
-// the shape that would let P6/P7 stay green while it printed two. Only P1 and P17 pin board-line
-// cardinality today and NEITHER carries a `⭐ ACTIVE BOARD` marker — so without this, the marker
-// override, the one path that CHOOSES which board line to print, has no cardinality guard at all.
+// ⛔ AND NEITHER MAY `boardLine` BE A `find` — same ADR-047 §2.4 hazard. With active sprints,
+// exactly one `board` line is required. A `find` could hide duplicates on the P6/P7 marker paths.
+// P1 and P17 check cardinality independently but neither exercises the marker override.
+
+
 const boardLine = (out) => {
   // ⭐ NO TRAILING SPACE in the prefix — `activeLines` and `candidates` both filter without one, and a
   // bare `board` or a `board\tfile="…"` (the format string itself broken) must NOT slip past the plural
@@ -2647,13 +2647,13 @@ const boardLine = (out) => {
 const candidates = (out) => selectLines(out).filter((l) => l.startsWith('candidate'));
 
 // S1 — §1.4 integer ordering. `Sprint 10` > `Sprint 9`, which a byte/text comparison gets backwards.
-//
-// ⚠️ REPINNED BY ADR-047 §2.4/§8.2, AND THE TEST NAME IS STILL ACCURATE — read it as a statement about
-// ORDERING, not about selection. ADR-047 falsifies §1.4's DIRECTION only: the ordering is unchanged, the
-// selector now takes the LOWEST of it. So `Sprint 10` still orders above `Sprint 9`, which now shows up
-// as the ASCENDING order of the two `active` lines and as `Sprint 9` being the `board`.
-// ⭐ It still discriminates: a byte/text comparison would sort `10` BELOW `9` and name `Sprint 10` the
-// board — the exact inversion of what is asserted here.
+// ADR-047 §2.4/§8.2 keeps the ordering but selects the LOWEST, so a byte comparison would
+// wrongly choose `Sprint 10`.
+
+
+
+
+
 test('ADR-041 S1: `Sprint 10` outranks `Sprint 9` — the ordering is a pinned contract, not prose', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -2671,15 +2671,15 @@ test('ADR-041 S1: `Sprint 10` outranks `Sprint 9` — the ordering is a pinned c
     'board file="plan-sprint-9.md" identity="Sprint 9" status="In progress" reason="lowest-ordered"');
 });
 
-// S1b — the leading-zero normalization. `test -gt` would also get this right; the length-then-bytes
-// comparison must too, and this is what pins it when someone "simplifies" the comparison.
+// S1b — Normalize leading zeros before comparing lengths.
+
 test('ADR-041 S1b: a leading zero does not outrank — `sprint-9` beats `sprint-08`', () => {
   const { sprintsDir } = sprintsFixture({
     plans: { 'sprint-08.md': prosePlan(), 'sprint-9.md': prosePlan() },
   });
   const { code, out } = runMode(['select-active', sprintsDir]);
   assert.equal(code, 0);
-  // ⚠️ REPINNED for ADR-047's flipped direction, and it STILL DISCRIMINATES: unnormalized, `08` is two
+  // Unnormalized, `08` is two
   // characters against `9`'s one, so length-then-bytes would rank `Sprint 08` ABOVE `Sprint 9` and the
   // lowest-ordered board would come out as `sprint-9.md` — the opposite of what is asserted.
   // ⚠️ The identity string keeps the leading zero (`Sprint 08`) — normalization lives in `id_digits`,
@@ -2703,9 +2703,9 @@ test('ADR-041 S2: `Sprint 4c` > `Sprint 4b` > `Sprint 4` — the suffix orders a
   });
   const { code, out } = runMode(['select-active', sprintsDir]);
   assert.equal(code, 0);
-  // ⚠️ REPINNED for ADR-047: three DISTINCT identities, all `In progress`, so all three are active and
-  // the suffix order is now read off the ASCENDING sequence. `Sprint 4` (no suffix) sorts first because
-  // the empty string precedes any letter under `LC_ALL=C`, which is the property under test.
+  // The suffix order is read off the ASCENDING sequence. `Sprint 4` (no suffix) sorts first because
+  // the empty string precedes any letter under `LC_ALL=C`.
+
   assert.deepEqual(activeLines(out), [
     'active file="plan-sprint-4.md" identity="Sprint 4" status="In progress"',
     'active file="plan-sprint-4b.md" identity="Sprint 4b" status="In progress"',
@@ -2735,12 +2735,12 @@ test('ADR-041 S3: `sprint-backlog.md` resolves `Backlog` and is never the active
 
 // S4 — the compounded defect, half 2, and the REGAINED CHECK. `sprint-backlog.md` used to resolve
 // EMPTY (its basename is not `backlog`), so it never reached the `[ "$PLAN_SPRINT" = "Backlog" ]` arm
-// and lost that arm's "scheduled but still parked on the unscheduled board" test — which the script's
-// own comment calls the single highest-value drift this board can surface.
-//
+// and lost the check for scheduled work still parked on the unscheduled board.
+
+
 // ⚠️ THE FIXTURE'S STATUS AND LOCATION MUST AGREE WITH THE PLAN CELL. If they disagree, rule 3 fires
-// for an unrelated reason and the test proves nothing about the regained check. Measured against the
-// pre-0265 script, this exact fixture was SILENT.
+// for an unrelated reason and the test proves nothing about the regained check.
+
 test('ADR-041 S4: a `sprint-backlog.md` row whose brief names a real sprint is drift — the regained check', () => {
   const p = fixture({
     planName: 'sprint-backlog.md',
@@ -2782,7 +2782,7 @@ test('ADR-041 S5: an all-ineligible candidate set reports and stops — no fallb
     'carve-out 1: a banner-less Backlog board is well-formed, not drift');
 });
 
-// S6 — §1.5's tie-break, all three halves. The ruling is worthless if the flag can be dropped.
+// S6 — §1.5's tie-break. The ruling is worthless if the flag can be dropped.
 test('ADR-041 S6: same identity → byte-order pick, AND both claimants named, AND the roll-up says so', () => {
   const { sprintsDir, planPath } = sprintsFixture({
     plans: {
@@ -2816,12 +2816,12 @@ test('ADR-041 S6: same identity → byte-order pick, AND both claimants named, A
 test('ADR-041 S7: the selection is byte-identical under a non-C locale', () => {
   // ⚠️ THE FIXTURE NAMES ARE THE THING UNDER TEST — do not "tidy" them to `sprint-6`/`plan-sprint-6`.
   // That pair orders `p` < `s` in BOTH byte order and locale collation, so it can never discriminate;
-  // review R1 measured the whole suite staying green (141/141) with the `LC_ALL=C` pin deleted.
+  // 0265 review R1 recorded 141/141 green without the `LC_ALL=C` pin.
   //
   // `Qlan-` vs `plan-` DOES discriminate: byte order puts `Q` (0x51) before `p` (0x70), while
   // en_US.UTF-8 collation sorts alphabetically and case-insensitively, putting `plan` before `Qlan`.
-  // Measured on this machine, bash glob expansion honours the difference.
-  //
+
+
   // ⚠️ AND IT CANNOT USE `Plan-`/`plan-` — the ADR's own illustration. macOS filesystems are
   // case-insensitive by default, so those two names COLLIDE and only one file survives.
   const mk = () => sprintsFixture({
@@ -2835,16 +2835,16 @@ test('ADR-041 S7: the selection is byte-identical under a non-C locale', () => {
     'byte order, not collation: `Q` precedes `p`');
 });
 
-// R1 — THE PORTABLE HALF OF THE LOCALE GUARD, and the one that always reds.
+// R1 — THE PORTABLE HALF OF THE LOCALE GUARD.
 //
 // ⚠️ S7 above is a BEHAVIORAL test and is only as strong as the environment it runs in: where the
 // `en_US.UTF-8` locale is not installed (minimal CI images), setting it falls back to C, both runs
-// agree trivially, and S7 stops discriminating WITHOUT FAILING. This assertion has no such hole — it
-// reads the script and reds the moment the pin is deleted, on every machine.
-//
+// agree trivially, and S7 stops discriminating WITHOUT FAILING. Check the pin and export directly.
+
+
 // ADR-041 §1.5: "Board selection must not depend on the reader's locale. `LC_ALL=C` is the only
-// setting that makes the rule a fact." A source assertion is the honest way to pin a claim about the
-// script's own configuration.
+// setting that makes the rule a fact."
+
 test('ADR-041 R1: dashboard.sh pins and exports `LC_ALL=C` — locale independence is structural', () => {
   const src = readFileSync(SCRIPT, 'utf8');
   assert.match(src, /^LC_ALL=C$/m, 'the LC_ALL=C pin is what makes byte-order selection a fact');
@@ -2896,7 +2896,7 @@ test('ADR-041 §2: both `Backlog` and `Sprint Backlog` resolve to the value `Bac
   }
 });
 
-// §2-b — ADR-040's two-distinct-tokens refusal EARNS ITS PLACE here (ADR-041 §2, required outcome).
+// §2-b — ADR-041 §2 requires two-distinct-token refusal. A first-token guess here matches the filename.
 test('ADR-041 §2: `# Sprint 5 — Backlog` refuses at the H1 rung and the filename rung decides', () => {
   const { sprintsDir } = sprintsFixture({ plans: { 'sprint-5.md': prosePlan('# Sprint 5 — Backlog') } });
   const r = runMode(['identity', join(sprintsDir, 'sprint-5.md')]);
@@ -2904,8 +2904,8 @@ test('ADR-041 §2: `# Sprint 5 — Backlog` refuses at the H1 rung and the filen
   assert.equal(r.out, 'Sprint 5\n', 'two distinct tokens → refuse, fall through, resolve by filename');
 });
 
-// compat — the one-argument form is untouched, and a subcommand is recognised ONLY in the two-argument
-// form (so a plan file literally named `identity` still renders as a board).
+// compat — one argument names a board even if it matches a mode word.
+
 test('ADR-041: the historic one-argument board render is unchanged; a bad subcommand is a usage error', () => {
   const p = fixture({
     plan: plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |']),
@@ -2915,8 +2915,8 @@ test('ADR-041: the historic one-argument board render is unchanged; a bad subcom
   assert.equal(code, 0);
   assert.ok(out.startsWith('⟦fkit-dashboard v2⟧\n⟦BOARD⟧'));
   assert.equal(facts(out).filter((f) => f.startsWith('drift')).length, 0);
-  // The new sibling read must stay silent when the plan's identity is unshared — otherwise every
-  // exact-stdout fixture in this file would have moved.
+
+
   assert.equal(facts(out).filter((f) => f.includes('ambiguous-plan-identity')).length, 0);
 
   const bad = runMode(['bogus', p]);
@@ -2931,10 +2931,10 @@ test('ADR-041: the historic one-argument board render is unchanged; a bad subcom
 // whose contents were never read. Measured before the `[ -r ]` guard: this exact fixture printed
 // `Sprint 1` with exit 0 while the real H1 said `Sprint 99`.
 //
-// ADR-040 §Context: a WRONG identity is STRICTLY WORSE than none, because unresolved is loud and
-// wrong is silent. 0265 is where this had to be fixed rather than left to 0264's ladder: only 0265
-// runs the ladder over files the caller never named (`select-active`, `sibling_claimants`), so one
-// unreadable file could mis-select the active sprint for the whole board.
+// Both `select-active` and `sibling_claimants` inspect files the caller never named.
+// An unreadable sibling could silently change the selected sprint (0265 review R5).
+
+
 test('ADR-041 R5: an unreadable candidate resolves to `unresolved`, never to a wrong identity', () => {
   const { sprintsDir } = sprintsFixture({
     plans: { 'sprint-1.md': prosePlan('# X — Sprint 99'), 'sprint-3.md': prosePlan('# Sprint 3 — real') },
@@ -2948,9 +2948,9 @@ test('ADR-041 R5: an unreadable candidate resolves to `unresolved`, never to a w
     assert.equal(id.code, 3);
 
     const sel = runMode(['select-active', sprintsDir]);
-    // ⚠️ REPINNED BY ADR-047, AND THIS SITE IS MISSING FROM §2.4's LIST OF EIGHT — it is the ninth
-    // exact-equality `activeLine` assertion, and it breaks TWICE over: the added `status=` field, and
-    // the fixture going ineligible without a banner. Measured while building `0338`.
+
+
+
     // ⭐ The unreadable file is `unresolved` in BOTH fields: `[ -r ]` fails ahead of the identity ladder
     // AND ahead of the line-3 read, so neither invents an answer about a file it could not open.
     assert.ok(candidates(sel.out).includes('candidate file="sprint-1.md" identity="unresolved" status="unresolved"'),
@@ -2962,35 +2962,35 @@ test('ADR-041 R5: an unreadable candidate resolves to `unresolved`, never to a w
   }
 });
 
-// --- 0271 items 4 / 5a / 5b — select-active's unpinned halves (0265 residuals A1 and A2) -----------
+// 0271 items 4 / 5a / 5b (0265 residuals A1 and A2).
 //
-// ⚠️ ASSERTION IDIOM for all three, and it is NOT the S1–S8 idiom above (owner ruling 2026-09-10,
-// verbatim "Field-tolerant"): match on the FIELDS under test with a prefix or a regex, NEVER on
-// whole-line equality. 0338 extends this mode's output grammar deliberately — `candidate` lines gain a
-// `status=` field, and a separate single-board line appears — and an exact-equality guard would red for
-// that deliberate change. Accepted cost, named by the owner: a stray EXTRA field on a line these tests
-// read would not be caught.
-//
-// ⚠️ CORRECTION, made when 0338 shipped: this note predicted the new line would be `chosen file=`.
-// ADR-047 §2.3a named it `board`, and `chosen=` stayed what it always was — a FIELD on the two
-// ambiguity drift records. The prediction is withdrawn; the idiom it justifies is unchanged, and the
-// three tests below passed untouched.
+// Apply 0271 plan U1 to all three. Match fields by prefix or regex, never by whole line.
+// This tolerates deliberate additions in 0338 (`status=` on candidates and a separate
+// `board` line with active sprints). It also misses stray extra fields, an accepted risk.
+
+
+
+
+// In `select-active`, `board` names the line and `chosen=` a field on ambiguity records.
+
+
+
 
 // 0271/4 — the `[ -f ]` no-match guard on the candidate glob (0265 finding R4, residual A1).
-// With no plan at depth 1, `"$1"/*.md` matches nothing and stays LITERAL; the guard at
-// `dashboard.sh:242` is what stops `<dir>/*.md` becoming a record. Measured in 0265: removing it left
-// the whole suite green at 141/141.
-//
-// ⚠️ DO NOT CONFLATE THE TWO HALVES OF THIS CONSTRUCT, and do not read this test as "globbing is
-// untested". The dangerous half — the `set +f` / `set -f` glob-enable wrapper — IS already pinned:
-// removing it reds 7 tests (re-measured in 0265). Only the `[ -f ]` no-match half is unpinned, and its
-// blast radius when unguarded is COSMETIC NOISE (one phantom candidate line), not a mis-selection: the
-// selection itself stays correct at `active none`, exit 3.
-//
-// ⚠️ The brief additionally claimed the unguarded case emits a `head:` stderr line. That half is STALE:
-// 0265's R5 fix put `[ -r "$1" ] || return 0` ahead of the `head`, so resolve_identity returns before
-// `head` ever runs. The phantom-candidate half stands, and it is what this test pins.
-//
+// A depth-1 glob with no matches stays literal and would create a phantom candidate.
+
+
+
+// Keep the separate glob-enable guard. With the no-match guard removed, the phantom
+// candidate adds noise but the selection stays `active none`, exit 3.
+
+
+
+
+// Do not expect a `head:` error for that literal path. `resolve_identity` checks readability
+// before the H1 read.
+
+
 // (`sprintsFixture` pre-creates `sprints/done/`, so the directory is empty of `.md` AT DEPTH 1 rather
 // than empty outright. That is the right seam — the glob is depth-1.)
 test('ADR-041 0271/4: an empty sprints/ lists NO candidate — the glob no-match guard', () => {
@@ -3012,20 +3012,20 @@ test('ADR-041 0271/4: an empty sprints/ lists NO candidate — the glob no-match
 // 0271/5a — a plan under `sprints/done/` is never a candidate (ADR-041 §1.1; 0265 finding R7,
 // residual A2, half a).
 //
-// ⚠️ WHAT ACTUALLY IMPLEMENTS THE EXCLUSION — and the brief's account of it is wrong, so this comment
-// is the correction. There is NO exclusion code to neutralize: the exclusion is EMERGENT from the
-// DEPTH-1 glob at `dashboard.sh:241` (`"$1"/*.md`), whose own inline comment says exactly that, and
-// 0338's brief says the same of `cancelled/` ("likewise never seen by construction"). Owner ruling
-// 2026-09-10, verbatim "Widen the glob to depth 2": the red-proof for this test widens that glob to
-// `"$1"/*/*.md`, which is faithful to the real mechanism. The BEHAVIOR pinned here is real and
-// probe-confirmed; only the brief's description of the mechanism was wrong.
-//
-// ⚠️ THIS IS AN ABSENCE-ASSERTION, SO IT CARRIES ITS OWN POSITIVE CONTROL AND ITS OWN FIXTURE CHECK.
-// Round-1 review R1 measured the defect: with `plans: {}` this mode's stdout is BYTE-IDENTICAL whether
-// or not `done/sprint-9.md` exists, so deleting the `writeFileSync` below left all three assertions
-// green and the test collapsed into a duplicate of `0271/4`. Re-measured here before the fix: 148/148
-// green with the write deleted. Two additions answer that, and neither is decoration:
-//
+// ⚠️ There is no separate exclusion to neutralize. The depth-1 glob
+// `"$1"/*.md` excludes nested plans by construction.
+// The red-proof widens the glob to `"$1"/*/*.md` (0271 plan U3).
+
+
+
+
+
+
+
+
+
+
+
 //   (a) THE DEPTH-1 CONTROL (`control-depth-1.md`) — asserted PRESENT in the candidate list. It proves
 //       the glob, the fixture directory and the candidate printer are all LIVE, so the absence of
 //       `sprint-9.md` means "excluded", not "nothing ran". Owner ruling 2026-09-10, verbatim "Add a
@@ -3040,14 +3040,14 @@ test('ADR-041 0271/4: an empty sprints/ lists NO candidate — the glob no-match
 // filename rung, become ELIGIBLE, and turn `active none` into `active file="sprint-9.md"` — pinning the
 // wrong thing.
 //
-// ⚠️ CORRECTION, made when 0338 shipped: this note's second half said `prosePlan` carries no status, so
-// the control would stay ineligible under 0338 for a DIFFERENT reason. `prosePlan` now carries the
-// suite's default `🔄 In progress` banner (see DEFAULT_BANNER), so that reason is GONE. The test still
-// holds, on the FIRST reason alone: `control-depth-1` matches neither identity rung, so it is
-// ineligible by IDENTITY and `active none` survives. The status half of the claim is withdrawn.
-//
-// Per residual U1 the control matches the `file="…"` FIELD by prefix — never whole-line equality — so
-// 0338's added `status=` field cannot red it.
+// ⚠️ `prosePlan` supplies the default `🔄 In progress` banner. The control stays ineligible
+// because neither the prose H1 nor the `control-depth-1` stem supplies an identity.
+
+
+
+
+
+
 test('ADR-041 0271/5a: a plan under sprints/done/ is never a candidate', () => {
   const { sprintsDir } = sprintsFixture({ plans: {} });
   writeFileSync(join(sprintsDir, 'control-depth-1.md'), prosePlan());
@@ -3072,7 +3072,7 @@ test('ADR-041 0271/5a: a plan under sprints/done/ is never a candidate', () => {
 // 0271/5b — a plan file literally named `identity.md` still renders as a board (0265 finding R7,
 // residual A2, half b). A subcommand is recognised ONLY in the TWO-argument form (`dashboard.sh:304`),
 // which is what stops the CLI's `identity` MODE WORD and a plan FILE of that name from colliding.
-// Verified correct by probe in 0265; nothing pinned it, because no test used the filename.
+
 test('ADR-041 0271/5b: a plan file named identity.md still renders as a board, not a mode word', () => {
   const p = fixture({
     planName: 'identity.md',
@@ -3085,7 +3085,7 @@ test('ADR-041 0271/5b: a plan file named identity.md still renders as a board, n
   assert.ok(out.includes('⟦BOARD⟧') && out.includes('⟦FACTS⟧'), 'the full board is rendered');
 });
 
-// ===================================================================================================
+
 // ADR-047 — a sprint has an explicit status, and "current" means EVERY `In progress` sprint (task 0338).
 // P1–P17 are the ADR's own "Required tests — the decision is not satisfied without these".
 //
@@ -3101,8 +3101,8 @@ const BANNER = {
   cancelled: '> ## ⛔ Cancelled — 2026-01-01. Closed by /fkit-sprint-cancelled — no longer needed.',
   closed: '> ## 🔒 CLOSED — 2026-08-13. Superseded by [Sprint 8](../sprint-8.md).',
 };
-// A RENDERABLE board (it has a `## Status` table) with an explicit banner — needed wherever a test
-// exercises the render path as well as `select-active`.
+// Dual-route fixtures need a `## Status` table for rendering, even with a `null` banner (P3).
+
 const boardPlan = (title, banner) =>
   plan(['| 🔲 Backlog | 1 | Alpha | [`a.md`](../tasks/backlog/a.md) |'], { title, banner });
 const ALPHA = { 'backlog/a.md': brief({ title: 'Alpha', sprint: 'Backlog', status: '🔲 Backlog' }) };
@@ -3121,9 +3121,9 @@ test('ADR-047 P1: two `In progress` sprints are both active, ascending, with ONE
     'active file="sprint-8.md" identity="Sprint 8" status="In progress"',
     'active file="sprint-9.md" identity="Sprint 9" status="In progress"',
   ]);
-  // ⭐ NO TRAILING SPACE in the prefix — same reason as `boardLine` above (review R10, owner ruling
-  // AE1): a bare `board`, or a `board\tfile="…"` if the format string itself broke, must not slip past
-  // THIS cardinality count either. It cannot over-match — see the reason recorded at `boardLine`.
+  // As with `boardLine`, a trailing space could hide malformed records from this count
+  // (0338 worklog D27, owner ruling AE1).
+
   assert.equal(selectLines(out).filter((l) => l.startsWith('board')).length, 1, 'EXACTLY one board line');
   assert.equal(boardLine(out),
     'board file="sprint-8.md" identity="Sprint 8" status="In progress" reason="lowest-ordered"');
@@ -3147,9 +3147,9 @@ test('ADR-047 P2: a legacy `🔒 CLOSED` board reads as `Done`, and is never act
     'the legacy banner resolves to the `Done` TOKEN — it is a grammar member, not a special case');
 });
 
-// P3 — §2 + §7 + §7.2. ⛔ NOT OPTIONAL: the fixture helpers now default to a banner, so this is the ONE
-// test standing between a silent regression and a render path that stops reporting a missing status.
-// ⛔ REACH IS ASSERTED TWICE, by each mode's own route.
+// P3 — §2 + §7 + §7.2.
+
+
 test('ADR-047 P3: an eligible board with NO banner is never active, and `sprint-status-missing` reaches beat 6 by BOTH routes', () => {
   const { sprintsDir, planPath } = sprintsFixture({
     plans: { 'sprint-2.md': boardPlan('# Sprint 2 — Test', null) },
@@ -3172,7 +3172,7 @@ test('ADR-047 P3: an eligible board with NO banner is never active, and `sprint-
 });
 
 // P4 — §7 carve-out 1, the false-drift trap. `ai-agents/sprints/backlog.md` has plain prose at line 3
-// and will NEVER carry a banner; without the carve-out it reports drift on every run, forever.
+// and carries no banner.
 // ⚠️ The carve-out is read in IDENTITY-space (§1.2). Read in status-space it would swallow the drift
 // entirely, since every banner-less board has `unresolved` STATUS — P3 above is the backstop for that.
 test('ADR-047 P4: a lone `backlog.md` emits ZERO drift — carve-out 1, in identity-space', () => {
@@ -3186,8 +3186,8 @@ test('ADR-047 P4: a lone `backlog.md` emits ZERO drift — carve-out 1, in ident
   assert.equal(facts(out).length, 0, 'ZERO facts — not "no missing-status drift", none at all');
 });
 
-// P5 — §6: the board is the LOWEST-ordered eligible sprint. ⚠️ With the integer comparator unchanged
-// this also proves `10` did not sort below `9` — a byte comparison would make `sprint-10.md` the board.
+// P5 — §6: the board is the LOWEST-ordered eligible sprint.
+
 test('ADR-047 P5: the `board` is the LOWEST-ordered `In progress` sprint, and 10 does not sort below 9', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -3223,8 +3223,8 @@ test('ADR-047 P6: `⭐ ACTIVE BOARD` overrides the lowest-ordered default, and e
 
 // P7 — §7's `ambiguous-active-marker`. ⚠️ ASSERT ALL THREE: the fallback is worthless if the flag can be
 // dropped, and the flag is worthless if it never reaches beat 6.
-// ⛔ NO ROLL-UP ASSERTION HERE. This is §7.2's ONE `⟦FACTS⟧`-only fact — it has no render-path route at
-// all, because it needs LINE 3 of every sibling board and the render path reads sibling FIRST LINES only.
+// ⛔ No render roll-up for this selection fact (§7.2). It needs sibling marker counts,
+// which the render's identity collision check does not collect.
 test('ADR-047 P7: two `⭐ ACTIVE BOARD` claimants → drift naming every claimant, AND a lowest-ordered fallback', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -3345,7 +3345,7 @@ test('ADR-047 P12: mixed-status same-identity → filter first, so the `In progr
   });
   const sel = runMode(['select-active', sprintsDir]);
   assert.equal(sel.code, 0);
-  // `plan-` sorts BEFORE `sprint-` in byte order, so a tie-break-first implementation picks the Done board.
+
   assert.equal(activeLine(sel.out), 'active file="sprint-6.md" identity="Sprint 6" status="In progress"');
   assert.equal(boardLine(sel.out),
     'board file="sprint-6.md" identity="Sprint 6" status="In progress" reason="lowest-ordered"');
@@ -3361,13 +3361,13 @@ test('ADR-047 P12: mixed-status same-identity → filter first, so the `In progr
   assert.ok(facts(b.out).includes('drift ambiguous-plan-identity identity="Sprint 6" plan="sprint-6.md" also="plan-sprint-6.md"'));
   assert.ok(rollup(b.out).includes('on the plan itself'));
 
-  // ...and the Done twin, sitting at depth 1, additionally trips the archival drift.
+
   const d = run(planPath('plan-sprint-6.md'));
   assert.ok(facts(d.out).includes('drift sprint-terminal-not-archived plan="plan-sprint-6.md" status="Done"'));
 });
 
 // P13 — §7's emitter column and carve-out 2's CORRECTED three-drift list.
-// ⚠️ "or to an explicit sweep" was struck from the ADR: no sweep mode exists and none is created here.
+// No sweep mode exists.
 test('ADR-047 P13: `sprint-archived-not-terminal` and `sprint-status-location-mismatch` are render-path facts', () => {
   const stale = fixture({
     planDir: 'sprints/done',
@@ -3404,11 +3404,11 @@ test('ADR-047 P13: `sprint-archived-not-terminal` and `sprint-status-location-mi
   assert.equal(facts(sel.out).length, 0, 'no archival fact, and no phantom candidate from depth 2');
 });
 
-// P14 — ⛔ A SILENT-REGRESSION GUARD FOR §6.1's MECHANICAL CHANGE. ⚠️ IT IS NOT THE ONLY ONE, AND AN
-// EARLIER VERSION OF THIS COMMENT CLAIMED IT WAS — withdrawn (review R8). ⭐ MEASURED: applying the trap
-// below to a scratch copy reds FOUR tests — `ADR-041 S6`, `ADR-041 S7`, this test, and `ADR-047 P18`.
-// ⛔ So none of the four is redundant with this one, and none may be deleted as such.
-//
+// P14 — §6.1. The negation trap also failed ADR-041 S6, ADR-041 S7 and ADR-047 P18
+// (0338 review R8). Keep all four tests. They cover distinct cases.
+
+
+
 // The selection site is a FUNCTION CALL, not an operator, so "invert the comparison" admits two
 // readings and one of them silently breaks ADR-041 §1.5:
 //   ⛔ `! identity_gt "$_i" "$_best_id"`  → `<=` — a tie REPLACES the incumbent → first-wins becomes
@@ -3416,8 +3416,8 @@ test('ADR-047 P13: `sprint-archived-not-terminal` and `sprint-status-location-mi
 //   ⭐ `identity_gt "$_best_id" "$_i"`    → strictly less, ties keep the first → `plan-sprint-6.md`.
 //
 // ⛔ THE DIRECTION FIXTURE (P5) CANNOT DISCRIMINATE — measured: trap and swap BOTH pick `Sprint 4`
-// there, because a tie never arises. A tie only arises when two files claim ONE identity, which is
-// exactly this fixture. And the failure is SILENT, because `also=` still names every claimant either way.
+// there, because a tie never arises. This fixture has two files claiming the same identity.
+// A collision record still appears either way: `chosen=` and `also=` together name both claimants.
 test('ADR-047 P14: one identity, two files, both `In progress` → the FIRST in byte order wins the tie', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -3435,7 +3435,7 @@ test('ADR-047 P14: one identity, two files, both `In progress` → the FIRST in 
   assert.ok(facts(out).includes('drift ambiguous-active-sprint identity="Sprint 6" chosen="plan-sprint-6.md" also="sprint-6.md"'));
 });
 
-// P15 — §7's `active-marker-on-non-active`, which previously had no test at all.
+// P15 — §7's `active-marker-on-non-active`.
 // ⛔ Reach asserted per §7.2, BOTH routes.
 test('ADR-047 P15: `⭐ ACTIVE BOARD` on a non-`In progress` banner is drift, by both routes, and wins nothing', () => {
   const { sprintsDir, planPath } = sprintsFixture({
@@ -3477,7 +3477,7 @@ test('ADR-047 P16: a malformed banner is `unresolved` + `sprint-status-malformed
   const plans = {};
   for (const [f, line3] of Object.entries(bad)) plans[f] = boardPlan(`# ${f}`, line3);
   // ⛔ AND a `Backlog`-IDENTITY board with a malformed banner DOES emit it — the carve-out is
-  // `sprint-status-missing`-only (§2, §7.1). A malformed banner is not a well-formed board.
+  // `sprint-status-missing`-only (§2, §7.1).
   plans['backlog.md'] = prosePlan('# Backlog — unsprinted', '> ## 🔲 Backlog — nope.');
   const { sprintsDir, planPath } = sprintsFixture({ plans, briefs: ALPHA });
 
@@ -3502,7 +3502,7 @@ test('ADR-047 P16: a malformed banner is `unresolved` + `sprint-status-malformed
 
   // ...and the LIVE archived boards — owner ruling V3's permanent compat rung, checked against the real
   // files rather than a fixture imitating them. ⚠️ `>= 7` not `=== 7`: boards keep being archived, and
-  // the property under test is "every one of them", not "there are exactly seven".
+  // the property applies to every matching sprint filename, not a fixed count.
   //
   // ⚠️ THE GUARD IS STRUCTURAL, NOT A CONVENIENCE, AND IT IS DELIBERATELY NARROW. A copied repo root
   // holding only `claude/`, `test/` and `package.json` has no `ai-agents/`; reading the live archive
@@ -3526,8 +3526,8 @@ test('ADR-047 P16: a malformed banner is `unresolved` + `sprint-status-malformed
 // P17 — ⛔ §2.3's two `⟦SELECT⟧` blocks, BYTE FOR BYTE, envelope included. Exact stdout equality, not a
 // substring match: field order, the single-space separators, `status=` AND `reason=` on the `board`
 // line, and `active none` carrying NO fields at all.
-// ⚠️ The helper this test reads through must not be `find(l => l.startsWith('active'))` — §2.4 — or the
-// plural case passes while returning one line. `activeLine` throws on plural for exactly this reason.
+
+
 test('ADR-047 P17: the two `⟦SELECT⟧` blocks of §2.3 are pinned byte for byte', () => {
   const two = sprintsFixture({
     plans: {
@@ -3572,9 +3572,9 @@ test('ADR-047 P17: the two `⟦SELECT⟧` blocks of §2.3 are pinned byte for by
   ].join('\n'));
 });
 
-// P18 — ⭐ review round 1, finding R6: the `⭐ ACTIVE BOARD` marker crossed with a SAME-IDENTITY
-// collision. Before this test the combination had NO coverage in either direction, which is what R6
-// actually costs — P7 marks two DIFFERENT identities, P14 collides one identity with NO marker.
+// P18 — `⭐ ACTIVE BOARD` on a same-identity collision (0338 review R6, AC6).
+// P7 marks different identities. P14 tests a tie without a marker.
+// ADR-041 §1.5 gives the tie to the first eligible file in byte order before markers are counted.
 //
 // ⛔ DIRECTION A PINS A KNOWN UNDER-COUNT, DELIBERATELY. Two files, one identity, BOTH marked meets
 // §7's literal condition for `ambiguous-active-marker` — "more than one board carries the marker" —
@@ -3587,11 +3587,11 @@ test('ADR-047 P17: the two `⟦SELECT⟧` blocks of §2.3 are pinned byte for by
 // ⚠️ If you widen `_n_claim` to count FILES, this assertion is the one that tells you so — re-read the
 // residual's "Re-raise only if" before changing it, and change the residual with it.
 //
-// ⛔ DIRECTION B is the mirror, and it is the build's D7 frontier-move, not a defect: a marker on the
+// ⛔ DIRECTION B is a deliberate design choice (0338 worklog D7). A marker on the
 // file that LOST the byte-order tie is ignored ENTIRELY — claimants are drawn from the printed
 // `active` set, so `_n_claim` is 0 and the board falls back to lowest-ordered.
 test('ADR-047 P18: `⭐ ACTIVE BOARD` on a same-identity collision — the recorded under-count, both directions', () => {
-  // A — BOTH files of the colliding identity are marked.
+
   const both = sprintsFixture({
     plans: {
       'sprint-4.md': prosePlan('# Four', BANNER.inprogress),
@@ -3601,23 +3601,23 @@ test('ADR-047 P18: `⭐ ACTIVE BOARD` on a same-identity collision — the recor
   });
   const a = runMode(['select-active', both.sprintsDir]);
   assert.equal(a.code, 0);
-  // The marker still wins the board, and it resolves to the tie WINNER — ADR-041 §1.5's first-in-byte-order.
+
   assert.equal(boardLine(a.out),
     'board file="plan-sprint-6.md" identity="Sprint 6" status="In progress" reason="active-marker"');
   assert.deepEqual(activeLines(a.out), [
     'active file="sprint-4.md" identity="Sprint 4" status="In progress"',
     'active file="plan-sprint-6.md" identity="Sprint 6" status="In progress"',
   ], 'one identity is ONE active line, however many files claim it — the marker does not change the set');
-  // ⛔ THE UNDER-COUNT ITSELF, asserted positively so it cannot drift silently in either direction.
+
   assert.ok(!a.out.includes('ambiguous-active-marker'),
     'recorded residual `marker-under-count-on-shared-identity`: two marked files of ONE identity count ' +
     `once, so this record does not fire. Facts: ${JSON.stringify(facts(a.out))}`);
-  // ⭐ AND THE MITIGATION, which is why the under-count is acceptable: the collision IS reported, by name.
+
   assert.deepEqual(facts(a.out),
     ['drift ambiguous-active-sprint identity="Sprint 6" chosen="plan-sprint-6.md" also="sprint-6.md"'],
     'the collision must still be reported naming both files — nothing about this case is silent');
 
-  // B — the mirror: only the tie LOSER is marked (build decision D7).
+
   const loser = sprintsFixture({
     plans: {
       'sprint-4.md': prosePlan('# Four', BANNER.inprogress),
@@ -3636,21 +3636,21 @@ test('ADR-047 P18: `⭐ ACTIVE BOARD` on a same-identity collision — the recor
     'the ignored marker is not silent either — the collision that swallowed it is reported');
 });
 
-// ===================================================================================================
+
 // ADR-047 §3.0.2 / FOLLOW-UP 2 — the `successor` mode (task 0341).
 //
-// WHY THE MODE EXISTS. `/fkit-sprint-done` must send every open row to "the lowest-ordered
-// non-terminal successor board", and it is a SKILL — markdown prose an LLM executes. ADR-041 §5
+// WHY THE MODE EXISTS. `/fkit-sprint-done` defaults to "the lowest-ordered non-terminal successor
+// board" (Backlog if none; justified row overrides allowed). It is a skill (LLM-executed Markdown). ADR-041 §5
 // forbids that prose from comparing `Sprint 9` against `Sprint 10` itself ("two grammars for one
-// question"), and no existing mode orders the set §3.0.2 hands it. Owner ruling D1, 2026-09-12,
+// question"), and no mode then ordered the set §3.0.2 hands it. Owner ruling D1, 2026-09-12,
 // option label verbatim "New `successor` mode (Rec)", chose this surface.
 //
 // ⛔ THE ONE THING THESE TESTS EXIST TO CATCH ABOVE ALL OTHERS: `select-active` is NOT a substitute.
 // It filters to `In progress` alone, so it silently DROPS every `🔲 Backlog` successor — and the
 // successor set is `Backlog` ∪ `In progress`. S3 below is that exact case.
-//
-// ⚠️ A VALUE, NOT A RENDERING — no `⟦…⟧` markers, exactly like `identity` and `status`. A caller reads
-// it with one command substitution.
+
+
+
 
 // S1 — the happy path: lowest-ordered successor above the closing identity.
 test('ADR-047 successor S1: prints the BASENAME of the lowest-ordered non-terminal successor', () => {
@@ -3685,7 +3685,7 @@ test('ADR-047 successor S2: `Done` and `Cancelled` boards are skipped, however l
     'legacy `🔒 CLOSED` rung, which resolves to the `Done` token');
 });
 
-// S3 — ⛔ THE CASE `select-active` DROPS. This is the whole reason the mode is not `select-active`.
+// S3 — ⛔ THE CASE `select-active` DROPS.
 test('ADR-047 successor S3: a `🔲 Backlog` board IS a successor — the case `select-active` silently drops', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -3699,8 +3699,8 @@ test('ADR-047 successor S3: a `🔲 Backlog` board IS a successor — the case `
     '⛔ §3.0.2\'s successor set is `Backlog` ∪ `In progress`. Reaching for `select-active` here — ' +
     'which filters to `In progress` alone — returns `sprint-9.md` and silently skips a scoped board.');
 
-  // And the discriminator, asserted directly so the claim above is not just a comment: the same
-  // fixture through `select-active` really does drop `sprint-6.md`.
+
+
   const sel = runMode(['select-active', sprintsDir]);
   assert.deepEqual(activeLines(sel.out), [
     'active file="sprint-9.md" identity="Sprint 9" status="In progress"',
@@ -3741,8 +3741,8 @@ test('ADR-047 successor S5: `Sprint 9` beats `Sprint 10` as the LOWEST successor
 });
 
 // S6 — ADR-041 §1.5's tie-break, on the ADR's own fixture shape: two files claiming ONE identity.
-// ⛔ THIS IS THE NEGATION-VS-SWAP TRAP'S DETECTOR. `! identity_gt "$_i" "$_best_id"` yields `<=`, so a
-// tie REPLACES the incumbent and first-wins silently becomes last-wins — picking `sprint-6.md` here.
+
+
 test('ADR-047 successor S6: same-identity claimants tie-break by byte order, FIRST wins', () => {
   const { sprintsDir } = sprintsFixture({
     plans: {
@@ -3832,8 +3832,8 @@ test('ADR-047 successor S10: three-argument dispatch, and the one-argument board
   assert.equal(bad.code, 1, 'an unknown three-argument subcommand is a usage error');
   assert.match(bad.err, /usage: bash dashboard\.sh/);
 
-  // ⚠️ The usage string GREW; the existing unanchored assertion pins its head. Pin the new tail here
-  // so appending is a deliberate, tested act rather than a thing that happened.
+
+
   assert.match(bad.err, /\| status <plan> \| successor <sprints-dir> <closing-identity>$/m,
     '`successor` is APPENDED, after `status <plan>`. ⛔ Inserting it earlier reds the ADR-041 usage ' +
     'assertion, whose unanchored pattern ends at `select-active <sprints-dir>` — measured, not assumed.');
@@ -3844,7 +3844,7 @@ test('ADR-047 successor S10: three-argument dispatch, and the one-argument board
   assert.ok(b.out.startsWith('⟦fkit-dashboard v2⟧'), 'one argument is still a board render');
 });
 
-// ===================================================================================================
+
 // THE EMITTER MAP — which mode emits which ambiguity record, pinned in PROSE and in BEHAVIOUR (task 0388,
 // Item A; owner ruling 2026-09-14, option label verbatim "Keep; test docs + behaviour (Rec)").
 //
@@ -3852,20 +3852,20 @@ test('ADR-047 successor S10: three-argument dispatch, and the one-argument board
 // select-active marker tests assert the records themselves). What was pinned by NOTHING is the prose that RESTATES
 // it — the two sprint movers' "Handle ambiguity" step and `fkit-status`'s record lists. ADR-047 fences
 // the defect class by name ("§7's emitter assignment sends a drift to a mode that cannot produce it —
-// again"), and task 0341 shipped it four times: a sentence naming the wrong mode or the wrong record
-// reads perfectly, and no test said so.
+// again"). The 0388 brief (Item A) documents four instances. A sentence naming the wrong mode
+// or record can read perfectly.
 //
 // ⭐ ONE TEST PER CLAIM, AND EACH HAS TWO HALVES:
 //   (i)  PROSE — the claim's sentence, whitespace-normalized, occurs EXACTLY ONCE in each SKILL.md that
 //        makes it. Read from REPO, so a copied tree reads its own copy.
 //   (ii) BEHAVIOUR — `dashboard.sh` really does what the sentence says.
-// A red names which half broke. ⛔ If BEHAVIOUR broke, the script changed: update the prose in every
+// If a BEHAVIOUR change is deliberate, update the prose in every
 // named site in the same change. ⛔ If PROSE broke, re-read the behaviour first — do NOT edit the
 // constant below to turn the run green; the constant is the claim the operator follows.
 //
 // ⚠️ SCOPE, STATED: this file is ADR-017 rule 4's stdout-contract suite, and the (i) halves read
-// SKILL.md text rather than stdout. They sit here, beside the behaviour they restate, because a prose
-// pin in a separate file is exactly the arrangement that let the two drift apart.
+// SKILL.md text rather than stdout. They sit here, beside the behaviour they restate, to keep
+// each claim's two checks together.
 //
 // ⚠️ `dashboard.sh`'s OWN COMMENTS ARE NOT PINNED. They sit beside the code they describe; the SKILL.md
 // text is what an operator executes.
@@ -3906,8 +3906,8 @@ const behaviourBroke = (claim, what) =>
 
 const SPRINT_MOVERS = ['fkit-sprint-done', 'fkit-sprint-cancelled'];
 
-// One identity, two boards. `plan-` sorts before `sprint-` in byte order, so `plan-sprint-6.md` is the
-// first claimant everywhere below.
+
+
 const twinBoards = (banner) => sprintsFixture({
   plans: {
     'plan-sprint-6.md': boardPlan('# Sprint 6 — plan twin', banner),
@@ -3954,7 +3954,7 @@ test('emitter map E2: the board render reports the collision as `drift ambiguous
   }
 });
 
-// E3 — the value modes the movers call answer with a value and NO drift. Per-mover wording (see header).
+// E3 — the value modes the movers call answer with a value and NO drift.
 // ⚠️ Each needle carries the lead clause and the "silent" conclusion too: the per-mover middle alone stays
 // green when the lead is inverted to "runs a mode that reports it".
 const E3_PROSE = {
@@ -4015,29 +4015,29 @@ test('emitter map E4: `fkit-status` lists `ambiguous-active-sprint` under select
       `\`ambiguous-plan-identity\` record: ${JSON.stringify(facts(b.out))}.`));
 });
 
-// --- 0409: the Task cell is a TITLE, not a document store -------------------------------------------
+// 0409: the Task cell is a TITLE, not a document store.
 //
 // `status-report-format.md` says the Task column is a *"Short title — the same wording the sprint plan
 // uses"* and *"Keep it to one row per task, no wrapped prose in cells"*. Measured on the live Backlog
 // board (2026-09-20, captures in the 0409 task folder): 113 of 116 Task cells carried a multi-sentence
 // `*( … )*` annotation, 395,533 of the render's 458,446 bytes sat in Task cells, and the largest single
-// cell was 15,375 bytes. `title_cell()` cuts the cell at the annotation opener.
+// cell was 15,375 bytes.
 //
 // ⚠️ THE RULE IS A CUT POINT, NOT A BYTE COUNT — deliberately, and for the same reason `one_line_cell`'s
 // clause trim is not one (see "the clause trim is not a byte count"). A long single-clause title
 // survives whole; a short annotation is still cut. Do not "improve" this into a length cap.
-//
-// ⛔ WHY THESE TESTS EXIST AT ALL: before 0409 not one fixture in this suite contained an annotation, so
-// the Task cell's entire rendering behaviour was untested. R10 would have stayed green through any
-// change to it. That gap is what 0409's plan called "also the bad news".
+
+
+
+
 
 // Split a rendered row into cells while honouring GFM's `\|` escape — a naive `.split('|')` shifts
-// every later field on the 9 live rows that carry one, which is the exact bug `unesc` exists to prevent.
+// every later field after an escaped pipe.
 function rowCells(row) {
   return row.replace(/\\\|/g, '').split('|').map((c) => c.trim().replace(//g, '\\|'));
 }
 
-// A realistic annotation: the live corpus writes multi-sentence filing prose inside `*( … )*`.
+
 const ANNOTATION = '*(**added out of band 2026-09-18** on the owner\'s ruling. ' +
   '⛔ **MEASURE FIRST, DO NOT DESIGN FIRST.** Owner `fkit-coder`. Depends on nothing.)*';
 
@@ -4054,9 +4054,9 @@ test('0409/elided: the Task cell is cut at the annotation opener, with a visible
   assert.equal(boardRows(out).length, 1, 'still one row per task');
 });
 
-// 0409/2 — ⚠️ THE REGRESSION GUARD. A cell with no annotation must come through BYTE FOR BYTE. Four of
-// the 116 live cells are in this class, and a trim that "tidied" them would be changing the board's
-// wording, which the convention forbids just as plainly as the prose it removes.
+// 0409/2 — ⚠️ Preserve the parsed title byte for byte when there is no annotation opener.
+// Tidying it would change the board's wording.
+
 test('0409/no-annotation: a Task cell with no annotation opener is byte-identical', () => {
   const title = '**Alpha** — a long single-clause title with (parens) and *emphasis* that runs on and on';
   const p = fixture({
@@ -4071,14 +4071,14 @@ test('0409/no-annotation: a Task cell with no annotation opener is byte-identica
 // 0409/3 — ⭐ THE DRIFT-SAFETY PROOF, and the reason 0409 is allowed to touch the board at all. The
 // named biggest risk was that shortening the Task cell could hide an exception. `⟦FACTS⟧` is where every
 // exception is reported, so the same plan rendered with and without Task-cell annotations must produce
-// a BYTE-IDENTICAL `⟦FACTS⟧`. Asserted by execution, not argued.
+// a BYTE-IDENTICAL `⟦FACTS⟧`.
 const FACTS_ROWS = (ann) => [
   `| ✅ Done | 1 | Alpha${ann} | [\`a.md\`](../tasks/done/a.md) |`,
   `| 🔲 Backlog | 2 | Beta${ann} | [\`b.md\`](../tasks/backlog/b.md) |`,
   `| 🚧 Blocked — the owner must rule | 3 | Gamma${ann} | [\`c.md\`](../tasks/backlog/c.md) |`,
 ];
 const FACTS_BRIEFS = {
-  // Plan says Done, brief still reads Backlog → `drift disagreement`, the loudest record on the board.
+
   'done/a.md': brief({ title: 'Alpha', status: '🔲 Backlog', priority: 1 }),
   'backlog/b.md': brief({ title: 'Beta', priority: 2, extra: '\n- **Depends on: task 26 and task 27.**\n' }),
   'backlog/c.md': brief({ title: 'Gamma', status: '🚧 Blocked — the owner must rule', priority: 3 }),
@@ -4107,8 +4107,8 @@ test('0409/facts-identical: annotations change the board and NOTHING in ⟦FACTS
   );
 });
 
-// 0409/4 — an exception buried under 10 KB of prose still surfaces, unchanged, in all three places it
-// is supposed to: the row renders, the Next step carries the override, and the roll-up names the task.
+// 0409/4 — 10 KB of prose must not hide an exception.
+
 test('0409/drift-survives: a drifted row wearing a 10 KB annotation keeps every exception surface', () => {
   const huge = `*(${'filing prose that nobody reads in a table cell. '.repeat(220)})*`;
   assert.ok(huge.length > 10000, 'the fixture annotation must actually be ~10 KB');
@@ -4127,8 +4127,8 @@ test('0409/drift-survives: a drifted row wearing a 10 KB annotation keeps every 
 // 0409/5 — the Status column is a DIFFERENT cell with a DIFFERENT rule. All six vocabulary values must
 // render exactly as the plan writes them, marker and all, including the `(agent-closed — not
 // owner-verified)` marker, whatever the Task cell beside them does.
-// ⚠️ NO BRIEFS, deliberately: `✅`/`⛔`/`➡️` rows are filtered off the board when clean (task 65), so the
-// resulting `missing-brief` drift is what forces all six onto it. The Status cells are untouched by it.
+// ⚠️ NO BRIEFS, deliberately: `✅`/`⛔`/`➡️` rows are filtered off the board when clean (task 0039), so the
+// resulting `missing-brief` drift forces those three to render. The Status cells are untouched by it.
 test('0409/vocabulary: all six status values render verbatim beside a trimmed Task cell', () => {
   const statuses = [
     '✅ Done (agent-closed — not owner-verified)',
@@ -4152,8 +4152,8 @@ test('0409/vocabulary: all six status values render verbatim beside a trimmed Ta
 });
 
 // 0409/6 — the guard. A cell that is NOTHING BUT an annotation must fall back to the raw cell: cutting
-// at position 1 would render an empty Task column, losing the row's only identifying text. No live cell
-// is in this class today; the guard is for the board writer who eventually writes one.
+// at position 1 would render an empty Task column, losing the row's only identifying text.
+
 // Pairs with "R7: an empty Task cell holds its position".
 test('0409/opener-at-start: an all-annotation cell falls back to raw — never an empty Task cell', () => {
   const p = fixture({
@@ -4169,9 +4169,9 @@ test('0409/opener-at-start: an all-annotation cell falls back to raw — never a
 // 0409/8 — ⛔ THE SECOND HALF OF THE GUARD (round-1 review R1, owner-ruled 2026-09-20). `*(` is two
 // literal bytes, and they occur in ordinary markdown that is NOT an annotation opener. Cutting there
 // would leave a head with no words (`**(P0)** Ship the thing` → `* …`) or an odd asterisk count
-// (`**Title**(note)` → `**Title* …`) — a row that keeps a cell but loses its only identifying text,
-// which is exactly the failure "R7: an empty Task cell holds its position" exists to prevent. Both
-// must fall back to the RAW cell. Latent when shipped: 0 of 116 live Backlog cells were in this class.
+// (`**Title**(note)` → `**Title* …`). Both must fall back to the RAW cell.
+
+
 test('0409/emphasis-head: a `*(` that is markdown, not an annotation, falls back to raw', () => {
   const cases = [
     '**Title**(note about filing)',   // odd asterisk count in the head
@@ -4218,19 +4218,19 @@ test('0409/escaped-pipe: a GFM-escaped pipe in the title survives the trim, stil
   assert.equal(rowCells(row)[4], '[`a.md`](../tasks/backlog/0001-a/brief.md)', 'the link stays in Filename');
 });
 
-// --- 0492: `drift depends-on-later-sprint` — a sprint row that waits on work this sprint cannot count on
+// 0492: `drift depends-on-later-sprint` — a sprint row that waits on work this sprint cannot count on
 //
 // The incident: a consuming project's Sprint-7 row was re-pointed at a verify task filed on Sprint 8, and
 // 5 more rows waited behind it. No tool said so. The record makes it VISIBLE; it never blocks anything,
 // and it never changes the row's Next step (it is a scheduling finding, not disagreement).
 //
 // Folder IDs come from `foldBriefsAndPlan`'s insertion order, so a `Depends on:` line names `0001`…
-// directly. Every fixture renders `sprint-<n>.md` from a `sprints/` dir that also holds the OTHER boards,
+// directly. Supply the blocker's sprint board when testing its status,
 // because the blocker's sprint status is read from its own board's line-3 banner.
 //
-// ⚠️ RED-FIRST: only the POSITIVE cases (P1–P7, and the SKILL.md wording pin) fail on the old script.
-// The negative cases pass on it by definition — no record was ever emitted — so they prove nothing about
-// the change on their own; they pin that the new check stays quiet where the §2 table says it must.
+// Positive cases and the SKILL.md wording pin distinguish missing support.
+// Negative cases alone pass when no record is ever emitted. They guard silence
+// where the §2 table requires it.
 
 const LATER = (out) => facts(out).filter((f) => f.startsWith('drift depends-on-later-sprint '));
 const lsRow = (slug, status = '🔲 Backlog', pr = 1, board = 'backlog') =>
@@ -4444,8 +4444,8 @@ test('0492/unresolved-board: an unresolved board status takes the §2 table arms
   }
 });
 
-// Review round 1, R2: a blocker task FOLDER with no `brief.md` is open with an empty `## Sprint`, so it lands
-// on the LOUD `sprint-unresolved` reason — never on silence.
+// With no matching folder in `done/` or `cancelled/`, a blocker folder in `tasks/backlog/`
+// without `brief.md` is open with an empty Sprint value, yielding `sprint-unresolved` here.
 test('0492/no-brief: a blocker folder with no brief.md → `sprint-unresolved`, empty blocker_sprint', () => {
   const { sprintsDir, planPath } = sprintsFixture({
     plans: {
@@ -4498,8 +4498,8 @@ test('0492/cycle: a dependency cycle on the board still ends, with no duplicate 
   ]);
 });
 
-// A cycle through a row whose OWN brief sits on a later sprint: b waits on a (a direct record, blocker a),
-// and a waits on b. Propagation must not hand a the record "a waits on a".
+
+
 test('0492/cycle-self: propagation never produces a record whose blocker is the dependent itself', () => {
   const r = lsRender({
     rows: [lsRow('a'), lsRow('b')],

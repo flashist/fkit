@@ -37,9 +37,9 @@ function noticeLines(stderr) {
   return stderr.split('\n').filter((l) => NOTICE.test(l));
 }
 
-// Deterministic full-tree snapshot — names, types, symlink targets, content hashes (the
-// structure-check.test.js pattern). Equal snapshots before and after a launch prove the notice pass
-// wrote nothing — and, taken over the WHOLE project dir, that no state file appeared anywhere.
+
+
+
 function snapshot(dir) {
   const out = [];
   const walk = (rel) => {
@@ -58,9 +58,9 @@ function snapshot(dir) {
   return out.join('\n');
 }
 
-// A drifted conventions file: owner-edited under check.sh (matches no shipped version). The Q1
-// ruling stands behind this fixture: ALL exit-1 outcomes fire the notice, owner-edited included —
-// the intent file is the designed remedy, not a carve-out.
+// Owner-edited drift still warrants notice. Use the intent file for exceptions (0247 plan Q1).
+
+
 const CONVENTIONS = 'ai-agents/knowledge-base/conventions';
 function drift(dir, rel) {
   appendFileSync(join(dir, rel), '\nlocal owner drift — task 0247 fixture\n');
@@ -87,7 +87,7 @@ test('0247/drifted: one notice line on stderr, nothing on stdout, zero writes', 
   assert.equal(r.code, 0);
   const lines = noticeLines(r.stderr);
   assert.equal(lines.length, 1, `expected exactly one notice line, stderr:\n${r.stderr}`);
-  // EXACTLY one stderr line in total: on a healthy, already-set-up project nothing else prints.
+
   assert.equal(r.stderr.trim(), lines[0]);
   const [, count, names] = lines[0].match(NOTICE);
   assert.equal(count, '1');
@@ -125,7 +125,7 @@ test('intent file: entry suppresses only its own path; both entries → silence'
   assert.equal(bothLines.length, 1, `expected one notice line:\n${both.stderr}`);
   assert.equal(bothLines[0].match(NOTICE)[1], '2');
 
-  // Entry for A only — comments, blanks, CRLF, leading ./ all exercised (keep-out parser semantics).
+  // The intent file must follow keep-out parser rules for comments, blank lines, CRLF and leading `./`.
   const intent = join(dir, 'ai-agents', '.fkit-accepted-drift');
   writeFileSync(intent, `# accepted drift — fixture\r\n\r\n./${a}\r\n`);
   const onlyB = await launch(dir);
@@ -158,9 +158,9 @@ test('symlinked ai-agents/: launch completes, notice prints, intent file NOT rea
   renameSync(join(dir, 'ai-agents'), join(stash, 'ai-agents'));
   symlinkSync(join(stash, 'ai-agents'), join(dir, 'ai-agents'));
   // An intent file reachable ONLY through the symlink, claiming the whole tree is accepted. If the
-  // notice pass probed through the link it would go silent; it must not (fkit never probes through
-  // symlinks — the -L-first refusal is check.sh's own, pinned in its suite; this asserts the notice
-  // pass added no probe of its own).
+  // notice honored that file it would go silent. The notice must not probe intent through the
+  // symlink (check.sh's -L-first refusal). This case checks the notice, not individual filesystem calls.
+
   writeFileSync(join(stash, 'ai-agents', '.fkit-accepted-drift'), 'ai-agents\n');
   const r = await launch(dir);
   assert.equal(r.code, 0, `launch died on a symlinked ai-agents/:\n${r.stderr}`);
@@ -266,9 +266,9 @@ test('R2: CR handling matches the keep-out template — all CRs stripped, not ju
   const a = `${CONVENTIONS}/task-status-vocabulary.md`;
   drift(dir, a);
   drift(dir, 'CLAUDE.md');
-  // keep-out's parser does `tr -d '\r'` — ALL CRs, wherever they sit. A doubled trailing CR and an
-  // embedded CR must both still suppress. (Pre-fix this failed in the SAFE direction — an extra
-  // notice line, never hidden drift.)
+  // keep-out's parser does `tr -d '\r'` — ALL CRs, wherever they sit.
+  // Doubled trailing and embedded CRs must both suppress. Under-removal here adds notice, never hidden drift.
+
   writeFileSync(join(dir, 'ai-agents', '.fkit-accepted-drift'), `${a}\r\r\nCLA\rUDE.md\n`);
   const r = await launch(dir);
   assert.equal(r.code, 0);
@@ -287,7 +287,7 @@ test('kept-out rows never trigger the notice', async () => {
   assert.equal(noticeLines(r.stderr).length, 0, `kept-out rows must be silent:\n${r.stderr}`);
 });
 
-// ── notice arithmetic: first 3 named, then +N more ─────────────────────────────────────────────
+
 
 test('more than three drifted paths: first three named, then +N more', async () => {
   const dir = project();

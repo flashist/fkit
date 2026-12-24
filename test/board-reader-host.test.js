@@ -1156,6 +1156,14 @@ test('automatic reader sheds incomplete headers and releases stalled transfers o
     const listener = await freePort();
     const { file, reader } = await taggedReader(`
       const proto = require('node:http').ServerResponse.prototype, end = proto.end;
+      const original = proto.write;
+      proto.write = function (...args) {
+        if (this.req.headers.hold === 'yes' && this.statusCode === 200) {
+          this.flushHeaders();
+          return false;
+        }
+        return original.apply(this, args);
+      };
       proto.end = function (body, ...args) {
         if (this.req.headers['fkit-lookup'] && this.req.url.endsWith('/') && this.statusCode === 503)
           fs.writeFileSync(file('refusal'), body);
@@ -1173,24 +1181,39 @@ test('automatic reader sheds incomplete headers and releases stalled transfers o
     const [{ id }, other] = await Promise.all([large.ready, small.ready]);
     await waitForTags(file, 1);
     const path = '/p/' + id + '/api/tasks/0001';
+    const terminalEvents = new Map();
+    const assertOpen = socket => {
+      assert.equal(terminalEvents.get(socket), undefined, 'held socket ended unexpectedly');
+      assert.ok(!socket.destroyed && !socket.readableEnded);
+    };
     const hold = async () => {
-      const socket = await heldConnection(t, listener, 'GET ' + path + ' HTTP/1.1\r\nHost: localhost\r\n\r\n');
+      const socket = await heldConnection(t, listener, 'GET ' + path + ' HTTP/1.1\r\nHost: localhost\r\nHold: yes\r\n\r\n');
+      for (const event of ['end', 'error', 'close']) {
+        socket.once(event, () => terminalEvents.set(socket, event));
+      }
       const [chunk] = await once(socket, 'data', { signal: AbortSignal.timeout(5000) });
       socket.pause();
       assert.match(String(chunk), /^HTTP\/1\.1 200/);
+      socket.resume();
+      assertOpen(socket);
       return socket;
     };
     const stalled = [];
     for (let i = 0; i < 3; i++) stalled.push(await hold());
+    stalled.forEach(assertOpen);
     await assert.rejects(lookup());
     assert.ok(existsSync(file('refusal')), 'expected a marked HTML 503 while output was held');
     assert.deepEqual(JSON.parse(readFileSync(file('refusal'), 'utf8')), { error: 'No response capacity' });
+    stalled.forEach(assertOpen);
     stalled.push(await hold());
+    stalled.forEach(assertOpen);
     const busy = await get(path);
     assert.equal(busy.status, 503);
+    stalled.forEach(assertOpen);
     for (let i = 0; i < 44; i++) await heldConnection(t, listener, i % 2 ? 'GET / HTTP/1.1\r\nHost:' : '');
     assert.equal((await list()).length, 2);
     assert.equal((await get('/p/' + other.id + '/api/tasks/0001')).status, 200);
+    stalled.forEach(assertOpen);
     for (const socket of stalled) socket.destroy();
     await eventually(async () => {
       const reply = await get(path);
@@ -1204,6 +1227,7 @@ test('automatic reader sheds incomplete headers and releases stalled transfers o
     const last = await hold();
     const silent = await heldConnection(t, listener);
     const partial = await heldConnection(t, listener, 'GET /_fkit/register HTTP/1.1\r\nConnection: Upgrade\r\n');
+    assertOpen(last);
     small.cancel();
     large.cancel();
     last.resume();

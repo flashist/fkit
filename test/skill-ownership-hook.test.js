@@ -58,11 +58,11 @@ function payload({ agentType, agentId, toolName = 'Skill', skill }) {
   return `{${fields.join(',')}}`;
 }
 
-// =================================================================================================
-// Allow — a role invoking a skill it owns, at "any depth" (the payload has no depth field at all;
-// only agent_type, which is why a leaf subagent 2 hops deep and a top-level `--agent`-launched
-// session are indistinguishable to this script, by design — see the hook's own header comment).
-// =================================================================================================
+
+// The hook sees agent_type but no depth field. The same ownership rule must apply to a
+// top-level session and a leaf two hops deep (see the hook header).
+
+
 
 test('reviewer owns fkit-stateful-review -> allow', () => {
   const r = run(payload({ agentType: 'fkit-reviewer', skill: 'fkit-stateful-review' }));
@@ -106,8 +106,8 @@ test('a spawned subagent identity (agent_id present) is honored the same as a se
   assertAllow(r, 'subagent identity honored');
 });
 
-// Universal skills: every role's own skills_for_role() list already includes fkit-team/fkit-query,
-// so no special-casing exists in the hook — this proves that holds for every role, not just one.
+// Universal skills come from each role's skills_for_role() list without a hook bypass.
+
 for (const role of ['lead', 'producer', 'coder', 'architect', 'reviewer', 'adversarial-reviewer', 'wiki']) {
   for (const universal of ['fkit-team', 'fkit-query']) {
     test(`universal skill ${universal} is allowed for ${role}`, () => {
@@ -117,8 +117,8 @@ for (const role of ['lead', 'producer', 'coder', 'architect', 'reviewer', 'adver
   }
 }
 
-// producer -> architect -> fkit-survey-project: the exact consult CONSULT_SKILLS existed to patch.
-// Must now succeed via ownership (architect owns it), not an exception list.
+
+
 test('architect owns fkit-survey-project (the old CONSULT_SKILLS case) -> allow', () => {
   const r = run(payload({ agentType: 'fkit-architect', skill: 'fkit-survey-project' }));
   assertAllow(r, 'architect x fkit-survey-project');
@@ -159,27 +159,27 @@ test('agent_type present but not an fkit-* agent -> deny for an fkit-* skill', (
   assert.match(r.err, /not an fkit-\* agent/);
 });
 
-// =================================================================================================
+
 // THE FOUR MOVERS (ADR-033, task 0124 — REVERSING ADR-025; the two SPRINT movers added by ADR-047 §4,
-// task 0341) — the highest-care area in this file.
+// task 0341).
 //
 // ADR-033 limits the closing identity. A caller can still spawn a producer to close.
-// Missing identities must fail closed. The agent-closed marker is a prose rule.
-// =================================================================================================
+// Missing agent_type must fail closed for fkit-* skills. The agent-closed marker is a prose rule.
 
-// ⚠️ FOUR MOVERS, not two, since task 0341 (ADR-047 §4). The literal is spelled out here rather than
-// reusing `MOVERS` below because that `const` is in the temporal dead zone at this point in the
-// module — these tests register before it is initialised. Keep the two lists in step by hand.
+
+// Registration precedes initialization of `MOVERS`. Its temporal dead zone requires
+// a separate literal here. Keep the two lists in step by hand.
+
 for (const mover of ['fkit-task-done', 'fkit-task-cancelled', 'fkit-sprint-done', 'fkit-sprint-cancelled']) {
   test(`producer owns ${mover} -> allow (ADR-033: the producer is the ONLY role that may close)`, () => {
     const r = run(payload({ agentType: 'fkit-producer', skill: mover }));
     assertAllow(r, `producer x ${mover}`);
   });
 
-  // The five roles ADR-025 had granted the movers to and ADR-033 took them back from. The exhaustive
-  // matrix below covers these pairs too; they are spelled out HERE, by name, because the reversal is
-  // the entire point of task 0124 — a future edit that silently re-grants one to a doer role must
-  // break a test that says so in its own title, not only a generated matrix row.
+  // Task 0124 reversed the task-mover grants (ADR-033); sprint movers shipped producer-only (ADR-047 §4).
+  // Keep the named reversal regressions alongside the matrix to pin the specific ownership-denial reason.
+
+
   for (const role of ['lead', 'coder', 'architect', 'reviewer', 'wiki']) {
     test(`${role} does NOT own ${mover} -> deny (ADR-033 reverses ADR-025: closes route through the producer)`, () => {
       const r = run(payload({ agentType: `fkit-${role}`, skill: mover }));
@@ -231,16 +231,16 @@ test('a tool_name other than Skill reaching this hook -> deny, defensively (matc
   assertDeny(r, 'wrong tool_name reaching the hook');
 });
 
-// =================================================================================================
-// The exhaustive role × skill matrix (round-1 review, R3). The spot checks above are representative,
-// not exhaustive — this is the actual security boundary (`skills_for_role()`), so a full grid belongs
-// here, the way the old launcher-contract Group B owned one before this task retired it.
-//
+
+// `skills_for_role()` defines a security boundary: test every listed role–skill pair (0052 review R3).
+// Representative spot checks can miss accidental grants.
+
+
 // ⚠️ HARD-CODED ON PURPOSE (mirrors ADR-014 §5, the old Group B's own warning): OWNED is a maintained
 // MIRROR of skills_for_role(), not derived from it. A test whose oracle is the implementation tests
 // nothing — a role accidentally mis-scoped to (or dropped from) a skill in skills-for-role.sh must
 // move THIS table out of sync with reality and go red, not silently agree with whatever shipped.
-// =================================================================================================
+
 
 const UNIVERSE = [
   'fkit-adversarial-review', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-heal',
@@ -254,24 +254,24 @@ const UNIVERSE = [
   'fkit-wiki-ingest', 'fkit-wiki-lint', 'fkit-wiki-sync',
 ];
 
-// ⚠️ ALL FOUR MOVERS ARE PRODUCER-ONLY (ADR-033, task 0124 — reversing ADR-025, task 64; extended to
-// the SPRINT movers by ADR-047 §4, task 0341, which applies ADR-033's reasoning verbatim).
+// ADR-047 §4 applies ADR-033’s reasoning verbatim to sprint movers.
+
 // The TASK movers were producer-only until 2026-07-19, ADR-025 granted them to every role but the
 // adversarial reviewer, and ADR-033 takes that back knowingly: close authority re-consolidates in the
 // one role whose job is the lifecycle, and the ADR-018 hook makes it structural rather than prose.
 // The SPRINT movers have no such history — they shipped producer-only and were never granted to any
-// other role. Every other role routes its closes through a spawned producer (ADR-033 §3/§4) and
-// closes nothing itself. This mirror is what proves the reversal actually took effect. If prose and
-// mapping ever disagree again — the X1 contradiction, in either direction — the mapping wins and the
-// prose is the bug.
+// other role. ADR-033 §2–4 separates routing from authority to close.
+// If prose and the ownership mapping disagree in either direction, the mapping wins. Fix the prose.
+
+
 // ⚠️ `MOVERS` is now FOUR names, and it still appears on EXACTLY ONE role. That is the invariant, not
 // an accident of editing: spreading any of the four into a second role's list is the precise mistake
-// this table exists to catch. The count grew; the invariant did not move.
+// this table exists to catch.
 const MOVERS = ['fkit-task-done', 'fkit-task-cancelled', 'fkit-sprint-done', 'fkit-sprint-cancelled'];
 
 const OWNED = {
   // No movers: the sprint ship-loop's driver spawns @fkit-producer per shipped task (ADR-033 §4).
-  // (`fkit-sprint-ship-loop` itself is absent from UNIVERSE below, so it is not mirrored here either
+  // (`fkit-sprint-ship-loop` itself is absent from UNIVERSE above, so it is not mirrored here either
   // — pre-existing gap, not this task's to close; the two spot tests above cover that pair.)
   lead: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down'],
   // fkit-heal: the read-only structure check (task 0245) — producer-owned per the owner's 2026-08-06
@@ -282,8 +282,8 @@ const OWNED = {
   architect: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-survey-project', 'fkit-inspect', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-record-decision'],
   reviewer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-review', 'fkit-stateful-review'],
   // NOT the movers — deliberate owner ruling (2026-07-19), not an omission. Findings-only contract,
-  // restricted Codex allowlist (ADR-022). It is now one of six roles without them rather than the
-  // lone exclusion, and the ruling stands. The matrix below turns this into a real deny assertion.
+  // restricted Codex allowlist (ADR-022).
+
   'adversarial-reviewer': ['fkit-team', 'fkit-query', 'fkit-adversarial-review'],
   // No movers: the wiki stays wiki-only and FLAGS completion for the producer to close (ADR-033 §2).
   wiki: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-wiki-ingest', 'fkit-wiki-lint', 'fkit-wiki-sync'],
@@ -304,11 +304,11 @@ for (const role of Object.keys(OWNED)) {
   }
 }
 
-// =================================================================================================
-// The fail-open hazard, made concrete: every deny path must carry the exact required JSON shape, no
-// matter what triggers it — this is the assertion style that would have caught the original mistake
-// (an omitted `hookEventName` field silently failing open), not merely "some nonzero exit."
-// =================================================================================================
+
+
+
+
+
 
 test('every deny path resolves via the full JSON deny shape, never a bare/partial one', () => {
   const cases = [
@@ -322,10 +322,10 @@ test('every deny path resolves via the full JSON deny shape, never a bare/partia
   }
 });
 
-// The one field a real prior mistake omitted, pinned on its own: if `hookEventName` is ever dropped
-// or misspelled again, Claude Code silently treats the "deny" as an allow — exit 0 with unrecognized
-// stdout is the fail-open default this whole hook exists to override. assertDeny() already checks
-// this per-case above; this test names the exact regression class so it can't be quietly weakened.
+// Keep a named regression test for `hookEventName` even though assertDeny() checks it
+// per case, so weakening the helper cannot silently lose this fail-open guard.
+
+
 test('a deny is never signalled by a malformed/partial JSON shape that a real Claude Code would ignore', () => {
   const r = run(payload({ agentType: 'fkit-coder', skill: 'fkit-review' }));
   assert.equal(r.code, 0);

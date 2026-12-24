@@ -157,23 +157,32 @@ procedure. Never edit source yourself. Require explicit project-relative paths (
 express request). Preserve normal planning, review, relay and handoff gates.
 
 1. Send `fkit-reduce-comments` and the exact scope to a typed `fkit-coder` **plan-only**.
-   Require the full plan including file inventory, check commands, working, rule, check-input
-   and index fingerprints, single-writer window and private recovery location. Before asking
-   for approval, check that it fits remaining context and transport with space for the full
-   marker and reply (Codex consult limit 1,000,000 UTF-16 code units). If too large, request
-   narrower scope and replan. For task folders confirm a valid pointer path and SHA-1 Git
-   object format first. Incompatible carry (including SHA-256) blocks dispatch.
-2. Relay the complete plan verbatim. Obtain explicit live approval including the window.
-   Assemble the **entire** Build prompt with this skill, unchanged scope and all four ADR-055
-   fields above, including the exact answer, date and channel, plus applicable task-folder
-   carry. Recheck size and context with the real reply **before dispatch**. If the quote makes
-   it too large, stop for fresh shorter approval of the same plan. If the plan must shrink,
-   replan and get new approval. Never truncate, rewrite a quote or bypass the hook. If a
-   pointer-like approval causes carry denial, stop for fresh plain approval of the same plan.
-   Other carry errors must be resolved separately.
-3. Only with valid approval and carry dispatch a **fresh typed coder Build**. Changed scope or
-   inputs stop writes. Give the reviewer the coder's comparison against frozen working bytes
-   alongside normal review scope. Keep private copies through verified handoff.
+   Require step 1's exact edits, inventory, consumer and clause evidence, applicable
+   independent controls, checks, fingerprints, window and recovery plan. No pause or
+   planning writes. Keep full `fkit-plan-task` review when triggered. Report the real
+   mode: ordinary ad-hoc spawn off, actual sprint driver switch on, honoring opt-outs.
+   Never invent a switch. Arrange additional permitted read-only calls separately when
+   needed, preserving neutral inputs, independence, role and hop limits.
+2. Enforce the skill's currency checks throughout, obtaining a read-only coder comparison
+   where needed (no write marker or new approval for a match). Before presentation check
+   remaining context and transport with room for evidence, marker, reply and confirmation
+   (Codex consult limit 1,000,000 UTF-16 code units). For task folders verify pointer path
+   and SHA-1 Git format first. SHA-256 carry is incompatible. Relay the full current plan
+   verbatim for explicit live approval. Before saving any authorized record verify its
+   planned preimage, preserve unrelated work and stop on conflict or uncertain safe write.
+3. **Before requesting the pause**, validate the actual Build prompt with skill, unchanged
+   scope, evidence and all four ADR-055 fields above, including exact answer, date and
+   channel and applicable matching task-folder paste and blob pointer. Check context and
+   size with room for confirmation. For an oversized or pointer-like reply that breaks
+   carry, stop for fresh shorter plain approval of the same plan. Resolve other errors
+   separately. Never truncate, rewrite a quote or bypass the hook. Narrower scope, drift
+   or changed decisions require replanning and fresh approval outside the pause.
+   After a final currency check, separately confirm the required single-writer window.
+   Include confirmation and recheck **the entire prompt** before dispatch to a fresh
+   typed coder Build. On failure do not dispatch. Release the pause as soon as writers
+   are stopped and state safely reconciled. Build rechecks under the window and stops
+   on mismatch. Give independent review the coder's frozen-byte comparison alongside
+   normal scope. Keep private copies through verified handoff.
 4. Lost Build or forced stop means possible partial application. Keep the window until all
    writers including helpers are confirmed stopped. CLI exit alone is insufficient. If unsure,
    report blocked. Only then, once stopped, send a fresh coder the skill, plan and evidence

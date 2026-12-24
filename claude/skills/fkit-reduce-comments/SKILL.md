@@ -7,148 +7,177 @@ description: >-
 
 # Reduce redundant code comments
 
-> ## ⛔ Owner: the **coder**
-> Run only as `fkit-coder`. Other roles must delegate planning to a typed coder.
-> Lead conducts the approval and handoff. Only the coder edits source.
+> **Owner: fkit-coder.** Other roles delegate to a typed coder; Lead conducts approval and handoff.
 
-**Argument:** `$ARGUMENTS` — one or more literal project-relative files or directories.
-Example in `fkit coder` — `$fkit-reduce-comments src`. Require an explicit request for `.` to
-cover the project. Never infer root from an empty argument, alias or glob. Ask for missing
-or ambiguous scope before proceeding. No automatic sweep during ordinary edits.
+**Argument:** `$ARGUMENTS` — literal project-relative files or directories (e.g. `src`).
+Require an explicit request for `.`; never infer the root or sweep during ordinary edits.
+Ask about missing or ambiguous scope. A fresh request starts at step 1; a Build worker
+uses the carried plan and approval in step 1 before step 2. Interrupted work goes to
+read-only reconciliation in step 3 and reporting in step 4.
 
-Start a fresh request at step 1. A Build worker starts at step 2 with the carried plan.
-For interrupted work use only the read-only recovery and reporting instructions in steps 4–5.
+## 1. Plan and approve
 
-## 1. Plan read-only
+Follow `fkit-plan-task` including its switch, review, presentation and recording gates.
+**Plan read-only, without pausing writers.** Finish selection and the checks below while
+drafting, before plan review. Use in-memory images (e.g. stdin, no scratch/cache output).
+A plan-only worker returns the full plan and evidence, questions as `NEEDS-DECISION`.
 
-Follow `fkit-plan-task` with the brief or inline request, including its applicable review,
-presentation and recording gates. Include the following in the plan **before** plan review.
-Write nothing during planning. A plan-only worker returns the complete plan and stops.
-Return questions as `NEEDS-DECISION` to the driver when spawned.
+**Freeze the inputs by content.**
 
-1. Read root instructions, project docs, conventions, tooling and applicable ancestor and
-   nested rules, including local documentation requirements. Resolve the physical project
-   root. Walk without following links, including parent components. Skip absolute paths,
-   traversal, links (including hard links), escapes, special files and uncertain ownership.
-   Deduplicate overlapping paths. List exact first-party code files and exclusions. Exclude
-   prose, prompts, managed, generated, vendored and dependency files. Inspect excluded files
-   read-only where needed for rules, references or checks.
-2. Freeze a reproducible baseline. Record the scope enumeration recipe and membership,
-   exact paths, kinds, relevant metadata, and SHA-256 of raw **working bytes** per target.
-   Include applicable rules, inbound references and check inputs, even ignored or out-of-scope
-   fixtures, configs, dependencies and scripts. Include missing inputs and discovery rules so
-   additions are detected. For large input trees give a deterministic digest recipe over sorted,
-   unambiguously framed path, type, mode and content hashes. Never publish secrets.
-3. Record repository identity, HEAD (including unborn), index entries and dirty state including
-   untracked targets. For example, use read-only Git with optional locks disabled, hash
-   `git ls-files --stage -z` and `git status --porcelain=v1 -z --untracked-files=all` outputs,
-   and capture index flags and separate staged/unstaged ranges for each target. Account for
-   expected workflow records separately and precisely. Never mask changes to relevant inputs.
-   Where Git is absent record that fact and freeze the working inventory directly.
-4. Specify intended removals, protected cases, exact non-repairing check commands, tool versions,
-   inputs, isolation, comparison and recovery steps. Name a unique private off-tree location
-   for before/after evidence, scratch naming and how a successor can identify every writer
-   and helper. Agree a **single-writer window** in the plan through final checks, application
-   and recovery for all targets, scope membership, rules, check inputs and index. For example,
-   use a dedicated checkout with other writers paused, including editors, watchers and Git jobs.
-   All competing saves must wait. A last-second read, atomic rename or lock ignored by others
-   cannot enforce this. Describe the cooperation required.
-5. Check remaining context and transport limits for the complete plan, report and any verbatim
-   handoff with room for instructions, approval marker, quote and applicable pointer. Codex
-   consult prompts are limited to 1,000,000 UTF-16 code units and usable context may be smaller.
-   For Lead task-folder carry check the pointer path and SHA-1 compatibility before asking
-   (`git rev-parse --show-object-format` and `git hash-object --stdin` on the proposed plan).
-   Stop on incompatible carry. If the handoff won't fit, request narrower scope **before
-   approval** and replan. Never truncate.
+- List exact deduplicated first-party regular single-link code targets and exclusions.
+  Resolve the physical root and walk literal paths without following links, including
+  parents. Exclude absolute paths, traversal, escapes, links, hard links, special files,
+  prose, prompts, generated, managed, vendored and dependency files and uncertain ownership.
+- Inventory scope, project/ancestor/nested rules, references, tooling and check inputs,
+  including relevant dirty, untracked, ignored and out-of-scope files. Fingerprint
+  membership, types, required metadata and raw content (e.g. sorted framed records).
+  Hash **the bytes actually used**, including negative searches and context reads.
+  Reuse them or verify every reread against those digests. Comparing just the start and
+  end misses a change and revert. Record Git identity, HEAD, index entries and flags,
+  staged/unstaged changes and untracked state with optional locks off, or equivalent
+  non-Git inventory. Avoid unrelated history and tool-tree audits.
 
-## 2. Require approval
+**Choose and prove the exact edits.**
 
-- Direct session — present the entire plan and obtain explicit live approval covering the
-  scope and window before edits. A request to plan, a question or silence grants no approval.
-- From `fkit lead` — require a fresh Build worker told to run this skill on the same scope.
-  Enforce the coder's ADR-055 marker — caller `fkit-lead`, full approved plan verbatim
-  (including files, commands and fingerprints), actual approval quoted with date and channel,
-  and Build role. Require the applicable task-folder paste and matching blob pointer too.
-  Trust the relay as declared. It cannot authenticate the owner. Preserve the existing
-  sprint-loop marker rules when that driver calls. No abbreviated scope substitute here.
-- Missing or defective authorization, changed scope or missing baseline — no writes. Name the
-  failed field. Never silently adopt a new baseline. Changes need a fresh plan and approval.
+- Inspect language-aware comment spans. Cut only clear narration, name repetition and
+  obsolete history. Skip overlap with staged or unstaged edits. Use working bytes for
+  untracked files. Preserve reasons, warnings, required docs, notices, directives,
+  shebangs, anchors, referenced wording and literals. Keep clean files byte-identical.
+  Assemble one full candidate. Specify ordered nonoverlapping original byte ranges,
+  exact replacement bytes (encoding and newlines included) and per-file before/after digests.
+- Check **every** cut and rewrite in that candidate against rules, code, tests, tooling
+  and consumers inside and outside scope. Search for file, symbol and anchor aliases,
+  line/range references and exact and whitespace-normalized quotes, including wrapped
+  fragments. Read hits in context. Distinguish historical mentions from active dependencies.
+  Preserve required wording and meaning. Record search boundaries, commands, references
+  and evidence for each edit and distinct clause. Never infer clearance or edit consumers.
+  Check the step 2 hunk invariants as far as possible read-only. Keep doubtful text or
+  revise and recheck the combined candidate.
+- Scale checks to the request. Ordinary small edits need contextual checks, no new panel.
+  Complete any required repeat selection, independent passes and controls on actual before
+  and full candidate images now. Give each fresh assessor only its assigned image and
+  identical neutral facts, without earlier judgments, other answers or control keys.
+  Verify inspected population and hashes, reasons and dispositions per span **and clause**.
+  Record control construction, context, outcomes, coverage, exposure, model and isolation
+  limits. Resolve disagreements from evidence. A missed restored duplicate, unjustified
+  retention of a valid clause beside a stale one, incomplete coverage or failed required
+  control blocks presentation. A targeted opinion cannot clear it. Correct and rerun
+  affected checks, including full independent passes where required.
+- Respect role and two-hop limits. At hop 1 consult only leaves at hop 2. Return further
+  orchestration needs to Lead for separate permitted read-only calls. No cycles. Use
+  bounded non-sensitive data or authorized private read-only inputs. Frame embedded data
+  reversibly (e.g. base64, length and digest verified in memory with readable escaped
+  descriptions) so pointer-like text stays data. Never encode the real marker, paste,
+  pointer or approval. Keep secrets and sensitive contents out of prompts, logs and
+  records. If safe carry or required coverage is impossible, retain affected text where
+  permitted and recheck, narrow and replan, or stop.
 
-## 3. Prepare and validate off-tree
+**Bind and approve.**
 
-1. Re-enumerate and compare **all** frozen inputs after approval. On drift stop. If inputs
-   cannot safely be captured and checked, report the gap and leave affected work unapplied.
-   Create private disposable copies from current bytes, including dirty and untracked work.
-   Keep pristine before images and final candidate images separate from check runs. Preserve
-   both through verified handoff with a path and digest inventory available after worker loss.
-2. Prepare a minimal comment-only candidate. Search the project for citations, named anchors, tooling
-   consumers and line references before removal. Remove clear narration, name repetition and
-   obsolete history regardless of author. Keep required public docs, licences, notices,
-   shebangs, directives, cited anchors, essential warnings and non-obvious reasons. Skip hunks
-   overlapping existing edits. For new untracked files use the frozen contents as the baseline.
-   Keep doubtful cases with reasons. Leave clean files byte-identical.
-3. Compare every hunk to its frozen original. Use available local parsers or tokenizers plus
-   language-aware reading. Verify unchanged code, protected text, literals (including regexes,
-   templates and heredocs), token boundaries, significant whitespace, encoding, line endings
-   and line-sensitive behavior such as automatic semicolon insertion or line macros. Avoid
-   regex-only deletion. Skip unsafe hunks. Revalidate the exact final candidate.
-4. Confirm exclusivity before final validation and maintain it continuously through recovery.
-   Without it report the candidate unapplied. Screen commands, hooks and transitive scripts
-   for fixes, writes, shared state and external effects. Run identical applicable non-repairing
-   checks on equivalent **separate disposable copies** of baseline and candidate, including
-   relevant dirty inputs. Isolate each run's home, temp, caches, outputs and repository state
-   from live files and other runs. Avoid shared links and live Git metadata. Skip unsafe
-   commands with reasons. Never count a repair, auto-fix or run on repaired bytes as evidence.
-   Compare exits, outputs and side effects. Check copies against their intended inputs.
-   Any failure (including baseline), drift, unexpected difference or insufficient safety
-   evidence stops application, even if a repair would pass.
+- Bind decisions and evidence to the above inputs and images. Include verifiable digests
+  and safe locators, exact checks and tools, expected effects, isolation and comparison
+  method, private recovery location, scratch naming and required window. For workflow
+  records specify paths, preimages (including absence), purpose and exact allowed changes
+  (e.g. approved plan verbatim, review, approval and worklog entries, attributable
+  dispatcher records). Validate these transitions separately. No self-hash of the plan
+  or whole-file exemptions. Keep operative rules and references in mixed records covered.
+- **Currency check:** re-enumerate and match all bound inputs, consumed digests and
+  evidence availability and integrity at draft completion, after review, immediately
+  before presentation, after approval before persisting records and before requesting
+  the pause, then under the confirmed window. Reject unexpected changes and new members.
+  Each authorized writer verifies the prior record immediately before saving, preserves
+  unrelated content and stops on conflict or uncertain safe write.
+- Check context, transport and applicable task-folder SHA-1 carry compatibility before
+  presentation. Obtain explicit live approval of the entire plan. For delegation follow
+  `fkit-lead.md` below its On-demand comment cleanup heading, including actual reply and
+  carry validation **before** asking for the pause. Preserve sprint-loop marker mapping.
+  Only then separately confirm an uninterrupted single-writer window covering scope,
+  rules, references, check inputs, index, validation, application and recovery. Pause
+  competing editors, jobs and watchers. Comparison and atomic rename cannot ensure exclusivity.
+- Delegated Build requires a fresh typed coder with this skill, unchanged scope, all
+  ADR-055 fields (caller, full approved plan verbatim, declared live approval, Build role),
+  Lead's exact answer/date/channel, applicable matching task-folder paste and blob pointer,
+  evidence and confirmed window. Trust the relay as declared. A question, silence or
+  plan-only request grants no approval. Missing or invalid proof, drift or failure:
+  name the problem and do not apply. Replan changed inputs or decisions outside the
+  pause, rerun affected checks and get fresh approval. Never truncate.
 
-## 4. Apply only validated differences
+## 2. Prepare and check in disposable copies
 
-- Keep the window. Before any live write record writer and helper identities, scratch paths
-  and image hashes privately at the planned location. Record exits as they occur. Prefer
-  synchronous writes without detached helpers. If you lose exclusivity, stop immediately.
-- Before **each** live write (including scratch creation and replacement) and at completion,
-  repeat the entire frozen comparison, allowing only verified own changes so far. Track bytes, metadata,
-  dirty state and any own scratch paths. Skip changes that cannot preserve required metadata.
-  Use a private exclusive same-directory temporary file and whole-file atomic replacement.
-  Verify each installed file against its candidate. Never stage, reset, reformat or touch clean
-  files. Verify the final scoped diff against frozen working bytes, including untracked files,
-  and confirm the index and unrelated edits survived.
-- On ordinary partial failure stop forward writes. Under uninterrupted exclusivity, reverse
-  only your replacements whose exact postimages still match, using the same checks and atomic
-  method. Recheck before each recovery write and at completion. If safety is uncertain or
-  another writer intervened, preserve their work, stop and report any remaining changes.
-- **Worker lost or forced stop** — assume partial application. Keep other writers paused.
-  Confirm all write-capable processes including helpers exited before reconciliation or
-  releasing the window. Use evidence accessible in real recovery, e.g. recorded process
-  identities with start times and observed exits for a fully known writer set. CLI exit,
-  cancellation or a test harness's private PID is insufficient. Uncertain termination means
-  **blocked**. Once stopped, Lead sends a fresh coder a read-only comparison without a write
-  marker, or the direct coder resumes read-only. Check both saved images against the approved
-  baseline and recorded candidate digests. Classify each live path as applied, untouched,
-  divergent or unknown. Missing or suspect evidence means unknown. Inventory leftover scratch
-  files. Never replay, restore or clean up automatically. Require fresh approval for further
-  writes. Dispose of private copies safely only after resolution and verified handoff.
+- Under the confirmed window run the currency check. Reconstruct the approved candidate
+  once from frozen working bytes, including untracked targets. Verify both sets of
+  digests and retain intact images privately apart from check runs. No repeat selection,
+  dropped edits or substitutions.
+- Verify every final hunk against its before bytes with suitable local language parsers
+  or tokenizers and context checks: unchanged executable content, protected text,
+  literals, lexical boundaries, significant whitespace, encoding, line endings and
+  observable line-sensitive behavior (e.g. line macros). Stop on any unproved hunk.
+  No regex-only deletion or general reformatting.
+- Prefer existing applicable non-repairing project checks. Use equivalent **separate
+  disposable baseline and candidate copies** with relevant working inputs. Screen
+  commands and transitive effects; isolate live files/Git, other runs, writable home,
+  temp, cache, outputs and external effects as needed. Compare meaningful exits,
+  outputs and effects against each lane's actual contract. Never repair inputs or
+  substitute weaker checks. Supplement only for a named missing safety/correctness
+  property. Before authoritative validation, exercise necessary helpers on small legitimate
+  and invalid cases with the intended tools. Derive fresh install/copy effects from current
+  inputs, contract and effective umask (including explicit chmod); avoid historical fixed
+  values. Keep live-target metadata requirements. Verify copies against intended inputs.
 
-## 5. Report and hand off
+**If a temporary checker fails during validation**, suspend application. Retain its
+version, original exit and output. Diagnose with independent evidence. Correct only a
+demonstrably defective temporary checker within the unchanged approved scope, commands,
+evidence requirements, baseline and uninterrupted safe window. Prove the correction accepts
+the legitimate case and rejects a real violation; rerun all affected checks on the actual
+baseline and candidate as applicable. Only successful fresh results count. Real check failures
+(including baseline), drift, lost exclusivity, unsafe effects, ambiguous diagnosis or incomplete
+required evidence stop affected application. Changed plans and interrupted runs require fresh
+approval before further writes.
 
-Give one complete report, including on no-op or stopped runs. Mark unavailable evidence
-explicitly. Include rules, requested and actual scope, exclusions, uncertainties and reasons,
-safe examples, and this comparison over the **same files** including unchanged ones.
+## 3. Apply or reconcile
+
+- Before the first live write persist both images, their digests, planned scratch paths and
+  writer identities in the approved private recovery location, accessible after worker loss.
+  Prefer synchronous writes; record each helper's identity before it can write and observed
+  exits as they occur.
+- Confirm frozen inputs and index with only accounted changes before application, before
+  **each** write (including scratch creation, replacement and recovery), and at completion
+  under the uninterrupted window. Allow only verified own changes. Preserve required metadata;
+  write to private, exclusive same-directory scratch, then set required metadata and
+  use checked whole-file atomic replacement. Verify
+  installed bytes and metadata. Never stage, reset or overwrite unrelated work. Compare the
+  final scoped diff against frozen bytes including untracked targets; verify unrelated and
+  index state. Leave unapplied anything that cannot be safely checked or installed.
+- On partial failure stop forward writes. Reverse only verified own replacements whose
+  exact postimages still match under the same safe window, checks and atomic method.
+  If uncertain, stop writes and preserve evidence.
+- On interruption or worker loss, keep other writers paused until **all** write-capable
+  processes are confirmed stopped (recorded identities with start times and observed exits
+  for the known writer set; CLI exit alone is insufficient). Uncertain termination is blocked.
+  Then reconcile read-only, via fresh coder without write marker for Lead or resumed direct
+  coder. Verify saved images against approved baseline and candidate digests; classify
+  each live path as applied, untouched, divergent or unknown (missing or suspect evidence).
+  List residual scratch and
+  preserve evidence. No automatic replay, restore or cleanup; further writes need fresh approval.
+
+Release the pause as soon as writers have stopped and the state is safely reconciled,
+including on a stop before application. Replan outside the window.
+
+## 4. Report and review
+
+Report even on no-op or stopped runs. Include scope, exclusions, preserved cases, uncertainties,
+candidate results and actual live outcomes, commands, skips, defects, original failures,
+diagnoses, controls, reruns, recovery and remaining changes.
 
 | File | Before | Live after | Removed (net) | Evidence |
 |---|---:|---:|---:|---|
-| Each path | count | count | difference | line inventories or exact recount command |
+| Each path | count | count | difference | language-aware inventory or recount command |
 | Total | sum | sum | difference | method and coverage |
 
-Count each physical line containing actual comment text or a comment delimiter once. Include
-inline, protected and multiline comments. Exclude literal data and blank lines without comment
-text or delimiters. Use language-aware counts. Never turn unknowns into zeros.
+Count physical lines with actual comment text or delimiters once on the same files, including
+unchanged files and protected lines. Exclude literal data and blank lines without comment text
+or delimiters. Unknown stays unknown.
 
-Separate candidate results from live observations. Give exact commands, outcomes, failures,
-skips, gaps, drift, recovery and remaining changes. Pass the cleanup-only comparison from
-frozen working bytes to live files to the independent reviewer alongside normal working-tree
-scope. Git diff alone mixes in existing work and can omit untracked files. Keep normal review,
-relay, fix approval and handoff gates. Retain private evidence through verified handoff, then
-dispose of it safely once resolved.
+Pass the cleanup-only frozen-byte to live diff alongside normal scope to independent review.
+Keep normal review relay, fix approval, loud partial-coverage, closure and verified handoff
+gates. Retain private evidence through resolution and verified handoff, then dispose safely.

@@ -20,15 +20,18 @@ In a Lead session, `$fkit-status` asks the Producer for a status report and
 Start `fkit coder` and enter `$fkit-reduce-comments src`. Supply project-relative files or
 directories. Use `.` only to request the whole project. In `fkit lead` say “Remove redundant
 code comments in src.” Lead delegates planning to a coder and shows you the full plan.
-After live approval Lead sends that plan and your exact approval to a fresh coder to edit.
-The direct coder also waits for explicit plan approval. Normal review still applies.
+On both routes the coder checks exact edits, references and any required independent
+assessments while writers continue. Normal plan review settings apply. Review the edits,
+file list, local rules, checks and private recovery location before approving the full plan.
 
-Review the file list, local rules, checks and private recovery location. Agree when other
-writers will pause, including editors, watchers and Git jobs. Without exclusive access the
-candidate stays unapplied. The coder checks disposable copies first and reports per-file
-counts, exclusions, preserved comments, failures and gaps. If interrupted, keep writers
-paused until the coder confirms all helpers stopped and reconciles the files. Further
-writes need fresh approval. Lead task-folder delegation requires SHA-1 Git plan carry.
+After explicit live approval and handoff checks, separately confirm when editors, watchers
+and Git jobs are paused. Lead sends the unchanged plan, your exact approval, evidence and
+window confirmation to a fresh coder. Lead task-folder delegation requires SHA-1 Git plan
+carry. The coder rechecks inputs, verifies the approved edits and tests disposable baseline
+and candidate copies before applying. Changed inputs or edits need a new plan and approval
+outside the pause. If interrupted, keep writers paused until all helpers stop and the coder
+reconciles the files. Further writes need fresh approval. Expect per-file counts, exclusions,
+preserved comments, failures and gaps, plus independent final review.
 
 **Upgrade note.** If you already own `.agents/skills/fkit-reduce-comments/SKILL.md` without
 the generated marker, Codex setup or startup refuses to overwrite it. Preserve and relocate

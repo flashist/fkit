@@ -4,7 +4,7 @@
 
 .claude/settings.local.json
 
-# fkit-managed local state — role settings, intake, tmp (re-created by fkit-claude-init.sh)
+# fkit-managed local state — role settings, intake, tmp
 .fkit/
 
 # Per-run Codex home dir (transient, machine-specific)

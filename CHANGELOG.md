@@ -11,10 +11,21 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Comment cleanup checks exact edits, external references and required independent assessments
+  before plan approval. Confirm the writer pause separately after approval. Build verifies
+  the approved bytes and tests both disposable copies. Drift stops application.
+
 - In `fkit coder` use `$fkit-reduce-comments src` or ask Lead to remove redundant
   code comments in a named scope. The coder waits for plan approval, checks disposable
   copies and reports before/after counts. An owner-managed Codex skill with the same
   name can block startup. See the [upgrade note](codex/README.md#reduce-redundant-code-comments).
+
+- Comment reduction now checks supplemental verification helpers on disposable controls before
+  validation, accounting for expected copy and install effects while preserving the stop gates.
+
+- Comment reduction uses a shorter shared procedure for direct and delegated work. A proven
+  temporary checker defect can be corrected within the approved plan and safe window; affected
+  checks must pass again before application.
 
 - Eligible Codex Lead sessions can show the working project's AI Board link
   when answering the first message after a completed text-only greeting.

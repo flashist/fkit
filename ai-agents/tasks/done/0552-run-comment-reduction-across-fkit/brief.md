@@ -10,7 +10,7 @@ Sprint 16
 3
 
 ## Status
-🔄 In progress
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder

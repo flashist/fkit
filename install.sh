@@ -5,10 +5,10 @@
 #
 # It installs fkit's resources (the agents, skills, scaffold, and launcher) to ~/.local/share/fkit and
 # a `fkit` launcher to ~/.local/bin. After that, run `fkit` inside ANY project directory: it sets the
-# project up if needed and opens the team menu. Idempotent — re-run to update.
+# project up if needed. Fresh projects start with the producer. Others show the role menu.
 #
-# You only need this one-liner ONCE. After that `fkit` keeps itself current: `fkit update` re-runs this
-# script with the source and paths recorded in .version, and a normal `fkit` does a throttled check and
+# Re-running is idempotent. `fkit update` defaults to this install and the source and bin in .version.
+# A normal `fkit` startup from a remote install does a throttled check and
 # tells you when a newer version is published. It never updates itself behind your back.
 #
 # A checkout install (--local) tracks its source directory. New role sessions default to Codex.
@@ -86,8 +86,8 @@ if [ -f "$src/codex/fkit.mjs" ]; then
   cp "$src/bin/fkit" "$SHARE/bin/fkit"
   chmod +x "$SHARE/bin/fkit"
 fi
-# Remove the retired Omnigent flavor from any pre-existing install (ADR-009). This is what makes an
-# upgrade from an older fkit clean rather than leaving a dead runtime behind on disk.
+# Upgrades must not leave the retired Omnigent runtime behind (ADR-009).
+
 rm -rf "$SHARE/omnigent"
 # The read-only board (ADR-058) sits beside claude/, where the reader finds dashboard.sh.
 # A ref without it leaves no stale copy behind.
@@ -99,10 +99,10 @@ if [ -f "$src/bin/fkit-board.mjs" ] && [ -f "$src/vendor/aiboard/index.html" ]; 
   cp -R "$src/vendor/aiboard" "$SHARE/vendor/aiboard"
 fi
 
-# 1b. record the installed version so `fkit` can show it at startup and tell when a newer one is
-#     published (self-update compares this sha against $REPO@$REF's head). Prefer git; fall back to the
-#     GitHub API via curl. The human-readable version is the repo-root VERSION file (single source of
-#     truth, kept in sync with package.json by bin/release.mjs).
+# 1b. record the installed version for the startup SHA comparison.
+#     VERSION is authoritative. bin/release.mjs keeps package.json in sync.
+#     Remote SHA lookup prefers git and uses the GitHub API via curl if git is absent.
+
 resolve_sha() {
   if command -v git >/dev/null 2>&1; then
     git ls-remote "https://github.com/$REPO.git" "$REF" 2>/dev/null | awk 'NR==1{print $1}'
@@ -131,7 +131,7 @@ echo "✓ Installed fkit v${ver:-?} ($(printf %s "${sha:-unknown}" | cut -c1-7))
 # Keep the legacy exec fallback so older refs and update provenance remain readable.
 #    The "Reinstall:" hint puts the variables AFTER the pipe, on the `sh` that runs the installer, so a
 #    reinstall keeps this install's source and paths (task 0481). Known limit: a path containing `'`
-#    breaks the printed command (and one with `"` or `$` already breaks the `exec` line below).
+#    breaks the printed command.
 mkdir -p "$BIN"
 SHARE_Q="$(printf %s "$SHARE" | sed 's/[\\$`"\\]/\\&/g')"
 BIN_Q="$(printf %s "$BIN" | sed 's/[\\$`"\\]/\\&/g')"
