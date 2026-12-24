@@ -22,8 +22,11 @@ The brief reports zero open review findings through round 16 and 2/2 installed s
 
 The initial hold on `0554` ended with the later separate owner request recorded on the archived board. (agent-closed — not owner-verified)
 
+The committed board confirms the same activation boundary and the later separate pickup of `0554`. The brief requires project-specific cleanup, including recovery after cancellation or crashes. The final synthetic pair covers activation and opt-out.
+
 ## Related
 
 - [[tasks/sprint-15-ai-board-improvements]]
 - [[tasks/investigate-automatic-ai-board-availability-at-fkit-startup]]
 - [[tasks/show-the-working-projects-ai-board-link-at-lead-startup]]
+- [[tasks/stabilize-the-automatic-readers-stalled-transfer-test]]

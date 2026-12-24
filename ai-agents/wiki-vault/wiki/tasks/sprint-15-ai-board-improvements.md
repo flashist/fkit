@@ -10,11 +10,11 @@ Open several projects through one installed `fkit board` server, with a picker a
 
 ## Key Changes
 
-The dependency order was `0549` → `0553` → `0556` → `0554`. The shared manual reader came first. The startup study led to separate approval for active-session availability. The owner separately requested the link message. Lead checked the installed evidence before pickup.
+The dependency order was `0549` → `0553` → `0556` → `0554`. The shared manual reader came first. The startup study led to separate approval for active-session availability. The owner separately requested the link message after the initial hold. Lead checked the installed evidence before pickup.
 
 ## Outcome
 
-The archived board and all four rows are done (agent-closed — not owner-verified). Commit `5e3c17d` still showed the sprint in progress with `0556` and `0554` in Backlog. The closure comes from the working-tree archive.
+The archived board and all four rows are done (agent-closed — not owner-verified). Commit `5e3c17d` still showed the sprint in progress with `0556` and `0554` in Backlog. The archive first appeared in the working tree and is now recorded at `df30d27`.
 
 The owner accepted automatic activation for eligible initialized projects on macOS with Codex CLI 0.177.4 after a successful top-level text-only turn. It defaults on and can be disabled in FKit settings. Use `fkit board` manually elsewhere. The Lead link depends on live project verification. The two final synthetic checks covered enabled and disabled activation. Authenticated checks ran earlier and the full plan checks were not repeated.
 

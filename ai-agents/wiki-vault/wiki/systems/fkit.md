@@ -1,7 +1,7 @@
 # fkit
 
 **Layer**: shared
-**Key files**: `bin/fkit`, `codex/README.md`, `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
+**Key files**: `ai-agents/knowledge-base/architecture.md`, `ai-agents/sprints/backlog.md`, `bin/fkit`, `codex/README.md`, `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
 
 ## Summary
 fkit is a **team of seven role-scoped AI agents for software development** — producer, coder, reviewer, adversarial reviewer, architect, wiki librarian, and an **orchestrating lead** — that a developer installs once and then runs inside their own project. It is **not an application**: no build step, no server, no database, no runtime state outside files, and no test suite.
@@ -38,6 +38,10 @@ Each role is one file — `claude/agents/fkit-<role>.md`: YAML frontmatter (`nam
 **The tool-allowlist posture was deliberately reversed on 2026-07-18** ([[decisions/adr-022-tools-unrestricted-except-adversarial-reviewer]], implemented by [[tasks/relax-tool-allowlists-except-adversarial-reviewer]]): the six Claude-side agents now carry **no `tools:` line at all** — they inherit every Claude Code tool (`WebSearch`, `LSP`, `AskUserQuestion`, …) — and role separation for them rests on **prompts + the skill hook**, accepted knowingly. **Exactly one structural tool wall remains, and it is deliberate: the adversarial reviewer's** (`Read, Grep, Glob, Bash, Skill` — no Write/Edit/Agent), which keeps *"the second opinion never touched the code it judges"* a structural fact at any spawn depth. *(The doc refresh, Sprint 2 task 58, is now **Done** — [[tasks/refresh-architecture-docs-for-tool-relaxation]]; verified 2026-07-19, the "strongest boundary in the system" language is gone from `architecture.md`, `PROJECT.md` and `CLAUDE.md`.)*
 
 ⚠️ **A tension worth naming, because the next ADR walks into it.** The one surviving tool wall exists because unrestricted tools were judged **unacceptable for one role** — yet [[decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester]] authorizes a tester whose entire justification is a **deliberately unhardened, network- and write-enabled envelope**, and declines to bound it. ADR-028 records this tension against itself rather than resolving it.
+
+### Skill inventory at `df30d27`
+
+The Claude procedure inventory now totals **29**. Architecture §§1, 3 and 4.2 agree, resolving the earlier 26/28 discrepancy recorded below. The coder row now includes `reduce-comments` alongside planning, both review-processing procedures and the single-task loop. The producer row includes both sprint movers. The dated counts and older table below document earlier inventories.
 
 ### The 25 skills
 
@@ -104,6 +108,10 @@ There is no fkit daemon, no root agent, no session broker, no message bus. **Cla
 **The hook layer is now four scripts** (`claude/*.sh`, wired by `build_settings()` and verified against the tree 2026-07-26): `skill-ownership-hook.sh` (`PreToolUse`, ADR-018 — the role lock), `turn-completion-hook.sh` (`Stop`, ADR-030 — the turn-completion contract), `askuserquestion-marker-hook.sh` (`PreToolUse` — the turn-scoped marker feeding the Stop hook's check A), and `shiploop-marker-hook.sh` (`UserPromptExpansion` — the authoritative ship-loop skip signal, [[tasks/transcript-independent-ship-loop-skip-signal]]).
 
 Sessions are **role-locked**, and cross-role work is a **consult**, never a role switch — see [[systems/role-locked-sessions]]. Install, the launcher, and self-update: [[systems/install-and-self-update]]. The Codex second opinion: [[systems/review-and-model-diversity]].
+
+### Backlog at `df30d27`
+
+The standing Backlog board added two unranked rows. `0557` proposes automatic selection of a distinct OpenAI model for Codex adversarial review. `0562` proposes delegating single-task shipping from Codex Lead to Coder. Both await scheduling. The board also retains the six narrower cleanup tasks `0509` and `0511`–`0515`.
 
 ### Data model — everything is a file in git
 There is no database. The **`ai-agents/` tree is the entire coordination state**: `knowledge-base/` (see [[systems/knowledge-base-structure]]), `sprints/`, `tasks/{backlog,done,cancelled}/`, and `wiki-vault/` (this wiki).
@@ -334,3 +342,5 @@ This is recorded because it explains things that would otherwise look arbitrary:
 - *Added 2026-10-10 (sync `3915417`→`79a7dbf`):* [[tasks/make-the-lead-hand-a-code-level-why-question-to-a-spawned-coder-instead-of-tracing-code-itself]] · [[tasks/make-a-later-sprint-blocker-visible-0492-0495]] — the lead never diagnoses; later-sprint blockers made visible
 - *Added 2026-10-14 (sync `79a7dbf`→`baf6a4e`):* [[tasks/answer-a-question-typed-into-a-question-dialog-in-full-and-do-not-re-ask-in-the-same-turn]] — `0504`: every Claude-side role prompt now carries an *Asking the owner* paragraph (the standing option, byte-exact), and a non-choice reply is never consent
 - *Added 2026-10-23 (sync `96c7263`→`5ccf2c2`):* [[decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only]] · [[decisions/adr-058-the-read-only-board-reader-ships-to-every-fkit-user-as-fkit-board-ahead-of-the-merge]] · [[tasks/give-the-codex-adversarial-prompt-a-task-keyed-path]] · [[tasks/port-aiboard-to-node-in-board-the-adr-052-phase-2-tasks-0417-0423]]
+- [[tasks/reduce-redundant-code-comments-on-demand]]
+- [[tasks/run-comment-reduction-across-fkit]]

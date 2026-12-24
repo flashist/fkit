@@ -4930,3 +4930,32 @@ Task 0380: partial — not ready to close
 - Updated related page: [[wiki/tasks/investigate-automatic-ai-board-availability-at-fkit-startup]] links the study to the separately approved implementation.
 - Targeted lint: 3 sources, 2 pages created, 2 updated. Across both passes, 16 distinct sources, 8 pages created and 8 existing pages updated. All 16 indexed once, 173 outgoing page links resolved and reciprocal. Live archive and brief paths checked.
 - Scope: eligible initialized projects on macOS with Codex CLI 0.177.4 after a successful top-level text-only turn. Manual `fkit board` elsewhere. Post-R16 synthetic activation checks passed 2/2. Authenticated and full plan checks were not repeated. Integrated trusted hooks and private isolation were outside the final checks. The 0554 brief records pickup evidence without results for its link scenarios.
+
+## 2026-12-24 — ingest
+- Sync window: `5e3c17dee57d9afc1c6846da266162753ed9f20c` → HEAD (`df30d278539ad11b10b7de594bb376e6dfd684f9`)
+- Changed source files detected: 15 eligible of 58 distinct AMR paths.
+- Ingested: `ai-agents/knowledge-base/architecture.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/knowledge-base/conventions/README.md` → updated [[wiki/systems/knowledge-base-structure]]
+- Ingested: `ai-agents/knowledge-base/conventions/code-comments.md` → updated [[wiki/systems/knowledge-base-structure]]
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/sprints/done/sprint-15.md` → updated [[wiki/tasks/sprint-15-ai-board-improvements]]
+- Ingested: `ai-agents/sprints/sprint-16.md` → updated [[wiki/tasks/sprint-16-reducing-code-comments]] from the HEAD snapshot, in progress with seven closed rows. See the separate archive ingest below.
+- Ingested: `ai-agents/tasks/done/0550-reduce-redundant-code-comments-on-demand/brief.md` → created [[wiki/tasks/reduce-redundant-code-comments-on-demand]]
+- Ingested: `ai-agents/tasks/done/0551-make-code-comments-exceptional-in-coder-instructions/brief.md` → created [[wiki/tasks/make-code-comments-exceptional-in-coder-instructions]]
+- Ingested: `ai-agents/tasks/done/0552-run-comment-reduction-across-fkit/brief.md` → created [[wiki/tasks/run-comment-reduction-across-fkit]]
+- Ingested: `ai-agents/tasks/done/0554-show-the-working-projects-ai-board-link-at-lead-startup/brief.md` → updated [[wiki/tasks/show-the-working-projects-ai-board-link-at-lead-startup]]
+- Ingested: `ai-agents/tasks/done/0556-make-ai-board-available-during-active-fkit-sessions/brief.md` → updated [[wiki/tasks/make-ai-board-available-during-active-fkit-sessions]]
+- Ingested: `ai-agents/tasks/done/0558-prevent-false-stops-in-comment-reduction-verification/brief.md` → created [[wiki/tasks/prevent-false-stops-in-comment-reduction-verification]]
+- Ingested: `ai-agents/tasks/done/0559-simplify-the-comment-reduction-workflow/brief.md` → created [[wiki/tasks/simplify-the-comment-reduction-workflow]]
+- Ingested: `ai-agents/tasks/done/0560-check-comment-reductions-before-approval/brief.md` → created [[wiki/tasks/check-comment-reductions-before-approval]]
+- Ingested: `ai-agents/tasks/done/0561-stabilize-the-automatic-readers-stalled-transfer-test/brief.md` → created [[wiki/tasks/stabilize-the-automatic-readers-stalled-transfer-test]]
+- Updated related pages: [[wiki/tasks/add-a-why-not-what-code-comment-rule-and-remove-the-rules-that-contradict-it]] and [[wiki/tasks/clean-up-existing-code-comments-pilot-launcher-init-heal-0507-0508-0510]].
+- Skipped: three Backlog briefs and 40 sibling plan, plan-review, worklog and review files. The two new Backlog rows are covered through the board.
+- Targeted lint: 7 pages created, 8 updated. All 15 indexed once. All 478 outgoing links resolved and reciprocal. The moved Sprint 16 source resolved at HEAD. All other source files matched the working tree.
+- Evidence limits: the 0552 brief gives no final measurements or residual breakdown. The 0561 results cover a temporary fixture. The 0554 brief records pickup, and the final 0556 synthetic pair covers activation and opt-out only.
+
+## 2026-12-24 — ingest
+- Separate working-tree ingest outside the Git window. The producer archived Sprint 16 after HEAD. The archive is uncommitted. Watermark remains `df30d278539ad11b10b7de594bb376e6dfd684f9`.
+- Ingested: `ai-agents/sprints/done/sprint-16.md` → updated [[wiki/tasks/sprint-16-reducing-code-comments]]
+- The page and index now record closure on 2026-12-24 with seven tasks done (agent-closed — not owner-verified) and no rollover. The HEAD snapshot remains historical context.
+- Targeted lint: 1 source, 0 pages created, 1 updated. Checked all seven archive brief paths and backlinks. Across both passes, 16 sources, 7 pages created and 8 existing pages updated. All 15 pages indexed once, 478 outgoing links resolved and reciprocal. Current source paths checked.

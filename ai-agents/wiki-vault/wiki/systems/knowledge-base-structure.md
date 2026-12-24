@@ -1,7 +1,7 @@
 # Knowledge-Base Structure
 
 **Layer**: shared
-**Key files**: `ai-agents/knowledge-base/PROJECT.md`, `ai-agents/knowledge-base/architecture.md`, `ai-agents/knowledge-base/conventions/README.md`, `ai-agents/knowledge-base/decisions/`, `ai-agents/knowledge-base/incidents/README.md`, `ai-agents/knowledge-base/reports/README.md`, `ai-agents/knowledge-base/history/README.md`
+**Key files**: `ai-agents/knowledge-base/PROJECT.md`, `ai-agents/knowledge-base/architecture.md`, `ai-agents/knowledge-base/conventions/README.md`, `ai-agents/knowledge-base/conventions/code-comments.md`, `ai-agents/knowledge-base/decisions/`, `ai-agents/knowledge-base/incidents/README.md`, `ai-agents/knowledge-base/reports/README.md`, `ai-agents/knowledge-base/history/README.md`
 
 ## Summary
 `ai-agents/knowledge-base/` is fkit's durable project memory, and it is **filed by kind**. Its root holds **exactly two documents** — `PROJECT.md` (*what we are building*) and `architecture.md` (*how it is built*) — the project-defining pair. Everything else lives in a folder that says what kind of thing it is.
@@ -150,6 +150,12 @@ the option to every user). ⛔ **Prose plus a presence test** (words, not obedie
 > `ai-agents/`). And task `0472` added dated correction notes to five `reports/` files and ADRs 033/049/052 — the
 > append-only, text-left-byte-identical pattern this page describes. → [[tasks/tidy-fkits-documents-after-adr-052-machine-paths-stale-pointers-adr-049-oqs]]
 
+### Current comment rule at `df30d27`
+
+The conventions catalog and `code-comments.md` now direct authors to use clear structure and precise names by default, even in heavily commented files. The October rule below records the earlier wording. Public visibility alone no longer calls for a doc comment. Optional public docs explain a contract the signature cannot express.
+
+Keep an essential reason to one or two lines. Use a named or ID-based pointer for longer explanations. Fix or remove stale comments in the same edit. Preserve legal notices, technical directives, required anchors and full project-mandated documentation. This applies to source, scripts, tests and configuration. Existing comments outside an edit require separate cleanup. Enforcement is through shared rules, the coder prompt and review. The catalog still lists this convention among the six requiring byte-identical copies.
+
 ### A thirteenth convention — `code-comments.md` *(measured 2026-10-15, sync `baf6a4e`→`96c7263`)*
 
 ⭐ **Code comments say WHY, never WHAT** — at most 1–2 lines; a longer reason goes to the knowledge base with a one-line
@@ -290,3 +296,5 @@ A new `## The merit statement` section, **dual-homed byte-identically**, recordi
 - *Added 2026-10-14 (sync `79a7dbf`→`baf6a4e`):* [[tasks/answer-a-question-typed-into-a-question-dialog-in-full-and-do-not-re-ask-in-the-same-turn]] — `0504`, the twelfth convention (`asking-the-owner.md`)
 - *Added 2026-10-15 (sync `baf6a4e`→`96c7263`):* [[tasks/add-a-why-not-what-code-comment-rule-and-remove-the-rules-that-contradict-it]] — `0506`, the thirteenth convention (`code-comments.md`) · [[tasks/document-how-depends-on-lines-are-read-in-the-dependency-declaration-form-page]] — `0501`, the reading-rules section in `dependency-declaration-form.md` · [[tasks/fix-nine-stale-line-cites-and-claims-found-during-sprint-10]] — `0496`, dated notes on three ADRs
 - *Added 2026-10-23 (sync `96c7263`→`5ccf2c2`):* [[decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only]] · [[decisions/adr-058-the-read-only-board-reader-ships-to-every-fkit-user-as-fkit-board-ahead-of-the-merge]] · [[tasks/clean-up-existing-code-comments-pilot-launcher-init-heal-0507-0508-0510]] — the comment rule applied to existing code
+- [[tasks/make-code-comments-exceptional-in-coder-instructions]]
+- [[tasks/reduce-redundant-code-comments-on-demand]]

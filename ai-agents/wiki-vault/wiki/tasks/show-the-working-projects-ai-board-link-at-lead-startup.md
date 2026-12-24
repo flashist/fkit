@@ -18,6 +18,8 @@ Activation requires a successful top-level text-only turn on the supported setup
 
 The owner separately requested this task on 2026-12-17. Lead checked the study, implementation approval and installed activation evidence before pickup. The brief records those prerequisites. It lists two-project navigation, reuse, restart and failure checks without reporting their results. (agent-closed — not owner-verified)
 
+The committed Sprint 15 board confirms the separate pickup. The installed activation evidence covers the prerequisite, with link navigation and failure scenarios still listed as checks in the brief.
+
 ## Related
 
 - [[tasks/sprint-15-ai-board-improvements]]
