@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FKit — Engineering AI Agent Teams | Mark Dolbyrev</title>
+<meta name="description" content="How Mark Dolbyrev designed FKit to coordinate specialized AI coding agents, enforce review boundaries and make software delivery traceable.">
+<meta name="theme-color" content="#101610">
+<meta property="og:title" content="FKit — Engineering AI Agent Teams">
+<meta property="og:description" content="An open-source AI agent orchestration framework and engineering case study by Mark Dolbyrev.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fkit-case-styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="wordmark" href="#main" aria-label="FKit case study home"><span class="prompt">&gt;_</span> fkit<span class="brand-period">.</span></a>
+    <nav aria-label="Page sections">
+      <a href="#workflow">Workflow</a><a href="#decisions">Decisions</a><a href="#evidence">Evidence</a><a href="#contribution">My role</a>
+    </nav>
+    <a class="github-link" href="https://github.com/flashist/fkit" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </div>
+</header>
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">OPEN-SOURCE ENGINEERING CASE STUDY</p>
+      <h1 id="hero-title">Engineering<br class="desktop-break"> AI agent <span>teams.</span></h1>
+      <p class="lead">FKit turns disconnected AI coding sessions into a coordinated software engineering workflow: one lead, specialized roles, independent review and a persistent record of decisions.</p>
+      <div class="author"><span>Mark Dolbyrev</span><span class="author-divider"></span><span>Creator &amp; architect</span><span class="author-divider"></span><span>2026</span></div>
+      <div class="hero-actions"><a class="button primary" href="https://github.com/flashist/fkit" target="_blank" rel="noopener noreferrer">Explore the repository</a><a class="button secondary" href="#evidence">Technical evidence</a></div>
+    </div>
+    <figure class="promo" id="promo">
+      <div class="video-shell"><div class="video-title"><span class="terminal-dots"><i></i><i></i><i></i></span><span>FKit promo</span><span class="video-length">01:18</span></div>
+        <video controls playsinline preload="metadata" poster="fkit-promo-poster.jpg" aria-label="FKit motion-design promo, October 2026">
+          <source src="fkit-promo-oct-2026.mp4" type="video/mp4">
+          Your browser does not support embedded video. <a href="https://github.com/flashist/fkit#see-it-in-action">Watch on GitHub</a>.
+        </video>
+      </div>
+      <figcaption><div><span>October 2026 · v0.3.1 overview</span></div><a href="https://github.com/flashist/fkit#see-it-in-action" target="_blank" rel="noopener noreferrer">Original on GitHub</a></figcaption>
+      <p class="fine">The original 78-second introduction illustrates the core concepts. It is not a live demo or a specification of the latest release.</p>
+    </figure>
+  </section>
+  <section class="summary-band" aria-label="Project at a glance">
+    <div class="wrap stats">
+      <div><strong>7</strong><p>Specialized roles</p><small>Public October snapshot</small></div>
+      <div><strong>343<span>/343</span></strong><p>Targeted tests passed</p><small>Reproduced on a pinned commit</small></div>
+      <div><strong>~10</strong><p>Projects in my own use</p><small>Owner estimate · Dec 2026</small></div>
+      <div><strong>Daily</strong><p>Commercial development</p><small>First-hand use</small></div>
+    </div>
+  </section>
+  <section class="section light" id="problem">
+    <div class="wrap editorial">
+      <div><p class="eyebrow">THE PROBLEM</p><h2>From human relay<br>to engineering lead.</h2></div>
+      <div class="body-copy"><p>I started using AI regularly for programming in late 2025 and began organizing specialized agents in early 2026. Copying messages between sessions, recovering context, and finding stalled agents made me the bottleneck.</p><p>On a large live browser game, the stakes were higher: implementation, testing and review needed to be structured enough to reduce regression risk, rather than trusting one agent to approve its own work. I started FKit in spring 2026 to address that problem.</p><p class="pull">More autonomy, but not autonomy at any cost.</p></div>
+    </div>
+    <div class="wrap comparison" aria-label="Before and after coordination"><div class="compare-panel"><h3>Disconnected sessions</h3><div class="relay-diagram"><span class="person">Human relay</span><div class="relay-lines" aria-hidden="true"><i></i><i></i><i></i></div><div class="agent-row"><span>Plan</span><span>Code</span><span>Review</span></div></div><p>Manual handoffs. Repeated context. Hidden blockers.</p></div><div class="compare-panel better"><h3>FKit workflow</h3><div class="relay-diagram"><span class="person">Human owner</span><div class="single-line" aria-hidden="true"></div><span class="single-lead">Lead agent</span><div class="relay-lines" aria-hidden="true"><i></i><i></i><i></i></div><div class="agent-row"><span>Plan</span><span>Code</span><span>Review</span></div></div><p>One main conversation. Delegation. Explicit decisions.</p></div></div>
+  </section>
+  <section class="section dark" id="workflow">
+    <div class="wrap"><div class="section-head"><div><p class="eyebrow">SYSTEM DESIGN</p><h2>Seven roles. One front door.</h2></div><p>The lead coordinates the team. Specialists take narrower responsibilities and retain the evidence needed to resume work across sessions.</p></div>
+      <div class="system-map">
+        <div class="top-node"><span class="role-label">Human owner</span><span class="role-desc">Goals · decisions · approval</span></div><div class="vertical-line" aria-hidden="true"></div>
+        <div class="top-node lead-node"><span class="role-label">Lead</span><span class="role-desc">Coordination &amp; delegation</span></div><div class="vertical-line" aria-hidden="true"></div>
+        <div class="roles-grid">
+          <div class="role"><h3>Producer</h3><p>Task briefs, sprint planning and closure.</p></div>
+          <div class="role"><h3>Architect</h3><p>Design, feasibility and architectural decisions.</p></div>
+          <div class="role"><h3>Coder</h3><p>Implementation, tests and review fixes.</p></div>
+          <div class="role"><h3>Reviewer</h3><p>Independent review and recorded findings.</p></div>
+          <div class="role"><h3>Adversarial reviewer</h3><p>Separate model-based second opinion.</p></div>
+          <div class="role"><h3>Wiki librarian</h3><p>Maintained project knowledge.</p></div>
+        </div>
+        <div class="record-bar"><strong>Persistent project context</strong><span>Briefs · plans · worklogs · review ledgers · ADRs · sprint records · knowledge base</span></div>
+      </div>
+      <div class="ship-loop"><h3>Controlled task delivery</h3><ol class="flow" aria-label="Task delivery sequence"><li>Brief</li><li>Plan</li><li>Plan review</li><li class="human-step">Owner approval</li><li>Build &amp; test</li><li>Review</li><li>Close</li></ol><p class="fine">Conceptual flow from the October public snapshot; plan review was the provisional default for sprint and direct coder planning. Agent closure is distinct from owner verification.</p></div>
+    </div>
+  </section>
+  <section class="section light" id="decisions"><div class="wrap">
+    <div class="section-head"><div><p class="eyebrow">ENGINEERING DECISIONS</p><h2>Make the process<br>enforceable and inspectable.</h2></div><p>FKit's architecture reflects a practical goal: predictable collaboration with explicit responsibility, not a claim that AI can be made infallible.</p></div>
+    <article class="decision feature-decision"><div><h3>Role ownership is an executable rule</h3><p>A Claude Code <code>PreToolUse</code> hook checks whether a role owns a requested FKit skill. A coder invoking the review procedure receives a machine-readable denial. The reviewer is allowed.</p><p class="qualification">This control protects FKit's skill boundary, not every runtime action or the entire operating system.</p><a class="inline-link" href="https://github.com/flashist/fkit/blob/76c8507/claude/skill-ownership-hook.sh" target="_blank" rel="noopener noreferrer">Inspect the hook source</a></div><div class="terminal" aria-label="Illustrative code showing the observed role enforcement"><div class="terminal-top"><span>skill-ownership-hook</span><span>Observed contract</span></div><pre><code><span class="muted-code"># coder attempts review</span>
+<span class="green-code">$</span> fkit coder
+&gt; /fkit-review
+
+<span class="deny-code">DENY</span> role 'coder' does not own
+     skill 'fkit-review'
+
+<span class="muted-code"># reviewer invokes own skill</span>
+<span class="green-code">ALLOW</span> reviewer · fkit-review</code></pre></div></article>
+    <div class="decision-grid">
+      <article class="decision"><h3>Separate review from implementation</h3><p>The reviewer records findings across rounds. A Codex second opinion adds model diversity when available. Without it, reduced coverage is flagged and closure returns to the owner.</p><a class="inline-link" href="https://github.com/flashist/fkit/blob/76c8507/claude/skills/fkit-stateful-review/SKILL.md" target="_blank" rel="noopener noreferrer">Review procedure</a></article>
+      <article class="decision"><h3>Preserve context outside the chat</h3><p>Plans, worklogs, ADRs, review records, task state and shared knowledge let later sessions reconstruct the work. Task/sprint records can also be inspected in the read-only board.</p><a class="inline-link" href="https://github.com/flashist/fkit/blob/76c8507/docs/board.md" target="_blank" rel="noopener noreferrer">Board documentation</a></article>
+      <article class="decision"><h3>Native integration over premature abstraction</h3><p>My experiments with other orchestration tools exposed silent stalls that required manual session recovery. I built directly around Claude Code, then began adapting the workflow to Codex in late 2026. Portability remains a goal; native integration trades runtime-specific maintenance for control suited to my workflow.</p><p class="qualification">The examined public version defaults to Claude Code. The Codex-first working version is separate.</p></article>
+    </div>
+  </div></section>
+  <section class="section dark evidence-section" id="evidence"><div class="wrap">
+    <div class="section-head"><div><p class="eyebrow">REPRODUCIBLE VALIDATION</p><h2>Test the control.<br>Then break it on purpose.</h2></div><p>Targeted deterministic tests ran on December 25, 2026 against an isolated extraction of <a href="https://github.com/flashist/fkit/tree/76c8507" target="_blank" rel="noopener noreferrer">commit <code>76c8507</code></a> (October 28, 2026).</p></div>
+    <div class="evidence-grid"><div class="test-result"><div class="test-main"><span>343</span><span class="test-total">/343</span></div><div class="test-bar" role="img" aria-label="All 343 targeted tests passed"><span></span></div><p><strong>Tests passed</strong><span>0 failures · 0 skips · 5.68s</span></p><div class="test-tags"><span>Role enforcement</span><span>Turn completion</span><span>Ship-loop markers</span><span>Board model &amp; store</span></div></div><div class="negative-control"><p class="eyebrow">NEGATIVE CONTROL</p><h3>Intentional regression detected.</h3><p>A disposable copy of the hook was changed to allow a coder to invoke <code>fkit-review</code>. The selected assertion failed, because the expected denial was absent. The original repository was untouched.</p><p class="result-label"><span aria-hidden="true">✓</span> Expected test failure</p></div></div>
+    <details class="reproduce"><summary>Reproduce the targeted test run</summary><div class="repro-inner"><p>Node.js v22.19.0. Check out the pinned repository revision and run the following five test files:</p><pre><code>node --test \
+  test/skill-ownership-hook.test.js \
+  test/turn-completion-hook.test.js \
+  test/shiploop-marker-hook.test.js \
+  test/board/model.test.js \
+  test/board/store.test.js</code></pre><a href="https://github.com/flashist/fkit/tree/76c8507/test" target="_blank" rel="noopener noreferrer">Inspect the test source</a></div></details>
+    <p class="fine evidence-note">Scope: selected automated tests, not a full CI suite or a live agent benchmark. These results do not establish model accuracy, productivity gains or production safety. The local Codex-first version is not the tested snapshot.</p>
+  </div></section>
+  <section class="section light" id="contribution"><div class="wrap">
+    <div class="section-head"><div><p class="eyebrow">PERSONAL CONTRIBUTION</p><h2>I design the system.<br>Agents implement it.</h2></div><div class="identity"><strong>Mark Dolbyrev</strong><span>Independent software engineer<br>Creator and architect of FKit</span><a href="https://github.com/flashist" target="_blank" rel="noopener noreferrer">GitHub profile · flashist</a></div></div>
+    <div class="contribution-grid"><div class="body-copy"><p>I originated FKit and define its architecture, role structure, delegation model, review and closure process, task management, and runtime integration strategy. I adopted an existing agent-oriented knowledge-base convention rather than inventing it.</p><p>I define requirements, direct specialist agents, evaluate technical decisions, guide testing and debugging, and validate the system on real projects. AI agents write and modify the source code under my direction; I do not write or patch FKit's code manually.</p><p>The interface between AI autonomy and engineering accountability is the part of the system I am most interested in.</p></div><div class="experience"><h3>Practical experience with FKit</h3><div><strong>~10 projects</strong><p>My own daily commercial use, including browser games and other software. FKit has supported projects from concept to release and a migration of an existing large live game.</p></div><div><strong>External project usage</strong><p>Reported use by a non-programmer spans an estimated 10–20 projects, with positive feedback on the FKit workflow.</p></div><div><strong>Observed improvements</strong><p>Longer autonomous work, fewer manual interventions, better context continuity and clearer visibility across projects.</p></div><p class="fine">Owner estimates and qualitative observations; no controlled productivity benchmark yet.</p></div></div>
+  </div></section>
+  <section class="section dark next-section"><div class="wrap editorial"><div><p class="eyebrow">NEXT ENGINEERING QUESTION</p><h2>Does the team outperform<br>a single agent?</h2></div><div class="body-copy"><p>I would compare both approaches on identical tasks with matched model access, starting repositories, acceptance tests and resource budgets.</p><ul><li>Successful task completion and defects</li><li>Human interventions and time to acceptance</li><li>Model usage and cost</li><li>Stalls and failed handoffs</li></ul><p class="fine">This evaluation is planned, not yet performed.</p></div></div></section>
+  <section class="final-cta"><div class="wrap"><div><h2>Explore FKit.</h2><p>Open-source under MIT. Read the repository, inspect the workflow, and watch the project introduction.</p></div><div class="hero-actions"><a class="button primary" href="https://github.com/flashist/fkit" target="_blank" rel="noopener noreferrer">View on GitHub</a><a class="button secondary" href="#promo">Watch the promo</a></div></div></section>
+</main>
+<footer><div class="wrap footer-inner"><a class="wordmark" href="#main"><span class="prompt">&gt;_</span> fkit<span class="brand-period">.</span></a><p>Technical case study by Mark Dolbyrev · December 2026</p><a href="https://github.com/flashist/fkit/blob/76c8507/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Release history</a></div></footer>
+</body>
+</html>
