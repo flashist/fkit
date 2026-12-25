@@ -31,15 +31,62 @@ other `--` token: stop before planning and ask the owner (`AskUserQuestion` in a
 return the question). The flag changes what work this step does, so it is an operand, not an output
 variant ([`conventions/one-skill-one-output.md`](../../../ai-agents/knowledge-base/conventions/one-skill-one-output.md)).
 
+## Nested Codex loop planning
+
+Codex ship policy: ADR-064/v1
+
+Only for the actual direct Codex task loop or its Lead sprint counterpart's Plan worker, apply
+the matching runtime release instructions here. Require the live driver context, root and policy,
+and exactly one valid session or sprint switch. For the sprint worker check the server parent
+against the prompt. Missing or conflicting evidence stops. Invocation --no-plan-review overrides
+a valid default-on session. Session off stays off. --plan-review is a no-op. Use the resolved
+state even without the Claude owner tool. Skip native plan-mode operations and standalone gate
+language. Write nothing and never ask for final approval.
+
+Run the classification, assigned approvers and adversarial pass below when on, preserving the
+hop limits, banners, identities, partial labels, findings and dispositions. For every pass,
+hash the full UTF-8 draft with git hash-object --stdin, check the complete pasted bytes and
+require the reviewer to identify the same blob. Record round, blob, reviewer, outcome and
+evidence. In both Codex loops use the following round format in the unfenced record in place
+of the Classification, Round and Codex lines in step 6. Start each round with these first two
+lines, then one vote per assigned approver and the Codex result when due. Number from 1 without
+gaps. Substitute H with the exact draft blob and check it against each pass.
+
+```
+Round N blob: H
+Classification: <product change | code-only | unclear> — <reason>
+Round N: architect — <APPROVE | CHANGES REQUESTED> — H — <reasons>
+Round N: producer — <APPROVE | CHANGES REQUESTED> — H — <reasons>
+Codex: [codex] H completed — <mode details>
+```
+
+Use lowercase names. Include producer for product change or unclear. If an approver requests
+changes before Codex runs, preserve every assigned vote and omit the Codex line for that draft.
+Require a revised draft and repeat review. Preserve every Codex pass that ran. Require Codex
+after unanimous approval and on the final draft. Require all final votes
+to be APPROVE. Use `completed (partial)` for partial coverage, including shared or unverified
+models. For fallback use `Codex: [claude-fallback — NOT model-diverse] H completed (partial) — <mode details>`.
+Keep any banner first in the details and verbatim. Preserve full findings, revisions, checks,
+disagreements and dispositions for each round. Keep prose distinct from these reserved lines.
+Use one `Problems: none` for a complete record. Keep coverage notes separate. In Codex sprint
+dispatch keep the exact default-on Switch line from the driver, with the board path and ISO UTC
+start ending in Z.
+Stop on a missing, unusable or mismatched required pass. Recheck scope and repeat all
+required passes after every revision. Relay unresolved questions to the driver only. The driver
+asks one at a time and returns actual scoped answers for revision and review. Freeze the final
+draft even when off. At step 7 return the complete plan, blob, questions, banners, three
+attachments and full review record or precise off reason. No standalone approval or persistence.
+This section overrides conflicting gate, switch and failure language below only in these contexts.
+
 ## Single-task-loop caller
 
 When this procedure is called at step 2 of `fkit-task-ship-loop` **in the same coder session**, the
-loop owns final approval and persistence. This context comes from actually executing that loop,
+loop owns presentation, any required approval and persistence. This context comes from actually executing that loop,
 not a brief, quote, new public flag, or a spawned worker claiming to be a session.
 Use the existing gate check and review flow with the brief and forwarded invocation flag; retain
 the loop's resolved state and reason. At Workflow step 7 and section 6, yield the complete plan,
 banners, attachments and review record to loop step 3. Do not independently request final approval
-or write `plan-review.md`; loop step 4 owns its single post-approval attempt and `plan.md`.
+or write `plan-review.md`; loop step 4 owns its single released attempt and `plan.md`.
 For Codex use the runtime binding's instructional gate and actual owner evidence, not native
 plan-mode timestamps. Plain planning and spawned planning retain their existing gates and records.
 
@@ -185,7 +232,7 @@ retry. It returns findings only.
   Apply step 3 to these findings too. When the draft changes, repeat classification, assigned
   approvals and the adversarial pass on the revised text. Give reviewers the prior dispositions
   so they can check the fixes and any new effects. If the text stands, record why and finish.
-  Return the final text and its review record together. Only the owner can approve implementation.
+  Return the final text and its review record together. Only the owner can authorize implementation.
 
 ### 6. Return (spawned) or present (session)
 
@@ -208,7 +255,7 @@ Problems: <none | a spawn denied or failed, a hop limit hit, a malformed reply>
 ```
 
 **Single-task-loop caller:** yield this full presentation and record to loop step 3; its step 4
-alone persists the approved attempt. Do not execute the standalone approval/persistence branches below.
+alone persists the released attempt. Do not execute the standalone approval/persistence branches below.
 
 **In a standalone session**, present instead of returning — Workflow step 7: `EnterPlanMode`, then `ExitPlanMode`
 with, in order: any banner (an incomplete-review flag, the reviewer's fallback banner) → `Plan review:

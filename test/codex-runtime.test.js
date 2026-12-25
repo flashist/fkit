@@ -64,6 +64,54 @@ describe('Codex role sessions', { concurrency: 4 }, () => {
   test('public launcher preserves the terminal and excludes nested or ambiguous selections', boardLaunch);
 });
 
+test('Lead binds a writing intent in project state once through the dispatcher', async t => {
+  const project = fixture(t);
+  await project.cliAsync('setup');
+  const { root } = project;
+  const runId = randomUUID();
+  const args = [join(KIT, 'codex/server.mjs'), root, 'lead', '["lead"]', 'interactive', runId,
+    JSON.stringify({ runtime: 'codex', shipPolicy: 'ADR-064/v1' }), JSON.stringify({ kind: 'session', id: runId })];
+  const session = await ownerSession(t, project, { args });
+  const call = (name, body) => session.result(session.start(body, name));
+  assert.ok(!(await call('fkit_skill', { name: 'fkit-sprint-ship-loop' })).isError);
+  const task = '9101';
+  const folder = 'ai-agents/tasks/backlog/9101-fixture';
+  const plan = 'Write a summary.\n';
+  const brief = '## ID\n9101\n## Status\n🔄 In progress\n';
+  const hash = text => createHash('sha1').update('blob ' + Buffer.byteLength(text) + '\0').update(text).digest('hex');
+  const review = 'Plan review: off (--no-plan-review)';
+  const authority = { root: runId, task, attempt: 1, policy: 'ADR-064/v1', folder, plan: hash(plan),
+    brief: hash(brief.replace('🔄 In progress', '🔲 Backlog')), review, outcome: review,
+    execution: 'Run fixture', channel: 'fixture', utc: '2026-12-25T12:00:00Z', presented: '2026-12-25T12:01:00Z',
+    answers: [], basis: 'ADR-064' };
+  const line = 'Authority: ' + JSON.stringify(authority);
+  mkdirSync(join(root, folder), { recursive: true });
+  writeFileSync(join(root, folder, 'brief.md'), brief);
+  writeFileSync(join(root, folder, 'plan.md'), plan);
+  writeFileSync(join(root, folder, 'worklog.md'), line + '\nIn progress brief: ' + hash(brief) + '\n');
+  const state = join(root, '.fkit/state', 'ship-' + runId + '-9101-1.json');
+  const intent = randomUUID();
+  const dispatch = { task, attempt: 1, intent, phase: 'Build' };
+  const pending = { authority, status: 'In progress', decision: 'resolved',
+    dispatches: [{ role: 'coder', intent, phase: 'Build', status: 'pending' }] };
+  writeFileSync(state, JSON.stringify(pending));
+  const prompt = ['Caller: fkit-sprint-ship-loop', 'Worker role: Build', 'Intent: ' + intent, line,
+    'plan: ' + folder + '/plan.md  blob ' + authority.plan + ' (git hash-object)',
+    'Plan bytes: ' + Buffer.byteLength(plan), plan, 'Fixture only.'].join('\n');
+  const consult = () => call('fkit_consult', { role: 'coder', expectedRuntime: 'codex', prompt, dispatch });
+  const result = await consult();
+  assert.ok(!result.isError, result.content[0].text);
+  const bytes = readFileSync(state, 'utf8');
+  const { worker } = JSON.parse(bytes).dispatches[0];
+  assert.match(worker, /^[a-f0-9-]{36}$/);
+  assert.deepEqual(JSON.parse(bytes), { ...pending,
+    dispatches: [{ ...pending.dispatches[0], status: 'bound', worker }] });
+  assert.equal(readFileSync(join(root, '.fkit/tmp', 'consult-coder-' + worker + '.md'), 'utf8'), prompt);
+  assert.equal((await consult()).isError, true);
+  assert.equal(readFileSync(state, 'utf8'), bytes);
+  assert.equal(readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').length, 1);
+});
+
 async function checkSetup(t) {
   const { root, cliAsync } = fixture(t);
   writeFileSync(join(root, 'AGENTS.md'), '# Owner instructions\n');

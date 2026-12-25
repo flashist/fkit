@@ -24,6 +24,11 @@
   dated notes. The third is a second note below **§Decision item 2**, after the `0473` note. The text
   above is left byte-identical, and its count (**two**) is superseded by this line; the same
   append-only rule and the same legend apply.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below Decision 2 and Decision 7 (timing only). Only the prior site list and count are
+  superseded. All earlier sites remain, left byte-identical. The same legend, append-only rule and
+  status apply.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 ## Context
 
@@ -110,6 +115,11 @@ owner-only done-gate. It never moves a task file.**
    >
    > **Status stays `accepted`.**
 
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Direct Codex task loop only. The upfront approval requirement in D2 and its pointers yields to
+   > ADR-064 D1–3. Manual confirmation and the later judgment stops stand. The text above is left
+   > byte-identical.
+
 3. **"Walk away" is ordinary in-session turn-taking, not background delegation.** The loop stays a
    `fkit coder` **session** with the owner reachable; between gates it proceeds without waiting, and at
    an important question it **ends its turn and idles** until the owner returns to the terminal. It
@@ -166,6 +176,11 @@ owner-only done-gate. It never moves a task file.**
    leaves an accurate status (`🔲 Backlog` on plan rejection, else `🚧 Blocked — <reason>` in both the
    brief and the sprint row). `🔄 In progress` is set only *after* plan approval. The loop never sets
    `✅ Done`.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Direct Codex task loop only. For the timing of status and worklog writes, see ADR-064 D3–4. The
+   > rule is deliberately not restated here, so there is one place to keep true rather than two. The
+   > text above is left byte-identical.
 
 **Task 53 applies the single contract edit this requires:** a scoped note in `fkit-coder.md` stating
 that inside `/fkit-task-ship-loop` the coder runs autonomously by default after plan approval, with the

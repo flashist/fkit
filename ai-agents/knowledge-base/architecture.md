@@ -376,11 +376,25 @@ the owner) → `/fkit-task-done` — run by the **producer only** (ADR-033): in 
 session, or by a producer **spawned** to close, which writes the agent-closed marker. The coder can
 also run this brief-to-done sequence as **one autonomous loop**,
 `/fkit-task-ship-loop` ([ADR-019](decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md)):
-after a single up-front plan approval it runs autonomously, stopping only for the owner's important
+after the applicable plan gate it runs autonomously, stopping for the owner's important
 questions, and persists a per-task `plan.md` + `worklog.md` (ADR-020) as its durable memory. A
 **timeout that would auto-proceed past those owner questions was designed and declined** on cost —
 [ADR-024](decisions/adr-024-ship-loop-owner-question-timeout-is-not-built.md), a tombstone: the loop
 waits for a real answer rather than guessing one.
+
+**Codex ship loops** ([ADR-064](decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)).
+An interactive Lead driving the sprint loop with Codex Coder or a direct interactive Coder driving
+the task loop may continue after complete presentation and required review under existing live
+execution authority. The driver asks unresolved decisions and honors manual gates. Standalone
+planning, ordinary delegation and Claude retain their explicit gates. Resolve 0562's explicit
+approval conflict before future single-task delegation.
+
+The driver verifies the exact reviewed or opted-out draft, records release evidence before
+status changes and checks the task, board and dependencies again on resume. The live Lead
+server checks expected runtime and binds each Codex writing intent to one worker in the
+attempt record under `.fkit/state`. These checks are instructional and non-atomic. Parallel
+tasks can still race on link changes. Verification, independent code review and Producer-only
+closure remain separate gates.
 
 **4 — Review + the adversarial pass.** The reviewer runs its own pass, then assembles a
 findings-only prompt plus an inline diff into `.fkit/tmp/adversarial-prompt.md` and pipes it to

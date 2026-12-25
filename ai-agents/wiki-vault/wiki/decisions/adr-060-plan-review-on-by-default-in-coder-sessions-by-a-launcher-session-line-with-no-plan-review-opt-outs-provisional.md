@@ -3,6 +3,8 @@
 **Date**: 2026-10-24
 **Status**: accepted — provisional
 
+> **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — Direct Codex task loop, D2–3, D4.6 and D5. Stop on missing or contradictory switch lines. An invocation opt-out can override valid session-on. Session off stays off. Only plan review is skipped. Recheck scope and repeat required reviews after every revision, including owner changes. Verify release records before proceeding. Failed persistence stops work. D12’s repeated final approval rule has the two Codex loop exceptions. Standalone planning is unchanged.
+
 ## Context
 
 The owner asked for the default to cover coder sessions, the single-task ship loop and standalone planning. The October design was written around the Claude launcher and tested its assumptions with an owner-run Tier-2 probe.

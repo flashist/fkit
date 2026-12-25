@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 export class FormUnavailable extends Error {}
+export class DeliveryFailed extends Error {}
+
+const failed = () => new DeliveryFailed('Owner question delivery failed or is unverified. Stop without re-asking or using chat fallback. No answer or approval was received.');
 
 const builtins = new Map([
   ['en', { answer: 'Your answer', custom: 'Write another answer', text: 'Write your answer', explanation: 'Explain more, then ask again' }],
@@ -47,11 +50,11 @@ export class OwnerQuestions {
     const waiting = this.pending.get(message.id);
     if (!waiting) return false;
     this.pending.delete(message.id);
-    if (message.error) waiting.reject(new FormUnavailable('Owner question delivery failed or is unverified. State the limitation, list the decision and choices explicitly, and wait. No answer or approval was received.'));
+    if (message.error) waiting.reject(failed());
     else waiting.resolve(message.result);
     return true;
   }
-  async ask(args, requestId) {
+  async ask(args, requestId, timeoutMs) {
     if (this.supported) this.invoked();
     if (!args || typeof args.question !== 'string' || !args.question.trim() || args.question.length > 8000) throw Error('Expected a concise owner question');
     const options = args.options ?? [];
@@ -74,12 +77,20 @@ export class OwnerQuestions {
       const result = await new Promise((resolve, reject) => {
         const id = `fkit-owner-${randomUUID()}`;
         state.id = id;
-        this.pending.set(id, { resolve, reject });
+        const timer = timeoutMs && setTimeout(() => {
+          this.pending.delete(id);
+          reject(failed());
+        }, timeoutMs);
+        const settle = callback => value => {
+          clearTimeout(timer);
+          callback(value);
+        };
+        this.pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
         try {
           this.send({ jsonrpc: '2.0', id, method: 'elicitation/create', params: { mode: 'form', message: args.question, requestedSchema: { type: 'object', properties: { answer: field }, required: ['answer'] } } });
         } catch {
+          this.pending.get(id)?.reject(failed());
           this.pending.delete(id);
-          reject(new FormUnavailable('Owner question delivery failed or is unverified. Ask explicitly and wait. No answer or approval was received.'));
         }
       });
       if (state.cancelled) throw cancelled();
@@ -103,7 +114,7 @@ export class OwnerQuestions {
         if (typeof text.content?.answer !== 'string' || !text.content.answer.trim()) return { action: 'accept', answered: false, instruction: 'No custom answer received. Keep dependent work stopped.' };
         comment = text.content.answer;
       }
-      return { action: 'accept', answered: true, answer: choice, comment, kind, instruction: 'Relay exactly. A custom option alone, question, request for explanation, or alternative is not approval of a plan.' };
+      return { action: 'accept', answered: true, answer: choice, comment, kind, instruction: 'Relay exactly. For kind=custom use comment verbatim as the typed response. A custom option alone, question, request for explanation, or alternative is not approval of a plan.' };
     } finally {
       this.active.delete(requestId);
     }

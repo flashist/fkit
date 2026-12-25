@@ -20,6 +20,8 @@ The product thesis: AI coding assistants collapse product decisions, implementat
 
 The Codex launcher generates role-scoped procedures. Its dispatcher starts fresh consult workers and checks role ownership. Interactive coder sessions use the instructional owner gate, with the single-task loop integration recorded in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]. See [[systems/role-locked-sessions]] for access boundaries.
 
+> **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — An interactive Codex Lead driving the sprint loop with Codex Coder or a direct interactive Codex Coder driving the task loop may proceed under live authority for the exact work. Present the complete reviewed or explicitly opted-out plan, resolve outstanding decisions and honor manual confirmation. Verify the exact plan and authority records before status changes. Recheck task, row and dependencies on resume. Parallel moves can still race with these checks. Standalone planning, ordinary delegation and Claude retain explicit gates. Resolve `0562` before extending this to delegated single-task work.
+
 ## Architecture
 
 ### The seven roles *(built; an eighth is authorized — see the note above)*

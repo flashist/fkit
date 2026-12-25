@@ -10,6 +10,8 @@ The failure this exists to prevent is a same-model "second opinion": the model t
 
 **2026-12-12 update.** The public Codex runtime selects the review pair from project settings. Both reviewers can resolve to the same CLI default. A shared model, unknown diversity or unusable second opinion makes the pass visibly partial and leaves closure to the owner. The independent worker is read-only. Measured coverage needs recorded behavioral evidence. The plan-pass mode and code-review coverage are separate in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]. See `codex/README.md` for current runtime behavior. The invocation below records the earlier Claude adapter.
 
+> **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — In the two eligible Codex loops plan review still defaults on provisionally. The Architect reviews code-only changes. Product, unclear or disputed code-only changes also require the Producer. The adversarial reviewer examines the agreed plan independently. Recheck scope and repeat required passes after each revision. Present findings, checks, classification, changes and coverage notices with the final plan. A missing required pass blocks continuation. A valid plan opt-out leaves verification, independent code review, degraded close gates and Producer-only moves intact.
+
 ## Architecture
 
 ### The adversarial pass

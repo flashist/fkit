@@ -10,6 +10,8 @@ This is what makes *"the coder cannot run the reviewer's procedure"* a **fact ra
 
 **2026-12-12 update.** On the public Codex path, `fkit_roles` checks the caller’s fixed role on each skill request and generated `.agents/skills/fkit-*/` procedures expose the role’s allowed workflow. Consults start fresh workers. A caller that receives a run ID polls with `fkit_wait`. The Codex guide documents two hops for ordinary consults and a separate read-only adversarial pass. Private consult diagnostics are covered in [[tasks/explain-codex-consult-timeouts-with-a-local-run-timeline]]. The Claude hook mechanism below describes the original adapter.
 
+> **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — For automatic Codex sprint Build and Process-review the live Lead server checks runtime and supplies parent run and policy separately from worker ID. Record a unique writing intent in per-attempt `.fkit/state` outside the task. Before spawn, bind the sole matching intent for the attempt, role and phase once to the generated worker ID. Reject duplicate claims, including concurrent ones. The worker checks on entry. Record result and decision state on return. Reconcile gaps before retry or resume. These checks do not prove human consent.
+
 ## Architecture
 
 A session is locked **two ways**:

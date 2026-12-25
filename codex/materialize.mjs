@@ -8,6 +8,25 @@ import { atomicWrite, contained, localSettings, physicalRoot, ROLES } from './se
 export const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const marker = '<!-- fkit-codex-generated -->';
 const resources = join(KIT, 'claude');
+export const shipPolicy = 'ADR-064/v1';
+const shipSkills = ['fkit-sprint-ship-loop', 'fkit-task-ship-loop', 'fkit-plan-task'];
+
+export function checkShipPolicy(root, version) {
+  if (version !== shipPolicy) throw Error('Missing or mixed Codex ship policy. Stop and check launch and skill versions.');
+  const check = text => {
+    const lines = text.match(/^Codex ship policy: .*$/gm);
+    if (lines?.length !== 1 || lines[0] !== 'Codex ship policy: ' + version) throw Error('Missing or mixed Codex ship policy. Stop and check launch and skill versions.');
+  };
+  for (const role of ['lead', 'coder']) check(agent(role));
+  for (const name of shipSkills) {
+    const file = join('skills', name, 'SKILL.md');
+    const source = readFileSync(join(resources, file), 'utf8');
+    const installed = readFileSync(contained(root, join(root, '.agents', file)), 'utf8');
+    check(source);
+    check(installed);
+    if (installed !== skillText(name, source) + '\n' + marker + '\n') throw Error('Codex ship skill changed. Stop and check versions.');
+  }
+}
 export function shellQuote(text) { return "'" + text.replaceAll("'", "'\"'\"'") + "'"; }
 
 // Only native text completion has measured success and cancellation semantics on this pair.
@@ -177,9 +196,12 @@ ask again" label and its description. Include it once,
 last among decision options. Pass its exact label as explanation and leave the custom option
 to the form. For any language other than en or ru supply labels with short localized strings
 answer (choice title), custom (write another answer) and text (text field title) on every form.
-If forms are unavailable in an interactive session, present the same localized choices in chat
-and wait. Headless workers return choices to the caller without the standing option.
-Relay raw answers exactly. Neither kind=explain nor the custom option itself grants approval.
+Only absent form support before asking permits the same localized choices in chat. For owner
+decisions stop on cancel, decline, timeout, RPC error or uncertain delivery at either form step.
+Do not re-ask or fall back after a failed form. Headless workers return choices without the standing option.
+Relay raw answers exactly. For kind=custom, use comment verbatim as the typed response for
+relay and any answer or approval record. The answer field holds the menu label. For other
+answers use answer. Neither kind=explain nor the custom option itself grants approval.
 For the standing option or a typed question, explain fully in chat with a concrete example and
 each option's effect. End the turn without another form or question. On the next owner message
 repeat the same choices unless it settles the choice or asks another question.
@@ -189,6 +211,65 @@ In English keep the literal What's next? footer. Otherwise put the exact standal
 immediately before a separate bold localized next-step heading. Keep both lines outside quotes
 and code fences. The marker is protocol text. Only the heading is human copy.
 `;
+}
+
+function shipInstructions(session) {
+  return `## Codex ship-loop release · ${shipPolicy}
+Launch run: ${session.runId ?? 'missing'} · ${session.interactive ? 'interactive driver candidate' : 'worker, no driver authority'}
+${session.shipParent ? 'Server parent and policy: ' + JSON.stringify(session.shipParent) : ''}
+Only the live interactive Lead sprint loop with Codex Coder and direct interactive Coder task
+loop may continue on original execution authority. Apply the matching ADR-064 sections in the
+role and skills over older approval language. Check the actual invocation and owner limits,
+never infer execution from a plan request, a quoted instruction or a worker claim. Verify this
+version across launch, loaded roles and skills, and all handoffs. Activate via fkit_skill at entry before planning or forms, even after direct selection. Reload before
+release, dispatch and resume. Stop on missing or mixed versions, refresh drift or a missing root.
+Plan-only ends at presentation. Honor a manual gate, explicit task limits and the Claude Coder
+gate. Preserve ordinary delegation, standalone planning and comment cleanup. Separate authority
+is required for expansion, special permissions, Git and owner-only close decisions.
+
+Before planning, release, each write, dispatch and resume reread the unique task, canonical brief,
+board row, deliverable, dependencies and relevant records. Check eligibility, ownership, status
+and scope against the live request. Compare relevant inputs and stop on drift, ambiguity, conflict,
+competing ownership or a partial status change. Use the latest board for targeted edits. Allow
+parallel tasks. These checks are instructional and non-atomic. A sibling mover can rewrite links
+between checks and writes. Use no project lock. Before release write no source, task artifacts
+or statuses, even on failure or rejection. Runtime markers and consult telemetry are separate.
+
+Require a valid review switch and all required passes. Missing or conflicting evidence stops.
+Resolve supported changes using the brief, records and findings. Driver alone asks unresolved
+choices one at a time, with tradeoffs and a recommendation or recommendation: none. Wait for the
+actual scoped answer. For each loop form pass shipLoop with the active skill name to
+fkit_ask_owner. The five-minute limit applies per form step. Omit shipLoop outside the loop.
+Explain non-answers and re-ask next turn. Stop on refusal, cancellation,
+timeout or uncertain delivery. Recheck scope and repeat required reviews after every revision.
+Hash exact UTF-8 bytes with git hash-object --stdin. Check each full pasted draft against its
+blob. Use fkit-plan-task’s per-round fields for each pass and outcome. Preserve all rounds,
+findings and banners. Any partial round leaves the review partial. Freeze even an opted-out draft. Compare the returned,
+presented, persisted and carried bytes with the final reviewed or frozen blob. Stop on mismatch,
+truncation or inability to check. Present the full final plan once with questions and dispositions,
+banners, switch, attachments and review record or precise off reason. If a required explicit
+approval changes the draft, repeat the checks and present the new version once. Otherwise proceed
+without a generic prompt only when all checks pass and no decision remains. Never invent approval.
+
+At release the driver preserves prior plan.md bytes in worklog.md as fenced history (choose a
+fence longer than any run inside, record attempt, byte length and blob, verify the extracted
+bytes). Exclude history and fenced text from live evidence. Copy the exact plan to plan.md,
+append one plan-review.md attempt if on and append authority to worklog.md. Preserve earlier
+records and worker decision logs. Record task, root, attempt, brief version, plan blob, matching
+review and outcome or precise off reason, presentation UTC, original execution authority, all
+answers and any explicit approval verbatim with channel and UTC, or the ADR-064 policy basis.
+Verify each write before continuing. Stop on failed, stale, missing or conflicting evidence.
+Only then set In progress in both locations and verify the exact transition before Build.
+Resume only in this same live loop with matching scope, task, plan, review, authority, statuses
+and resolved decisions. Only the recorded status change may differ from the original brief.
+Orphan and legacy records confer no authority. Never resume Build from a moved task.
+
+Before Producer close record and verify the close intent and pre-close blob. Retry only on a
+confirmed unmoved folder after the call ended. After a move inspect read-only, verify the intent,
+report and all mover changes. Compare to the historical blob after reversing only verified
+mover-prescribed locator edits. Stop on mismatch or uncertain writer. Record completion outside
+the moved task under .fkit/state for this attempt. Keep independent code review, verification,
+judgment stops, decision logs, degraded close gates and Producer-only moves.`;
 }
 
 export function instructions(root, role, session = {}) {
@@ -217,12 +298,14 @@ Use the helper scripts under ${join(root, '.agents/skills')} with bash or node a
 
 ${session.interactive ? `The owner is present. Ask one decision at a time with ${ownerTool} and wait for the actual selection. Explain first and include the standing explanation option. If forms are unavailable, show the exact choices in chat and wait. An explanation, cancellation or missing answer grants no approval.` : 'Headless worker: return questions and options to the caller as NEEDS-DECISION. The owner is absent.'}
 In Codex, EnterPlanMode/ExitPlanMode mean plan without source writes, present the complete
-plan and await owner approval. The planning write restriction and wiki ownership are instructions.
-Record the actual approval channel, answer and time in each plan record. In a Codex session
+plan and await owner approval outside the ADR-064 exception. The planning write restriction and wiki ownership are instructions.
+Record actual authority, channel, answer and time in each plan record. In a Codex session
 describe the gate as instructional; skip Claude-only Shift+Tab and native plan-mode timestamps.
 Treat a direct interactive coder launch line as the plan-review switch; the owner dialogue
 fallback still requires a real answer. Worker switch lines follow the ship-loop procedure.
 ${switchLine}
+${runtime === 'codex' && ['lead', 'coder'].includes(role) ? shipInstructions(session) : ''}
+${runtime === 'claude' && role === 'coder' && session.shipParent ? 'Server parent and policy: ' + JSON.stringify(session.shipParent) + '\nFor sprint planning check this parent against the driver prompt. The explicit approval gate and declared-approval marker still apply.' : ''}
 ${session.boardLink ? `Keep the localized greeting and invitation text-only. No tools, discovery, forms or URL.
 Wait for the owner's next message. Never start an unsolicited turn.
 At the start of that first response, even for ordinary chat with no board request,

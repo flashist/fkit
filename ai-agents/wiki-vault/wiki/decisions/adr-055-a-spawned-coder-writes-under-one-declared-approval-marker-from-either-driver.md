@@ -3,6 +3,8 @@
 **Date**: 2026-10-06
 **Status**: accepted
 
+> **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — Automatic Codex sprint Build and Process-review only. Scoped execution evidence and a single-use worker binding replace the D1–4 marker. D6’s exemption does not apply to automatic Process-review. Under ADR-037 cite Mark’s 2026-12-25 ruling, ADR-064 D5 and the precise scope. Ordinary Lead delegation and explicit approval paths keep the marker.
+
 **Extends, does not supersede**: [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]] (the conductor path) and [[decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]] §Amendment A1–A4 (the marker). Both stay `accepted`; each — and ADR-037 and ADR-044 — carries a dated ⚠️ pointer note here.
 
 ## Context

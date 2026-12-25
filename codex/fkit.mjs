@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { EFFORTS, ROLES, RUNTIMES, atomicWrite, contained, effectiveSettings, hasSettings, loadSettings, localSettings, physicalRoot, saveSettings, validateSettings } from './settings.mjs';
 import { claudeArgs, claudeResult } from './claude.mjs';
-import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, setupOwnership, shellQuote, supportsBoardText } from './materialize.mjs';
+import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, setupOwnership, shellQuote, shipPolicy, supportsBoardText } from './materialize.mjs';
 import { canChooseLanguage, readLanguage } from './owner-language.mjs';
 import { checkCarry, consultChain } from './consult.mjs';
 import { effortAnswer, effortChoices, modelAnswer, modelCatalog, printCatalog, reviewSettings, validateEfforts } from './models.mjs';
@@ -275,6 +275,8 @@ function leafRestrictions(root) {
 export function launchArgs(root, role, value, prompt, headless, chain = [role], runId = randomUUID(), controls = {}) {
   const resolved = effectiveSettings(value, role);
   const session = { interactive: !headless && chain.length === 1, planReview: controls.planReview !== false, runtime: resolved.runtime };
+  session.runId = runId;
+  session.shipParent = controls.shipParent;
   if (resolved.runtime === 'claude') return claudeArgs(root, role, resolved, prompt, headless, chain, runId, instructions(root, role, session));
   const mode = headless ? 'headless' : 'interactive';
   session.boardLink = role === 'lead' && session.interactive && supportsBoardText(controls.board?.version);
@@ -306,7 +308,8 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
     args.push('-c', `hooks.Stop=[{hooks=[{type="command",command=${JSON.stringify(stopCommand)}}]}]`);
   }
   const parent = controls.timelineParent ?? { kind: 'session', id: runId };
-  const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, runId, JSON.stringify(resolved), JSON.stringify(parent), session.language];
+  const launch = { ...resolved, shipPolicy, shipParent: session.shipParent };
+  const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, runId, JSON.stringify(launch), JSON.stringify(parent), session.language];
   if (session.boardLink) {
     serverArgs.push(JSON.stringify(controls.board));
     args.push('-c', 'mcp_servers.fkit_roles.tools.fkit_board_link.approval_mode="approve"');

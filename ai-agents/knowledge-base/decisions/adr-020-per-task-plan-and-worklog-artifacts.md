@@ -10,6 +10,11 @@
   *"Do **not** re-raise "the coder shouldn't be writing new file types""*. Marker legend: **⚠️ = a fact
   that drifted** (the decision is untouched); **⛔ = a decision that was overturned** (do not follow it).
   No existing line of this ADR was edited; the notes are appends, and the Status stays `accepted`.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below the Decision table and its pointers, and items 2–3. Only the prior site list and count
+  are superseded. All earlier sites remain, left byte-identical. The same legend, append-only rule and
+  status apply.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 ## Context
 
@@ -92,6 +97,11 @@ top-level directory under `ai-agents/`, mirroring `reviews/`:**
 > ADR's decision — separate, durable, task-keyed records — is extended, not overturned. **Status stays
 > `accepted`.**
 
+> ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+> Both Codex ship loops only. ADR-064 D3–4 replaces approval-time persistence and the rejection write
+> here. The driver records the exact plan, review when enabled and authority at release, before status
+> or Build. The text above is left byte-identical.
+
 1. **Two separate files, not one combined document** — the owner's explicit choice over a merged
    plan+report doc. The plan is the (largely static) approved boundary; the worklog is the evolving
    record that ends as the report.
@@ -101,6 +111,12 @@ top-level directory under `ai-agents/`, mirroring `reviews/`:**
    (previously: source + the *Coder response* section of the review ledger). The coder still **never**
    writes the wiki, and these files are **not** task briefs — the owner-only move rule
    (`backlog`/`done`/`cancelled`) does not apply to them; they are records keyed by id that stay put.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Both Codex ship loops only. For the exception to “coder-only worklog” in items 2–3, see ADR-064 D4
+   > on driver authority entries and prior-plan history. Worker decision logs and separate ledger
+   > ownership stand. The rule is deliberately not restated here, so there is one place to keep true
+   > rather than two. The text above is left byte-identical.
 4. **Git-tracked, left in the working tree; the owner commits** — never the loop (the universal hard
    rule). Consistent with the review ledger.
 5. **`worklogs/` deliberately avoids the name `reports/`** — `ai-agents/knowledge-base/reports/` already

@@ -2,14 +2,14 @@ import { createInterface } from 'node:readline';
 import { spawn, spawnSync } from 'node:child_process';
 import { isAbsolute, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { atomicWrite, contained, effectiveSettings, loadSettings, ROLES } from './settings.mjs';
 import { consultChain, adversarialChain, checkCarry } from './consult.mjs';
 import { launchArgs } from './fkit.mjs';
 import { OwnerQuestions, formFields } from './owner-question.mjs';
 import { canChooseLanguage, LanguageDialogue, languageTool, normalizeLanguage } from './owner-language.mjs';
 import { reviewSettings } from './models.mjs';
-import { KIT, leadHandoff, leadShortcuts, ownership, supportsBoardText } from './materialize.mjs';
+import { KIT, checkShipPolicy, leadHandoff, leadShortcuts, ownership, supportsBoardText } from './materialize.mjs';
 import { startupDiagnostic } from './diagnostics.mjs';
 import { claudeResult } from './claude.mjs';
 import { codexPreparationFailure, runCodexConsult } from './consult-runner.mjs';
@@ -34,6 +34,284 @@ const parent = timelineParent(JSON.parse(parentArgument ?? 'null'), runId) ??
   timelineParent({ kind: 'consult', id: runId, unrecorded: true }, runId);
 const registration = parent ? registerTimelineInstance(root, parent) : null;
 let recordedJobs = 0;
+const launch = JSON.parse(callerChoice ?? 'null');
+const claims = new Set();
+const writing = new Map();
+let sprintLoop = false;
+let shipLoop;
+
+function blob(bytes) {
+  const result = spawnSync('git', ['hash-object', '--stdin'], { cwd: root, input: bytes, encoding: 'utf8' });
+  if (result.status !== 0) throw Error('Cannot hash ship evidence');
+  return result.stdout.trim();
+}
+
+function liveLines(text) {
+  let fence;
+  const lines = text.split(/\r\n?|\n/).filter(line => {
+    if (fence) {
+      const end = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (end?.[0] === fence[0] && end.length >= fence.length) fence = undefined;
+      return false;
+    }
+    fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    return !fence;
+  });
+  if (fence) throw Error('Unterminated evidence fence');
+  return lines;
+}
+
+function validUtc(value) {
+  return typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
+}
+
+function validAnswer(entry) {
+  return (entry?.answered === undefined || entry.answered === true) &&
+    (entry?.action === undefined || entry.action === 'accept') && entry?.kind !== 'explain' &&
+    typeof entry?.answer === 'string' && entry.answer.trim() &&
+    typeof entry.channel === 'string' && entry.channel.trim() &&
+    validUtc(entry.utc);
+}
+
+function reviewStatus(line) {
+  return line.replace(/^Codex: \[[^\]]+\] \S+ completed(?: \(partial\))? — /i, '')
+    .replace(/^(?:>\s*)?(?:⚠️\s*)?\**\(?\s*/, '');
+}
+
+function partialBanner(line) {
+  const marker = /^(?:\[?(?:claude-fallback — )?NOT model-diverse|\[?PARTIAL(?: review)?|model diversity unverified|shared model)(?=$|\.(?![\p{L}\p{M}\p{N}_])|[\]:;)*]|\s+[—–-])/iu;
+  return marker.test(reviewStatus(line));
+}
+
+function failedPass(line) {
+  const status = reviewStatus(line);
+  if (/^(?:(?:Codex|Problems|Review outcome): )?(?:plan review (?:incomplete|not run)|(?:Codex |required )?pass (?:missing|not run)|missing (?:required )?pass)/i.test(status)) return true;
+  const failure = /(?:^|[—–:;.\]]\s*)(?:Codex returned )?(?:no usable (?:role )?response|failed spawn|spawn failed)\b/i;
+  if (!/^(?:Codex|Problems|Review outcome|Final pass):/i.test(line) && !partialBanner(line)) {
+    return status.search(failure) === 0;
+  }
+  const details = status.replace(/“[^”]*”|‘[^’]*’|"[^"]*"|(?<!\w)'[^']*'|`[^`]*`/g, ' ');
+  return failure.test(details);
+}
+
+function reviewRound(lines, number, final) {
+  const [header, classification] = lines;
+  const prefix = 'Round ' + number + ' blob: ';
+  const draft = header.slice(prefix.length);
+  if (!header.startsWith(prefix) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(draft)) return;
+  const roles = ['architect'];
+  if (/^Classification: (product change|unclear) — \S/.test(classification)) roles.push('producer');
+  else if (!/^Classification: code-only — \S/.test(classification)) return;
+
+  const votes = lines.slice(1).filter(line => /^Round\b/i.test(line));
+  if (votes.length !== roles.length || lines.filter(line => /^Classification:/i.test(line)).length !== 1) return;
+  let rejected = false;
+  for (const role of roles) {
+    const label = 'Round ' + number + ': ' + role + ' — ';
+    const vote = votes.find(line => line.startsWith(label));
+    const result = /^(APPROVE|CHANGES REQUESTED) — (\S+) — \S/.exec(vote?.slice(label.length) ?? '');
+    if (result?.[2] !== draft) return;
+    if (result[1] === 'CHANGES REQUESTED') rejected = true;
+  }
+
+  if (final && rejected) return;
+  const codex = lines.filter(line => /^Codex:/i.test(line));
+  if (!codex.length && rejected && !lines.some(partialBanner)) {
+    return { draft, roles, partial: false, beforeCodex: true };
+  }
+  const pass = /^Codex: \[(codex|claude-fallback — NOT model-diverse)\] (\S+) completed( \(partial\))? — \S/.exec(codex[0]);
+  if (codex.length !== 1 || pass?.[2] !== draft || lines.indexOf(codex[0]) < lines.indexOf(votes.at(-1))) return;
+  const partial = Boolean(pass[3]);
+  if (!partial && (pass[1] !== 'codex' || lines.some(partialBanner))) return;
+  return { draft, roles, partial };
+}
+
+function validReview(review, authority) {
+  const { attempt, plan, outcome } = authority;
+  const lines = liveLines(review.toString('utf8'));
+  const headings = lines.filter(line => line.startsWith('## Attempt '));
+  const heading = headings.at(-1);
+  const prefix = '## Attempt ' + attempt + ' — ';
+  if (!heading?.startsWith(prefix) || !heading.slice(prefix.length).trim() ||
+      headings.filter(line => line.startsWith(prefix)).length !== 1) return false;
+  const section = lines.slice(lines.lastIndexOf(heading) + 1).map(line => line.trimStart());
+  const one = prefix => {
+    const matches = section.filter(line => line.startsWith(prefix));
+    return matches.length === 1 ? matches[0] : '';
+  };
+  const begin = '===PLAN-REVIEW RECORD BEGIN===';
+  const end = '===PLAN-REVIEW RECORD END===';
+  const record = section.slice(section.indexOf(begin) + 1, section.indexOf(end));
+  const switchLine = one('Switch line:');
+  const on = 'Switch line: Plan review: on — the default for fkit-sprint-ship-loop runs (owner ruling 2026-10-24, ADR-059), run ';
+  const run = /^\S+ started (\S+)$/.exec(switchLine.slice(on.length));
+  if (!switchLine.startsWith(on) || !validUtc(run?.[1]) || !record.includes(switchLine) ||
+      section.some(line => /^\s*(?:Switch line:|Plan review: (?:on|off)\b)/i.test(line) && line !== switchLine)) return false;
+  if (one(begin) !== begin || one(end) !== end || section.indexOf(begin) >= section.indexOf(end) ||
+      one('Problems:') !== 'Problems: none' || !record.includes('Problems: none') ||
+      one('Plan blob: ') !== 'Plan blob: ' + plan || record.includes('Plan blob: ' + plan) ||
+      one('Review outcome: ') !== 'Review outcome: ' + outcome || record.includes('Review outcome: ' + outcome) ||
+      section.some(failedPass)) return false;
+
+  const starts = [];
+  for (const [index, line] of record.entries()) {
+    if (/^Round \d+ blob:/i.test(line)) starts.push(index);
+  }
+  if (!starts.length) return false;
+  const before = section.slice(0, section.indexOf(begin) + 1).concat(record.slice(0, starts[0]));
+  const after = section.slice(section.indexOf(end) + 1);
+  if ([...before, ...after].some(line => /^(?:Round\b|Classification:|Codex:)/i.test(line)) ||
+      [...before, ...record].some(line => line.startsWith('Final pass: '))) return false;
+  if (outcome === 'Reviewed' && [...before, ...after].some(partialBanner)) return false;
+  const rounds = starts.map((start, i) => reviewRound(record.slice(start, starts[i + 1]), i + 1, i === starts.length - 1));
+  const last = rounds.at(-1);
+  if (rounds.some(round => !round) || last.draft !== plan ||
+      rounds.some((round, i) => round.beforeCodex && round.draft === rounds[i + 1].draft) ||
+      outcome !== (rounds.some(round => round.partial) ? 'Reviewed (partial)' : 'Reviewed')) return false;
+
+  const passes = section.filter(line => line.startsWith('Final pass: '));
+  const expected = last.roles.map(role => 'Final pass: ' + role + ' ' + plan + ' APPROVE');
+  expected.push('Final pass: adversarial-reviewer ' + plan + ' completed');
+  return passes.length === expected.length && expected.every(line => passes.includes(line));
+}
+
+function dispatchRecord(binding, prompt) {
+  const { parentRun, policy, task, attempt, intent, phase, worker } = binding;
+  const fail = reason => { throw Error('NEEDS-DECISION: ' + reason); };
+  if (typeof parentRun !== 'string' || !/^[a-z0-9-]+$/.test(parentRun) ||
+      typeof task !== 'string' || !/^\d{4}$/.test(task) || !Number.isSafeInteger(attempt) || attempt < 1 ||
+      typeof intent !== 'string' || !/^[a-z0-9-]+$/.test(intent) ||
+      !['Build', 'Process-review'].includes(phase)) fail('malformed dispatch');
+  checkShipPolicy(root, policy);
+  const state = contained(root, join(root, '.fkit/state'));
+  const path = contained(root, join(state, `ship-${parentRun}-${task}-${attempt}.json`));
+  const record = JSON.parse(readFileSync(path, 'utf8'));
+  const { authority, dispatches } = record;
+  const current = dispatches.at(-1);
+  if (authority.root !== parentRun || authority.policy !== policy || authority.task !== task || authority.attempt !== attempt ||
+      record.status !== 'In progress' || record.decision !== 'resolved' || current?.intent !== intent ||
+      current.role !== 'coder' || current.phase !== phase || current.status !== (worker ? 'bound' : 'pending') ||
+      current.worker !== worker || current.result !== undefined ||
+      (current.decision !== undefined && current.decision !== 'resolved') || dispatches.slice(0, -1).some(d => d.status !== 'completed' || d.decision !== 'resolved' ||
+        !d.worker || !d.intent || !d.result || d.intent === intent || d.worker === worker)) {
+    fail('stale, completed, superseded or conflicting dispatch intent');
+  }
+  const prefix = 'ship-' + parentRun + '-' + task + '-';
+  const previous = new Map();
+  for (const name of readdirSync(state)) {
+    if (!name.startsWith(prefix) || !name.endsWith('.json') || name === prefix + attempt + '.json') continue;
+    const number = Number(name.slice(prefix.length, -5));
+    const earlier = JSON.parse(readFileSync(contained(root, join(state, name)), 'utf8'));
+    if (!Number.isSafeInteger(number) || number < 1 || number >= attempt ||
+        earlier.authority.root !== parentRun || earlier.authority.task !== task || earlier.authority.attempt !== number ||
+        earlier.decision !== 'resolved' || earlier.dispatches.some(d => d.status !== 'completed' || d.decision !== 'resolved' ||
+          !d.worker || !d.intent || !d.result)) fail('outstanding or superseded attempt');
+    previous.set(number, earlier);
+  }
+  const folder = authority.folder;
+  if (typeof folder !== 'string' || !folder.startsWith(`ai-agents/tasks/backlog/${task}-`) || !/^ai-agents\/tasks\/backlog\/\d{4}-[^/\\\s]+$/.test(folder)) fail('invalid task folder');
+  for (const board of ['backlog', 'done', 'cancelled']) {
+    const matches = readdirSync(contained(root, join(root, 'ai-agents/tasks', board))).filter(name => name.startsWith(task + '-'));
+    if (matches.length !== (board === 'backlog' ? 1 : 0)) fail('ambiguous or moved task');
+  }
+  const read = name => readFileSync(contained(root, join(root, folder, name)));
+  const plan = read('plan.md');
+  const brief = read('brief.md');
+  const line = 'Authority: ' + JSON.stringify(authority);
+  const log = liveLines(read('worklog.md').toString('utf8'));
+  const status = 'In progress brief: ' + blob(brief);
+  const briefText = brief.toString('utf8');
+  const fields = ['execution', 'channel', 'utc', 'presented', 'brief', 'outcome'];
+  const liveBrief = liveLines(briefText).join('\n');
+  const statusFields = liveBrief.match(/^## Status\n.*$/gm);
+  const ids = liveBrief.match(/^## ID\n.*$/gm);
+  if (fields.some(key => !authority[key]?.trim()) || !validUtc(authority.utc) || !validUtc(authority.presented) ||
+      Date.parse(authority.utc) > Date.parse(authority.presented) || !Array.isArray(authority.answers) ||
+      !authority.answers.every(entry => typeof entry?.question === 'string' && entry.question.trim() && validAnswer(entry)) ||
+      (authority.basis === 'ADR-064' ? authority.approval !== undefined :
+        authority.basis !== 'explicit' || !validAnswer(authority.approval) ||
+        Date.parse(authority.approval.utc) < Date.parse(authority.presented)) ||
+      log.filter(s => s === line).length !== 1 || log.filter(s => s.startsWith('Authority: ')).at(-1) !== line ||
+      log.filter(s => s.startsWith('In progress brief: ')).at(-1) !== status || log.indexOf(line) >= log.lastIndexOf(status) ||
+      statusFields?.length !== 1 || statusFields[0] !== '## Status\n🔄 In progress' ||
+      ids?.length !== 1 || ids[0] !== '## ID\n' + task ||
+      blob(briefText.replace(/^(## Status\r?\n)🔄 In progress$/m, '$1🔲 Backlog')) !== authority.brief ||
+      blob(plan) !== authority.plan ||
+      !plan.length || !Buffer.from(plan.toString()).equals(plan)) fail('missing or conflicting live authority, brief or plan');
+  if (authority.review === 'Plan review: off (--no-plan-review)') {
+    if (authority.reviewBlob || authority.outcome !== authority.review) fail('conflicting opt-out evidence');
+    if (readdirSync(contained(root, join(root, folder))).includes('plan-review.md')) {
+      const lines = liveLines(read('plan-review.md').toString('utf8'));
+      const heading = /^## Attempt (\d+)\b/;
+      if (lines.some(line => Number(heading.exec(line.trimStart())?.[1]) >= attempt)) fail('conflicting opt-out evidence');
+    }
+  } else {
+    const review = read('plan-review.md');
+    if (authority.review !== `plan-review.md#Attempt ${attempt}` || blob(review) !== authority.reviewBlob ||
+        !validReview(review, authority)) fail('missing or stale review');
+  }
+  const header = [
+    'Caller: fkit-sprint-ship-loop', 'Worker role: ' + phase, 'Intent: ' + intent, line,
+    `plan: ${folder}/plan.md  blob ${authority.plan} (git hash-object)`,
+    'Plan bytes: ' + plan.length,
+  ].join('\n') + '\n';
+  const paste = header + plan.toString() + '\n';
+  const instructions = prompt.slice(paste.length);
+  if (!prompt.startsWith(paste) || !instructions.trim() ||
+      /^[ \t]*(?:Caller|Worker role|Intent|Authority|Plan bytes):|^[ \t]*plan: \S+\/plan\.md\b/mi.test(instructions) ||
+      (phase === 'Process-review' && !instructions.includes("Mark's 2026-12-25 ruling, ADR-064 D5"))) fail('malformed, pointer-only, truncated or conflicting carry');
+  return { path, record, current, previous };
+}
+
+function bindDispatch(args, job) {
+  if (!sprintLoop || caller !== 'lead' || mode !== 'interactive' || chain.length !== 1 || parent?.kind !== 'session' ||
+      parent.id !== runId || launch?.runtime !== 'codex' || args.role !== 'coder' || args.expectedRuntime !== 'codex') {
+    throw Error('NEEDS-DECISION: dispatch requires a live interactive Codex Lead sprint root and Codex Coder');
+  }
+  const { task, attempt, intent, phase } = args.dispatch;
+  if (claims.has(intent)) throw Error('NEEDS-DECISION: duplicate dispatch intent');
+  const binding = { parentRun: runId, policy: launch.shipPolicy, task, attempt, intent, phase };
+  const { path, record, current, previous } = dispatchRecord(binding, args.prompt);
+  const history = writing.get(task) ?? [];
+  const conflict = () => { throw Error('NEEDS-DECISION: outstanding or superseded writing dispatch'); };
+  previous.set(attempt, { ...record, dispatches: record.dispatches.slice(0, -1) });
+  for (const [number, saved] of previous) {
+    const entries = history.filter(entry => entry.attempt === number);
+    if (entries.length !== saved.dispatches.length) conflict();
+    for (const [index, entry] of entries.entries()) {
+      const d = saved.dispatches[index];
+      if (!entry.job.collected || d.role !== 'coder' || d.result !== entry.job.collected ||
+          (number === attempt && !['DONE', 'NEEDS-DECISION'].includes(d.result)) ||
+          entry.intent !== d.intent || entry.phase !== d.phase || entry.job.id !== d.worker ||
+          entry.authority !== JSON.stringify(saved.authority) ||
+          (entry.completed && entry.completed !== JSON.stringify(d))) conflict();
+      entry.completed = JSON.stringify(d);
+    }
+  }
+  if (history.some(entry => !previous.has(entry.attempt))) conflict();
+  checkCarry(root, args.prompt);
+  claims.add(intent);
+  history.push({ attempt, intent, phase, job, authority: JSON.stringify(record.authority) });
+  writing.set(task, history);
+  current.status = 'bound';
+  current.worker = job.id;
+  atomicWrite(root, path, JSON.stringify(record));
+  return { ...binding, worker: job.id };
+}
+
+function checkWorker() {
+  const binding = launch?.shipParent;
+  if (!binding) return;
+  checkShipPolicy(root, binding.policy);
+  if (!binding.worker) return;
+  if (caller !== 'coder' || mode !== 'headless' || chain.join('/') !== 'lead/coder' || binding.worker !== runId ||
+      binding.policy !== launch.shipPolicy) throw Error('NEEDS-DECISION: worker binding mismatch');
+  const path = contained(root, join(root, '.fkit/tmp', `consult-coder-${runId}.md`));
+  dispatchRecord(binding, readFileSync(path, 'utf8'));
+}
+
+checkWorker();
 
 function boardCandidate() {
   if (caller !== 'lead' || mode !== 'interactive' || chain.length !== 1 || parent?.kind !== 'session' ||
@@ -139,9 +417,33 @@ async function consult(args, secondOpinion, job) {
   if (secondOpinion) args = { ...args, role: 'adversarial-reviewer' };
   if (args.round !== undefined && (!Number.isSafeInteger(args.round) || args.round < 1)) throw Error('Expected a positive ledger round.');
   if (args.key !== undefined && (typeof args.key !== 'string' || !/^[A-Za-z0-9._-]{1,100}$/.test(args.key))) throw Error('Expected a short task or branch key.');
-  checkCarry(root, args.prompt);
   const settings = reviewSettings(loadSettings(root));
   const command = effectiveSettings(settings, args.role).runtime;
+  if (args.expectedRuntime !== undefined && (!['codex', 'claude'].includes(args.expectedRuntime) || args.expectedRuntime !== command)) {
+    throw Error('Consult runtime mismatch. Stop before spawn.');
+  }
+  const codexSprint = mode !== 'native-owner' && args.role === 'coder' && /^\s*Caller:\s*fkit-sprint-ship-loop\b/.test(args.prompt);
+  if (codexSprint && !args.expectedRuntime) throw Error('Sprint Coder requires expectedRuntime');
+  if (codexSprint) checkShipPolicy(root, launch?.shipPolicy);
+  if (args.dispatch !== undefined && (!codexSprint || !args.dispatch)) throw Error('NEEDS-DECISION: unexpected dispatch');
+  if (codexSprint && (!sprintLoop || !/^Caller: fkit-sprint-ship-loop\nWorker role: (Plan|Verify|Build|Process-review)\n/.test(args.prompt))) {
+    throw Error('NEEDS-DECISION: missing live sprint driver or malformed worker role');
+  }
+  if (codexSprint && command === 'codex' && /^Caller: fkit-sprint-ship-loop\nWorker role: (Build|Process-review)\n/.test(args.prompt) && !args.dispatch) {
+    throw Error('NEEDS-DECISION: missing writing dispatch');
+  }
+  let shipParent;
+  if (args.dispatch) {
+    try {
+      shipParent = bindDispatch(args, job);
+    } catch (error) {
+      if (error.message.startsWith('NEEDS-DECISION:')) throw error;
+      throw Error('NEEDS-DECISION: invalid or missing dispatch evidence. ' + error.message);
+    }
+  } else if (codexSprint) {
+    shipParent = { parentRun: runId, policy: launch.shipPolicy };
+  }
+  if (!args.dispatch) checkCarry(root, args.prompt);
   if (closing && command === 'codex') throw Error('Consult admission closed');
   const timeline = command === 'codex' ? startConsultTimeline({
     root, id: job.id, role: args.role, parent, registration,
@@ -160,7 +462,7 @@ async function consult(args, secondOpinion, job) {
   let argv;
   try {
     atomicWrite(root, path, args.prompt);
-    argv = launchArgs(root, args.role, settings, args.prompt, true, next, job.id, { timelineParent: timeline?.parent });
+    argv = launchArgs(root, args.role, settings, args.prompt, true, next, job.id, { timelineParent: timeline?.parent, shipParent });
   } catch (error) {
     if (!timeline) throw error;
     const diagnostic = codexPreparationFailure(timeline);
@@ -204,6 +506,14 @@ async function consult(args, secondOpinion, job) {
     recordedJobs--;
     seal();
   }
+  if (shipParent?.worker && !job.cancelled && !result.tooLarge && !result.signal) {
+    if (result.reason === 'exit-failure' && result.code > 0) {
+      job.outcome = 'EXIT ' + result.code;
+    } else if (result.reason === 'success' && result.code === 0) {
+      const markers = result.output.trim().match(/^[ \t]*(?:DONE|NEEDS-DECISION|BLOCKED)\b/gm);
+      if (markers?.length === 1 && result.output.trim().startsWith(markers[0])) job.outcome = markers[0];
+    }
+  }
   const missingResponse = !result.output.trim();
   let independence = '';
   let partial = false;
@@ -235,6 +545,7 @@ async function observe(id, job, requestId) {
     }
     if (job.result) {
       jobs.delete(id);
+      if (!job.cancelled) job.collected = job.outcome;
       return job.result;
     }
     return { content: [{ type: 'text', text: `RUNNING ${id}. Call fkit_wait with this run_id until it returns the role response. Do not start a duplicate consult.` }] };
@@ -292,10 +603,20 @@ input.on('line', async line => {
     else if (request.method === 'tools/list') {
       const promptSchema = { type: 'object', properties: { prompt: { type: 'string', description: 'Scope, context and required output. Include approved plan faithfully where required.' } }, required: ['prompt'], additionalProperties: false };
       const tools = [{ name: 'fkit_skill', description: 'Load a procedure owned by this role or the handoff instructions for a Lead shortcut.', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Exact fkit skill name' } }, required: ['name'], additionalProperties: false } }];
-      if (caller !== 'adversarial-reviewer') tools.push({ name: 'fkit_consult', description: 'Consult a fresh fkit role with its configured model. Workers return decisions to caller. Two hops maximum; no cycles; adversarial is a leaf.', inputSchema: { ...promptSchema, properties: { ...promptSchema.properties, role: { type: 'string', enum: ROLES } }, required: ['role', 'prompt'] } });
+      if (caller !== 'adversarial-reviewer') tools.push({
+        name: 'fkit_consult', description: 'Consult a fresh fkit role. Two hops maximum, no cycles. Codex Lead sprint Coder calls require expectedRuntime. Codex sprint writing calls require dispatch.',
+        inputSchema: { ...promptSchema, properties: {
+          ...promptSchema.properties, role: { type: 'string', enum: ROLES },
+          expectedRuntime: { type: 'string', enum: ['codex', 'claude'] },
+          dispatch: { type: 'object', additionalProperties: false, required: ['task', 'attempt', 'intent', 'phase'], properties: {
+            task: { type: 'string', pattern: '^\\d{4}$' }, attempt: { type: 'integer', minimum: 1 },
+            intent: { type: 'string', pattern: '^[a-z0-9-]+$' }, phase: { type: 'string', enum: ['Build', 'Process-review'] },
+          } },
+        }, required: ['role', 'prompt'] },
+      });
       if (caller !== 'adversarial-reviewer') tools.push({ name: 'fkit_wait', description: 'Wait for an existing consultation. Repeat after RUNNING. Set cancel only to stop that worker.', inputSchema: { type: 'object', properties: { run_id: { type: 'string' }, cancel: { type: 'boolean' } }, required: ['run_id'], additionalProperties: false } });
       if (caller === 'reviewer') tools.push({ name: 'fkit_adversarial', description: 'Run the reviewer independent read-only second opinion in a fresh context. Does not consume an ordinary consult hop; the adversarial role remains a leaf.', inputSchema: { ...promptSchema, properties: { ...promptSchema.properties, key: { type: 'string', description: 'Task ID or branch key' }, round: { type: 'integer', minimum: 1, description: 'Current ledger round' } } } });
-      if (caller !== 'adversarial-reviewer' && mode === 'interactive' && chain.length === 1 && questions.supported) tools.push({ name: 'fkit_ask_owner', description: 'Request an owner form and wait for the actual response. Capability and request acceptance do not prove display or approval. The custom option opens a separate text question. Never request credentials.', inputSchema: { type: 'object', properties: { ...formFields, options: { type: 'array', items: { type: 'string' }, maxItems: 4 } }, required: ['question'], additionalProperties: false } });
+      if (caller !== 'adversarial-reviewer' && mode === 'interactive' && chain.length === 1 && questions.supported) tools.push({ name: 'fkit_ask_owner', description: 'Request an owner form and wait for the actual response. Capability and request acceptance do not prove display or approval. The custom option opens a separate text question. Never request credentials.', inputSchema: { type: 'object', properties: { ...formFields, shipLoop: { type: 'string', enum: ['fkit-sprint-ship-loop', 'fkit-task-ship-loop'], description: 'Only for a decision in the named active Codex loop. Five minutes per form step.' }, options: { type: 'array', items: { type: 'string' }, maxItems: 4 } }, required: ['question'], additionalProperties: false } });
       if (languageEnabled()) tools.push(languageTool);
       if (board && !linkUsed) tools.push({ name: 'fkit_board_link', description: 'Once after the completed text-only greeting, check this session’s existing AI Board link.', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', properties: {}, additionalProperties: false } });
       result = { tools };
@@ -321,8 +642,15 @@ input.on('line', async line => {
         content = readFileSync(contained(root, join(root, '.agents/skills', name, 'SKILL.md')), 'utf8');
       }
       if (mode === 'interactive' && /^[a-z0-9-]+$/.test(runId ?? '') && ['fkit-task-ship-loop', 'fkit-sprint-ship-loop'].includes(name)) {
+        checkShipPolicy(root, launch?.shipPolicy);
+        shipLoop = name;
+        if (name === 'fkit-sprint-ship-loop') {
+          sprintLoop = true;
+          content += '\nEffective Coder runtime: ' + effectiveSettings(reviewSettings(loadSettings(root)), 'coder').runtime;
+        }
         atomicWrite(root, join(root, '.fkit/state', `shiploop-${runId}`), 'Ship loop active.\n');
       }
+      checkWorker();
       result = { content: [{ type: 'text', text: content }] };
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_consult') result = await startConsult(request.params.arguments, false, request.id);
@@ -336,7 +664,10 @@ input.on('line', async line => {
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_ask_owner') {
       if (caller === 'adversarial-reviewer' || mode !== 'interactive' || chain.length !== 1) throw Error('Only the interactive root session may ask the owner. Return NEEDS-DECISION to the caller.');
-      result = { content: [{ type: 'text', text: JSON.stringify(await questions.ask(request.params.arguments, request.id)) }] };
+      const args = request.params.arguments;
+      if (args?.shipLoop !== undefined && args.shipLoop !== shipLoop) throw Error('Missing or mismatched ship loop');
+      const answer = await questions.ask(args, request.id, args?.shipLoop ? 300000 : undefined);
+      result = { content: [{ type: 'text', text: JSON.stringify(answer) }] };
     }
     else { send({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unknown method or tool' } }); return; }
     send({ jsonrpc: '2.0', id: request.id, result });

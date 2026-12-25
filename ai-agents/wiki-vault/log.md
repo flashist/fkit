@@ -4959,3 +4959,26 @@ Task 0380: partial — not ready to close
 - Ingested: `ai-agents/sprints/done/sprint-16.md` → updated [[wiki/tasks/sprint-16-reducing-code-comments]]
 - The page and index now record closure on 2026-12-24 with seven tasks done (agent-closed — not owner-verified) and no rollover. The HEAD snapshot remains historical context.
 - Targeted lint: 1 source, 0 pages created, 1 updated. Checked all seven archive brief paths and backlinks. Across both passes, 16 sources, 7 pages created and 8 existing pages updated. All 15 pages indexed once, 478 outgoing links resolved and reciprocal. Current source paths checked.
+
+## 2026-12-25 — ingest
+- Sync window: df30d278539ad11b10b7de594bb376e6dfd684f9 → HEAD (20e69c0d072687e45e78f29aee5b93454baba12b)
+- Changed source files detected: 1
+- Ingested: `ai-agents/sprints/done/sprint-16.md` → updated [[wiki/tasks/sprint-16-reducing-code-comments]]
+- Skipped (already covered): 0 files. The 2026-12-24 ingest covered the closure and all seven rows. Only the archive's commit reference changed. Index entry still current.
+- Targeted lint: 0 pages created, 1 updated, indexed once. All 8 links resolve and link back.
+
+## 2026-12-25 — ingest
+- Separate Sprint 17 working-tree ingest. 11 uncommitted sources. Git watermark unchanged at `20e69c0d072687e45e78f29aee5b93454baba12b`.
+- Ingested: `ai-agents/sprints/done/sprint-17.md` → created [[wiki/tasks/sprint-17-planning-improvements]]
+- Ingested: `ai-agents/tasks/done/0563-proceed-after-planning-unless-the-owner-must-decide/brief.md` → created [[wiki/tasks/proceed-after-planning-unless-the-owner-must-decide]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md` → created [[wiki/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]
+- Ingested: `ai-agents/knowledge-base/architecture.md` → updated [[wiki/systems/fkit]], [[wiki/systems/role-locked-sessions]], [[wiki/systems/review-and-model-diversity]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md` → updated [[wiki/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-020-per-task-plan-and-worklog-artifacts.md` → updated [[wiki/decisions/adr-020-per-task-plan-and-worklog-artifacts]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model.md` → updated [[wiki/decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-055-a-spawned-coder-writes-under-one-declared-approval-marker-from-either-driver.md` → updated [[wiki/decisions/adr-055-a-spawned-coder-writes-under-one-declared-approval-marker-from-either-driver]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default.md` → updated [[wiki/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md` → updated [[wiki/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional.md` → updated [[wiki/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]]
+- Targeted lint: 3 pages created, 10 updated. Each of the 13 has one catalog entry. All 489 distinct outgoing links resolve, have catalog coverage and link back. Incoming links checked too.
+- Evidence limits: `0563` used explicit approval. Its brief gives verification steps without results or a review verdict. No sibling artifacts used. The approval conflict in `0562` remains open for future delegation.

@@ -3,6 +3,8 @@
 **Date**: 2026-10-24
 **Status**: accepted — provisional
 
+> **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — D9’s retained final approval and record timing yield to ADR-064 D1–4 in the two eligible Codex loops. The October sprint default remains provisional. The owner may opt out of plan review for one run. Missing required passes still block execution.
+
 ## Context
 
 The owner chose to default to plan review after the 14-task trial and keep the opt-out until deciding after real-project use.

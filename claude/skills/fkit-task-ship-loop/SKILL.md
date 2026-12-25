@@ -2,8 +2,8 @@
 name: fkit-task-ship-loop
 description: >-
   The coder's autonomous brief-to-hand-off loop. Takes one backlog task from its brief through plan
-  → build → verify → stateful review → ready to close, running autonomously by default after a
-  single up-front plan approval and stopping for the owner only at the "important questions". Since
+  → build → verify → stateful review → ready to close, running autonomously after the applicable
+  release gate and stopping for the owner at the "important questions". Since
   ADR-033 it closes nothing itself: its terminal act is routing the close to the producer, which
   writes the agent-closed marker. Session-only; refuses a spawned/headless invocation.
 ---
@@ -41,14 +41,57 @@ description: >-
 > work done with an extra hop"* (ADR-033 §The limit, quoting ADR-025). Laundering path **L1 — "the
 > confused optimist"** survives, one hop longer.
 >
-> **The plan gate is therefore still the only human checkpoint. It is unremovable.** Treat every doubt
+> **Claude retains the mandatory human plan gate.** Codex follows ADR-064 below. Treat every doubt
 > about scope as a reason to stop, not a reason to proceed — there is no second checkpoint to catch what
 > you get wrong here.
+
+## Direct interactive Codex release
+
+Codex ship policy: ADR-064/v1
+
+On either entry route, including direct selection, first call
+`fkit_skill({name: "fkit-task-ship-loop"})` to activate the loop before planning or asking.
+Only in the actual interactive Codex Coder session, apply the matching runtime release instructions
+and these overrides throughout. Keep the existing Claude gate and other workflows. Check the exact
+invocation, owner authorization, task, board, dependencies and deliverable before starting. Require
+one valid launcher switch. Stop on missing, mixed or contradictory switch or policy evidence.
+Invocation --no-plan-review overrides a valid default-on session. Session off stays off and
+--plan-review is a no-op. Keep the resolved reason through the run.
+
+1. Use the identity, eligibility, grounding and nested planning steps below. For Codex, reread
+   the relevant brief, board row, dependencies and records before release, writes, dispatch and
+   resume. Stop on changes, conflict, competing ownership or missing evidence. Only the driver
+   asks unresolved decisions. Pass `shipLoop: "fkit-task-ship-loop"` to each loop form.
+   A missing pass, cancellation, refusal, timeout or failed delivery
+   stops. Keep the full plan package, exact bytes and review checks. Repeat required reviews on
+   every revision. Preserve each fkit-plan-task round and its exact pass blobs, findings and banners.
+   Keep the review partial if any round was partial. Preserve the board drift report and the owner's placement decisions.
+2. Step 3 presents the complete final package once. Plan-only stops there. If manual confirmation
+   or an explicit gate applies, wait for actual approval. Otherwise continue on the original
+   live execution authority without a generic approval question. Stop on ambiguity. The gate is
+   instructional. No source, task artifact or status writes before release, including failure
+   and rejection. Keep previous records.
+3. Step 4 follows the runtime release order. Preserve and verify prior plan history, then write
+   the exact plan, append the review attempt when on, and append worklog authority before either
+   status edit. Include the plan blob in the review attempt. Verify both status changes before
+   Build. Any failed write stops. Record the release basis in the evidence packet, including any
+   actual approval, channel and UTC. Use the released plan as the in-plan boundary throughout.
+4. On resume require the same live run, matching evidence and resolved decisions. Never fall
+   back to an earlier gate to repair a missing or conflicting record. Apply the close checks
+   in step 9 with the runtime's read-only moved-folder rule, including after a partial move.
+   Record verified completion outside the moved folder in .fkit/state under root, task and
+   attempt. Keep the producer intent and retry only after a confirmed unmoved folder and an
+   ended call. Stop on uncertain writer, inconsistent evidence or failed recovery.
+   On a guarded Done resume inspect read-only, including the declared parent and all mover
+   changes. Require the same live run and recorded intent. A missing report stops completion.
+
+These rules replace conflicting switch, plan-approval, revision, failed-write, resume, status
+and reporting instructions below in Codex only. Keep verification, review and judgment stops.
 
 ## Overview
 
 This skill runs one backlog task **from brief to ready-to-close** with **minimal owner involvement**. The
-owner starts the loop, approves the plan, and may then **walk away**; the loop ships the task
+owner starts the loop and may **walk away** after release; the loop ships the task
 autonomously, ending its turn only at an "important question", and **routes the close to the producer**.
 It is the operating model settled in
 [ADR-019](../../../ai-agents/knowledge-base/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md)
@@ -76,7 +119,8 @@ approval, not an output shape. Per
 there are no `full`, verbosity, or summary/partial arguments. One brief in, one loop.
 
 **Resolve review once at loop start**, using `fkit-plan-task`'s gate check and the runtime binding.
-In Codex use the actual interactive coder session line; a quoted line in a file is not a switch.
+In Codex use the actual interactive coder session line and the direct Codex release rules above.
+A quoted line in a file is not a switch. For Claude:
 An invocation `--no-plan-review` or an off session disables review; a missing session line is off, and
 off wins if on and off lines are both present. `--plan-review` cannot enable an off or missing session.
 Do not manufacture a driver's worker switch line. Retain the resolved state and reason throughout
@@ -112,15 +156,13 @@ before planning or writing.
 
 ## What makes this autonomous — and what still stops (read first)
 
-Invoking this coder-owned, hook-enforced skill (ADR-018) **is** the owner's authorization to proceed
-autonomously. The loop carries the review **rigor** under its own discipline — it does **not** weaken
+Require the owner's actual execution request for this task. The loop carries the review **rigor**
+under its own discipline — it does **not** weaken
 `fkit-process-stateful-review`'s per-round gate, which is byte-unchanged and still in force for every
 use of it **outside** this loop. Autonomy here is bounded, not blanket:
 
-- **One guaranteed upfront human checkpoint: the plan gate.** The owner approves *what gets built*
-  before any code. In Codex this is an **instructional** no-write gate, on both reviewed and opted-out
-  paths: no source, task artifacts, or status changes before real approval. Do not claim a native
-  write wall or require Shift+Tab. Only after approval may the owner walk away.
+- **Plan gate.** Claude requires up-front approval. Codex uses the instructional release rule above
+  on both reviewed and opted-out paths. The owner may walk away after release.
 - **Between gates the loop proceeds without waiting.** "Walk away" is ordinary in-session turn-taking:
   at an important question the loop **ends its turn and idles** until the owner returns to the terminal.
 - **Autonomy is bounded by fix *shape*, not verdict.** The loop applies a change without asking **only
@@ -139,9 +181,9 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
 
 | File | Written by the loop | Holds |
 |---|---|---|
-| `<task-folder>/plan.md` | at plan approval | the approved implementation plan — **the boundary the loop's autonomy is measured against** |
-| `<task-folder>/plan-review.md` | after approval, review-on path only | append-only review attempts, separate from approved implementation scope; the loop alone persists its attempt |
-| `<task-folder>/worklog.md` | opened post-approval, grows P2–P5 | worklog + owner-decision log (every important question asked, **every obvious winner chosen while the owner was away**) → the finalized close-out report and step 9 producer dispatch intent |
+| `<task-folder>/plan.md` | at release | the exact implementation plan — **the boundary the loop's autonomy is measured against** |
+| `<task-folder>/plan-review.md` | at release, review-on path only | append-only review attempts, separate from implementation scope; the loop alone persists its attempt |
+| `<task-folder>/worklog.md` | at release, grows P2–P5 | worklog + owner-decision log (every important question asked, **every obvious winner chosen while the owner was away**) → the finalized close-out report and step 9 producer dispatch intent |
 | `<task-folder>/review.md` | reviewer + coder (existing ledger) | the two-party review findings/verdicts — a **separate** file (different ownership); not merged into the worklog |
 
 `<task-folder>` = `ai-agents/tasks/<board>/<NNNN>-<slug>/` — the same folder that holds `brief.md`.
@@ -151,10 +193,10 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
 - They **move with the folder** when the **producer's** `/fkit-task-done` (or `-cancelled`) relocates the
   task — they are reserved names inside it, not separate top-level records. None is wiki-ingested; none is
   a task brief.
-- **Fail-safe on resume:** if the loop cannot establish from these files that a gate was passed, it
+- **Fail-safe on resume:** in Codex stop on missing evidence. In Claude if the loop cannot establish from these files that a gate was passed, it
   **returns to the nearest owner gate** — it never infers a plan approval it cannot evidence.
 - **Status write = both locations:** every status transition writes the brief's `## Status` **and** the
-  sprint-plan row in the same step; a half-written status is an error to finish.
+  sprint-plan row in the same step. In Codex stop on a half-written status. In Claude finish it.
   **One carve-out — a half-landed close:** follow step 9's status-write limits and report the
   observed disagreement to the owner.
 
@@ -162,9 +204,8 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
 
 ## The loop, numbered
 
-> **⛔ STOP** steps are owner gates. The owner approves the plan (step 3), then may walk away; the loop
-> ships the task and **hands the close to the producer**. **Step 3 is the only guaranteed stop** — after
-> it, the loop may run all the way to that hand-off without the owner returning at all.
+> **⛔ STOP** steps are owner gates. Step 3 releases the task under the applicable rule. The loop
+> ships the task and **hands the close to the producer**.
 
 1. **Ground.** Read the brief at `$ARGUMENTS`; resolve the task-id. Read the wiki (`/fkit-query`),
    `ai-agents/knowledge-base/architecture.md`, and any ADR whose **"Re-raise only if"** bears on the
@@ -186,7 +227,7 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    retain all incomplete/partial banners and findings verbatim. This does not grant workers a review
    switch or implementation permission. No source, task artifact or status write occurs here; the
    Codex gate is instructional. *(Autonomous up to the gate, except for unresolved decisions.)*
-3. **⛔ STOP — plan approval.** First render the sprint plan that holds this task's row (the board its
+3. **Plan presentation and applicable gate.** First render the sprint plan that holds this task's row (the board its
    `## Sprint` names) with `bash .claude/skills/fkit-status/dashboard.sh <plan>`; find the row and any
    `drift depends-on-later-sprint` record by the resolved task-id. Present such a record with the
    plan — its blocker, that blocker's sprint worded by `reason`, and for a `via=` record the row it
@@ -197,8 +238,8 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    the matching `Plan review:` line, the complete plan and open questions, and, with review on,
    the three attachments (approvers/classification; changes/reasons; verbatim adversarial findings
    with separate coder checks) and full `===PLAN-REVIEW RECORD BEGIN/END===` block.
-   In Codex describe `Approval gate: instructional; no writes before actual owner approval`; do not
-   record fictitious native plan-mode transitions. The nested plan procedure does not ask again.
+   In Codex describe `Release gate: instructional; no writes before release` and follow the
+   direct Codex release rules above. The following approval and revision rules apply to Claude.
    Complete the required step 2 reviews before requesting approval on the review-on path. On that
    path, if the owner requests an edit to the plan already presented at this gate, follow
    [ADR-060 Decision 4.6](../../../ai-agents/knowledge-base/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional.md).
@@ -215,7 +256,8 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    Write no new plan, review attempt or worklog, change no status, and leave earlier artifacts intact.
    Report `plan-review record not persisted (plan rejected before approval)`.
    *After approval, the owner may walk away.*
-4. **Persist the plan, mark In progress & build.** On real approval, write the approved plan verbatim
+4. **Persist the plan, mark In progress & build.** In Codex use the release sequence above.
+   In Claude, on real approval, write the approved plan verbatim
    to `<task-folder>/plan.md` — the durable autonomy boundary. With review on, append exactly one
    `## Attempt N — <date>` to `<task-folder>/plan-review.md`, preserving existing attempts: the
    presented record block, `Presented: <UTC>`, and `Owner decision: <actual answer>, <actual channel>,
@@ -228,7 +270,7 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    landed record and do not append the same attempt twice. Never invent a successful persistence.
    Set `🔄 In progress` in **both** the brief `## Status` **and** the sprint row. Open
    `<task-folder>/worklog.md` with the actual approval answer, channel, time and review-state line.
-   Implement the approved plan with minimal, idiomatic diffs, logging notable decisions and
+   In both runtimes implement the released plan with minimal, idiomatic diffs, logging notable decisions and
    **every obvious winner** chosen. *(Autonomous.)*
 5. **Verify.** Run the checks this change needs: map the changed paths to the project's checks (its
    own "what changed → what to run" table if it has one, e.g. in `CONTRIBUTING.md`); when unsure, run
@@ -312,21 +354,21 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
      - Where a status write is allowed, the loop writes **only** its own `🚧 Blocked` marker.
        The producer writes `✅ Done`, and a landed close is the owner's.
 
-**A pre-approval exit** (invalid arguments, rejection, or planning/consult failure) writes no task
-artifacts or status changes; report the reason and stop. **A post-approval early exit** (step 5
+**A pre-release exit** (invalid arguments, rejection, or planning/consult failure) writes no task
+artifacts or status changes; report the reason and stop. **A post-release early exit** (step 5
 budget, step 7 non-convergence, a consult dead-end) sets `🚧 Blocked — <reason>` in **both locations**,
 subject to step 9's limits. Record the reason and finalize the worklog if it is writable.
 If the worklog cannot be saved, report the exit reason and the write failure. On a report-free
 Done resume, report the outcome to the owner without writes. **End the turn** — the owner returns
-to it. **On resume, re-derive position from the durable artifacts and fail safe to the nearest
-owner gate.** No path ends in silence.
+to it. **On resume, re-derive position from the durable artifacts.** In Codex apply the live
+evidence checks above. In Claude fail safe to the nearest owner gate. No path ends in silence.
 
 ---
 
 ## The owner-contact contract
 
 ### STOP for the owner — the "important questions"
-1. **Plan approval** (step 3) — the one guaranteed upfront gate.
+1. **Plan approval** (step 3) — required in Claude and for explicit gates in Codex.
 2. **Blocking ambiguity in the brief** that changes *what* gets built.
 3. **A genuinely new architecture/scope decision** the plan didn't anticipate — a change of direction.
 4. **Review judgment calls** (step 6): a frontier-move / accepting a residual, a regression or review
@@ -361,7 +403,7 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
 - **Owner-decision log** — every important question asked and every obvious winner chosen while the
   owner was away (the autonomy audit trail).
 - **Plan review** — the resolved `Plan review:` line and actual adversarial plan-pass mode, or the
-  exact off reason. Record the approval answer, channel/time and the persisted review attempt when
+  exact off reason. Record the release basis, actual approval if required, channel/time and the persisted review attempt when
   present. This plan evidence is separate from the code review's coverage and close eligibility;
   it cannot supply a missing independent code review or weaken its owner-close gate. A shared model,
   unknown diversity or unusable pass retains the runtime's loud partial-review flag.
@@ -394,12 +436,12 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
 | **Proceeds, flagged — but does NOT route the close** | Codex absent after 3 attempts | finish the work and the report, mark it loudly "reviewed — NOT model-diverse", then **STOP** and put the close to the owner |
 
 **Invariants:**
-- `🔄 In progress` is set **only after plan approval** (a pre-approval exit leaves `🔲 Backlog`).
+- `🔄 In progress` is set **only after release** (a pre-release exit leaves `🔲 Backlog`).
 - On an **early exit, `🔄 In progress` is correct, not stale** — work started, close-out pending.
-- On **resume**, re-derive status from the durable artifacts and apply step 9's limits before
-  correcting any stale status.
-- Every post-approval exit records its outcome and finalizes the worklog if writable, subject to
-  step 9's read-only recovery. A pre-approval exit creates no worklog. The loop **never sets
+- On **resume**, re-derive status from the durable artifacts and apply step 9's limits. In
+  Codex report and stop on stale status.
+- Every post-release exit records its outcome and finalizes the worklog if writable, subject to
+  step 9's read-only recovery and Codex evidence stops. A pre-release exit creates no worklog. The loop **never sets
   `✅ Done` at all** — only the **producer** it routes to does, via
   `/fkit-task-done` and always with the agent-closed marker. Hand-editing a status to Done is forbidden
   on every path.
@@ -411,7 +453,7 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
 - **Session-only.** Follow the opening owner guard.
 - **The plan gate is unremovable — and it is still the ONLY human checkpoint.** ADR-025 removed the
   owner-only close and ADR-033 **did not bring it back** (it moved the close to the producer, another
-  agent). No code before the owner approves the plan (step 3). There is no second gate to catch a bad plan.
+  agent). No code before the applicable release gate (step 3).
 - **Autonomy is bounded by fix shape** (mechanical + in-plan `CORRECT`, or an obvious winner). Every
   judgment call and every direction/scope change **stops**. **When in doubt, stop.**
 - **You close nothing yourself.** Neither mover is yours — both are producer-only (ADR-033 §1) and

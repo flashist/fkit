@@ -110,7 +110,42 @@ cannot show a form, the role lists the choices in chat and waits. Workers return
 questions to their caller. In Codex CLI, `/hooks` shows the optional role and turn
 reminders that require local hook trust. The dispatcher checks skills independently.
 
-## Single-task loop
+## Ship loops
+
+ADR-064 applies to interactive Codex Lead driving `fkit-sprint-ship-loop` with Codex Coder
+and interactive Codex Coder driving `fkit-task-ship-loop` directly. Give the driver execution
+authority for the exact work. One task never authorizes a sprint. The driver presents the
+complete final plan and review package once and continues when every required check passes
+and no owner choice remains. A plan-only request ends at presentation. Request manual
+confirmation to retain the approval step. Claude Coder, ordinary Lead delegation, standalone
+planning and comment cleanup keep their explicit gates. Resolve 0562's explicit approval
+conflict before future single-task delegation.
+
+Activate the loop with `fkit_skill` before planning or forms, even after direct selection.
+The driver asks unresolved choices one at a time. For loop forms use the active skill name
+as `shipLoop` in `fkit_ask_owner`. The five-minute limit applies per form step.
+Only absent form support before asking
+allows chat fallback. A cancellation, refusal, timeout or uncertain delivery at either form
+step stops the run. Scope expansion, special permissions, Git and owner-only closure need
+separate authority.
+
+The sprint driver checks eligibility, skips vault deliverables and stops on Architect or
+Producer Plan/Build routing gaps. It checks the effective Coder runtime before planning and
+each dispatch. Codex Lead sprint Coder calls supply `expectedRuntime` to `fkit_consult`. The live Lead
+server binds each Codex Build or Process-review intent once to its generated worker ID in
+`.fkit/state/ship-<root>-<task>-<attempt>.json`. Workers receive parent run and policy
+separately from their own run ID. Missing results or unmatched intents require reconciliation.
+For review-on dispatch use the sprint skill's unfenced review record, exact outcome and
+final pass lines for the reviewed blob. Keep partial coverage labels.
+Use the exact default-on switch and completed mode line for review-on records. Use the
+same opt-out string for review and outcome when off. For bound Codex writing workers
+record the single leading return marker as result, or `EXIT N` for a returned nonzero
+exit. The server compares this to the collected response. A reconciled failure requires
+a fresh eligible attempt. Codex Lead supplies the parent and policy for Claude Coder
+planning under the explicit approval gate.
+The checks are instructional and non-atomic. Parallel work can still race on link rewrites.
+
+### Single-task loop
 
 In an interactive Codex coder session, select `fkit-task-ship-loop` or ask for that procedure with
 one task-folder brief. `/fkit-task-ship-loop <brief>` names the same procedure. The loop checks the
@@ -125,16 +160,24 @@ The loop checks that a task folder's four-digit ID matches its brief and identif
 Backlog, Done and Cancelled. A fresh run requires a brief under `ai-agents/tasks/backlog/`.
 A missing, conflicting or duplicate ID stops the loop before planning.
 
-The loop runs planning and its review first, then presents banners, the complete plan and review
-record for one final owner decision. The no-write gate is instructional in Codex on both paths.
-Before that gate, reviewers continue checking supported revisions while the plan improves. The
-owner decides any point the team cannot resolve, and the resulting draft goes through review.
-If the owner requests an edit at the final gate, the loop shows the exact revision for approval
-and labels it `not re-reviewed` unless the owner asks for a fresh review.
-The nested plan procedure does not ask again or persist a second attempt. After real approval the
-loop saves `plan.md`, appends one review-on attempt to `plan-review.md`, and opens the worklog with
-the actual answer, channel and time. An opted-out run records its off reason without a review attempt.
-Rejection creates no plan/review/worklog artifacts and changes no status; older artifacts stay intact.
+Both loops require a valid review switch and matching policy versions across launch, skills
+and workers. Missing or conflicting evidence stops the run. The nested planner returns the
+full draft, questions, attachments and record without writing. Each revision repeats required
+review. Check each pasted draft with `git hash-object --stdin` and match the final reviewed
+or frozen opt-out bytes through presentation, persistence and handoff. Preserve each
+fkit-plan-task round with its draft blob, classification, votes and any Codex result, including
+verbatim findings and banners. An earlier draft rejected before approver agreement needs all
+assigned votes. Codex is due after agreement. Match the final summary to the last round and report partial coverage
+if any round was partial.
+
+Before release, rejection and failure leave task artifacts, source and statuses untouched.
+At release the driver archives prior plan bytes in fenced worklog history, saves `plan.md`,
+appends one review-on attempt and records authority in `worklog.md`. Include the original
+execution request, scoped answers, channels and UTC, and either actual approval or the policy
+basis. Record the exact off reason when opted out. A live review for that same attempt conflicts
+with the opt-out. Verify persistence, then set and verify
+In progress in both brief and board row. Resume only in the same live run with matching
+evidence, resolved decisions and unchanged relevant inputs. Stop on conflicts or partial writes.
 
 The close-out packet names the plan-review state and actual plan-pass mode separately from the code
 review's coverage. Incomplete or unverified model diversity stays visibly partial. Plan review cannot
@@ -146,8 +189,10 @@ Before asking the producer to close a task, the loop saves its dispatch intent i
 To resume an interrupted close after the folder moved, use the current Done brief. The loop
 checks the matching worklog entry and close-out packet. Without the producer's report, it inspects
 the close read-only, including any declared parent epic, and reports its findings to the owner.
-On other post-approval exits the loop finalizes the worklog if it can save it and reports any
-write failure.
+After a move verify the producer's report and pre-close evidence read-only. Reverse only
+verified mover locator edits for comparison. Record completion outside the moved task.
+Retry close only after the call ends and the folder is confirmed unmoved. Stop on uncertain
+writers or mismatches.
 
 ## Board preference
 

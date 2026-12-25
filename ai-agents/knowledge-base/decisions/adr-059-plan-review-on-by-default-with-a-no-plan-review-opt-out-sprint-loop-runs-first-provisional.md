@@ -19,6 +19,11 @@
   paths by a launcher session line, off with `--no-plan-review`. Not delivered until its builds land.
   **Decision 2 (spawned coders) is unchanged.** The passages it changes are listed in the ⛔ note at
   the end of this file.
+- **Corrections:** ⚠️ = a fact that drifted. ⛔ = a decision overturned. Status stays `accepted`.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below Decision 9 (retained gate and record timing). Additions only. Historical text is
+  left byte-identical.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 > **Citation form** (same as ADR-056's). Agent, skill and hook files are mutable: cited by **section
 > plus quoted phrase**, never by line number. Task briefs and plans are coordination documents: cited by
@@ -189,6 +194,11 @@ the sprint-loop part now.
    approves last — ADR-019 Decision 2, ADR-032 Decisions 3 and 7), 6 (`plan-review.md`), 7 (hop
    design). Decision 8 (*"trust, not proof"*) holds, with its exposure turned round — see
    *Negative / costs*.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Both Codex ship loops only. ADR-064 D1–4 replaces the retained “owner approves last” rule and
+   > related record timing. The sprint review default, opt-out and provisional status stand. The text
+   > above is left byte-identical.
 
 ### ADR-056 passages this ADR changes
 

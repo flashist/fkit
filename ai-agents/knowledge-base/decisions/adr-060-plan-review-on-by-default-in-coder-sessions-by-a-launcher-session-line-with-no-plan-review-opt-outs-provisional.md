@@ -42,6 +42,11 @@
     bullet; below *Related*'s ADR-019 bullet.
   - **2026-10-27** (owner ruling at task `0543`'s plan gate, brief open question 3), **⚠️**: below
     Decision 3.
+  - ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+    adds notices below Decisions 2, 3, 4.6 and 5, plus the repeated gate in Decision 12. Only the prior
+    site list and count are superseded. All earlier sites remain, left byte-identical. The same legend,
+    append-only rule and status apply.
+    Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 
 > **Citation form** (same as ADR-056/059). Agent, skill and hook files are mutable: cited by **section
@@ -115,6 +120,10 @@
      (`claude/agents/fkit-coder.md`, §Output format, *"The measured failure mode is `TOOL_ABSENT`
      (3/3)"*). So ADR-059's rejected "missing line means on" never applies, and *"Nothing else turns it
      on"* still holds with one named second source.
+
+     > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+     > Direct Codex task loop only. ADR-064 D2 replaces “Missing means off” and “off wins”. Stop on
+     > missing or contradictory switch lines. The text above is left byte-identical.
    - **Spawned coders are unchanged:** sprint-loop and lead spawns run plan review only on a driver's
      switch line (ADR-059 Decision 2).
    - **Why not an env var:** env vars reach subagents' Bash, so they cannot tell a session from a spawn
@@ -143,6 +152,12 @@
    - **Opted out is today's behaviour:** the gate sends the coder from Workflow step 6 straight to step
      7, as today; `/fkit-task-ship-loop` steps 1–9 are unchanged. The only differences: the report line
      (Decision 7), and the launcher line itself in every `fkit coder` session's system prompt.
+
+     > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+     > Direct Codex task loop only. An invocation opt-out may override valid session-on. It skips only
+     > review. For the missing-line rule and the gate after opt-out, see ADR-064 D2–4. The rule is
+     > deliberately not restated here, so there is one place to keep true rather than two. The text
+     > above is left byte-identical.
 
    > ⚠️ **Dated note 2026-10-27: owner ruling — after a non-`coder` role, both flags are a usage error.**
    > Task `0543` (build 1) found that this decision and report §3.2 disagree. The text above names only
@@ -280,6 +295,11 @@
       plan is **not re-reviewed** unless he asks; it carries the banner `revised after owner feedback —
       not re-reviewed`, and the record gains `Owner revision: <his words quoted> — not re-reviewed`.
 
+      > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+      > Direct Codex task loop only. ADR-064 D2–3 requires a scope check and every required review
+      > after each revision, including owner changes. A warning cannot substitute for re-review. The
+      > text above is left byte-identical.
+
 5. **Who writes `plan-review.md` — the session coder, after approval only.** No worker writes a file
    during plan mode (headless C1/C6; and using the Bash gap to write records is rejected — it would make
    a runtime quirk a dependency).
@@ -304,6 +324,11 @@
    > loosened: no `plan-review.md` is written before the gate, even though `Write` would be allowed.
    > The rejected-plan bullet still holds, because a rejection happens at the gate, inside plan mode.
    > The ruling is in the ⛔ note below Decision 4.3. The text above is left byte-identical.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Direct Codex task loop only. ADR-064 D3–4 replaces approval-only timing and “the work goes on”.
+   > Failed or unverified persistence stops execution. Standalone planning is unchanged. The text above
+   > is left byte-identical.
 
 6. **Inline plans get no plan review** (architect's design). The switch is in `fkit-plan-task`; an
    inline plan (`fkit-coder.md`, *"run /fkit-plan-task (or produce an inline plan)"*) is the coder's
@@ -420,6 +445,11 @@
     > stretch. The plan gate is still the one human checkpoint, and the owner still approves last.
     > ADR-019 Decision 2's plan-mode parenthetical covers only the gate on that path; ADR-019 carries a
     > dated ⚠️ note. Ruling: the ⛔ note below Decision 4.3. The text above is left byte-identical.
+
+    > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+    > Both Codex ship loops only. For the exception to “the owner still approves last” here and in the
+    > note above, see ADR-064 D1–3. The rule is deliberately not restated here, so there is one place
+    > to keep true rather than two. The text above is left byte-identical.
 
 ### ADR-056 and ADR-059 passages this ADR changes
 

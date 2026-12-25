@@ -5,6 +5,12 @@
   have a supported recommendation, including adversarial findings. Ask the owner only when the team
   cannot recommend a choice. Review the revised plan before the mandatory final owner approval.
   This supersedes the earlier round-count escalation and post-Codex freeze below.
+
+  > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  > Both Codex ship loops only. ADR-064 D1–3 reverses “mandatory final owner approval” alone in this
+  > amendment. Supported recommendations and review of every revision stand. The text above is left
+  > byte-identical.
+
 - **Amended by:** [ADR-059](adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md)
   (2026-10-24, provisional) — plan review is now **on by default in `/fkit-sprint-ship-loop` runs**,
   off for one run with `--no-plan-review`; the owner also wants it on the session paths, which stay as
@@ -35,6 +41,11 @@
 - **Corrections:** 2026-10-06 (`0473`, review finding R2) — this ADR carries one dated note inline below
   **Decision 5**. Legend: ⚠️ = a fact or wording that drifted (the decision is untouched); ⛔ = a decision
   overturned (none here). The annotated text is left byte-identical; Status stays `accepted`.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below the December 10 amendment and Decisions 5–6. Only the prior site list and count
+  are superseded. All earlier sites remain, left byte-identical. The same legend, append-only rule and
+  status apply.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 > **Citation form.** Agent, skill and hook files are mutable: cited by **section plus quoted phrase**,
 > never by line number. Task briefs and plans are coordination documents: cited by **heading plus quoted
@@ -205,6 +216,11 @@ without a flow does nothing.
    > wording in `claude/skills/fkit-sprint-ship-loop/SKILL.md` (§*"Not a new plan step → no plan
    > review"*), made in parallel under task `0473`; this note does not cite that fix as landed.
 
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Both Codex ship loops only. ADR-064 D1–4 replaces the human checkpoint and the orphan exception,
+   > including the rejection reset in the note above. An old plan cannot authorize work or bypass
+   > required review. The text above is left byte-identical.
+
 6. **A new per-task artifact: `<task-folder>/plan-review.md`, extending ADR-020's set.**
    - **Written by the driver**, at the owner's decision — **on approve and on reject**. The plan-step
      coder writes nothing, so the driver, which holds the return, writes the file (the same reasoning as
@@ -223,6 +239,12 @@ without a flow does nothing.
    - **Optional and reserved:** it exists only for tasks planned in a plan-review run; Build adds it to
      the task-folder reserved names (`ai-agents/tasks/README.md` and its scaffold twin). Under ADR-052
      D4 it is an ordinary task-folder file, carried hash-identical by D8 item 7.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Both Codex ship loops only. For release-time evidence in place of an approval on every attempt and
+   > persistence on rejection, see ADR-064 D3–4. Keep earlier attempts. The rule is deliberately not
+   > restated here, so there is one place to keep true rather than two. The text above is left
+   > byte-identical.
 
 7. **Hop design — the coder runs the approvals and the Codex pass inside the single plan-step spawn**
    (plan D3). Chain: **lead (hop 0) → coder (hop 1) → architect / producer / adversarial-reviewer

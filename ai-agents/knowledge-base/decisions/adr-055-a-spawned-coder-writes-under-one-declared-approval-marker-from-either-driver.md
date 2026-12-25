@@ -13,6 +13,11 @@
   §Amendment A1–A4 (the marker). Both stay `accepted`; each carries a dated ⚠️ pointer note to this ADR,
   as do [ADR-037](adr-037-a-skill-rule-binds-a-spawned-worker-unless-the-instruction-relays-an-owner-ruling.md)
   and [ADR-044](adr-044-build-role-follows-the-deliverables-skill-vault-rows-skip-at-step-1.md).
+- **Corrections:** ⚠️ = a fact that drifted. ⛔ = a decision overturned. Status stays `accepted`.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below Decisions 1–4 (sprint marker) and 6 (named ruling). Additions only. Historical
+  text is left byte-identical.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 
 > **Citation form.** Agent, skill and hook files are mutable: they are cited by **section plus quoted
 > phrase**, never by line number. Task briefs and plans are coordination documents: cited by **heading
@@ -104,6 +109,11 @@ prompt happened to be worded.** That is the defect: an outcome set by wording, n
      reused for Y. (This is backlog task `0163`'s defective-marker case; `0163` is not closed by this ADR.)
    - **Any commit or push request** — not covered by the marker (Decision 10).
 
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Automatic Codex sprint Build and Process-review only. ADR-064 D5 replaces the D1–4 approval marker
+   > with scoped execution evidence and a single-use dispatch binding. Ordinary Lead delegation and
+   > explicit approval paths keep the existing marker. The text above is left byte-identical.
+
 5. **Process-review on the lead path** follows exactly the sprint loop's discipline (ADR-032 §A2, which
    is ADR-019's): fix without asking **only if** verified `CORRECT`, mechanical/localized and inside the
    approved plan (or an obvious winner within its intent); **every judgment call returns
@@ -117,6 +127,11 @@ prompt happened to be worded.** That is the defect: an outcome set by wording, n
    named-ruling argument and no comply-and-flag note, and it does **not** fall back on the CLAUDE.md
    "names an owner ruling" clause. Tier 1 — the universal hard rules (never commit or push unprompted,
    wiki writes, movers, no secrets) — is **untouched** and is displaced by nothing, this marker included.
+
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Automatic Codex sprint Process-review only. The exemption from naming a ruling does not apply. See
+   > ADR-064 D5 for the ADR-037 handoff. The rule is deliberately not restated here, so there is one
+   > place to keep true rather than two. The text above is left byte-identical.
 
 7. **Honesty — this is trust, not proof.** The marker is **prose in the driver's spawn prompt**. The
    coder cannot verify from its own context that the owner approved anything (ADR-021); a confused or

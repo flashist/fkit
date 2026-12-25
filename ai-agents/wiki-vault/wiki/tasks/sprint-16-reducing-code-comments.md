@@ -16,7 +16,7 @@ The December 19 addenda introduced `0558` for verification assumptions and `0559
 
 ## Outcome
 
-At `df30d27` the board was in progress with all seven rows closed. The uncommitted archive records closure by `/fkit-sprint-done` on 2026-12-24. The sprint and all seven tasks are done (agent-closed — not owner-verified). No rollover.
+At `df30d27` the board was in progress with all seven rows closed. The archive committed at `20e69c0` records closure by `/fkit-sprint-done` on 2026-12-24. The sprint and all seven tasks are done (agent-closed — not owner-verified). No rollover.
 
 The briefs give no final repository reduction totals or final reader fixture results.
 

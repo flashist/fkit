@@ -37,6 +37,11 @@
   lists, plus one cite correction below **§Amendment → A2**'s paragraph *"ADR-019's audit obligation
   transfers with its permission"*. The count in the `0473` line is left byte-identical and is
   superseded by this line; the same append-only rule and the same legend apply.
+  ⛔ 2026-12-25 (`0563`) — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  adds notices below Decision 3 and Amendment A1–A2 and A4 (authority only). Only the prior site list
+  and count are superseded. All earlier sites remain, left byte-identical. The same legend, append-only
+  rule and status apply.
+  Pre-change baseline verified against live code 2026-12-25. See ADR-064, “Related”.
 - **Evidence:** [`reports/2026-07-22-design-fkit-lead-orchestrator-and-sprint-ship-loop.md`](../reports/2026-07-22-design-fkit-lead-orchestrator-and-sprint-ship-loop.md)
   §5 (the contract), §5.3 (the live-relay gate), §5.4 (stop conditions).
 
@@ -134,6 +139,11 @@ its first named application: a loop that ships a whole sprint. Two constraints s
    > trust-not-proof cost. A run without the flag behaves exactly as today. **Why ⚠️ and not ⛔:**
    > nothing here is overturned. **Status stays `accepted`.**
 
+   > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+   > Codex sprint loop only. ADR-064 D1–4 replaces mandatory approve/reject and persistence on
+   > rejection. Keep the plan/build split, full presentation and live relay for unresolved decisions.
+   > The text above is left byte-identical.
+
 4. **The live owner-relay gate is the load-bearing mechanism, and it differs from ADR-024.** A worker
    surfaces a decision by **returning** it; the driver relays via `AskUserQuestion` and **blocks on a
    real owner answer** — **no timer, no guess.** This is the *opposite* of ADR-024's declined
@@ -206,6 +216,10 @@ carries no approved plan and says *write nothing yet* (`claude/agents/fkit-coder
 refusal — **itself prose, like everything else on this path** — is what keeps Decision 7's plan/build
 split meaningful: the carve-out opens the Build and Process-review steps, **not** the plan step.
 
+> ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+> Automatic Codex sprint dispatch only. ADR-064 D5 replaces A1’s live plan-approval marker for Build
+> and Process-review. A plan-only worker still cannot write. The text above is left byte-identical.
+
 **A2 — the Process-review-worker autonomy (owner-ruled option (b)).** Decision 3's Process-review step
 runs under the **same** marker and the **same** standing approval, and applies fixes **without per-fix
 owner approval**, on exactly
@@ -215,6 +229,11 @@ approved plan** (or an obvious winner within the plan's intent); **stop and retu
 every judgment call** — a frontier-move, a regression or review oscillation, a disputed severity that
 changes scope, a broad/behavior-changing fix, or anything outside the plan
 (`claude/agents/fkit-coder.md:73-82`; driver side `SKILL.md:118-121`).
+
+> ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+> Automatic Codex sprint dispatch only. For A2’s authority and the named Process-review exception see
+> ADR-064 D5. Keep the audit and stop on judgment. The rule is deliberately not restated here, so there
+> is one place to keep true rather than two. The text above is left byte-identical.
 
 **ADR-019's audit obligation transfers with its permission — it is part of "exactly the same
 discipline."** ADR-019 `:96` makes the autonomy conditional on auditability: *"Every autonomous choice —
@@ -322,6 +341,11 @@ is `:75` — *"a finding must show it failing in practice"*). Specifically:
   > leak. The bullet above is **left byte-identical**. The fact is carried by the note below §Amendment
   > A1 — deliberately not restated here, so there is one place to keep true rather than two. **Status
   > stays `accepted`.**
+
+  > ⛔ **Dated reversal notice 2026-12-25 (`0563`)** — [ADR-064](adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md)
+  > Automatic Codex sprint dispatch only. Read A4’s “real owner plan approval” and marker tests against
+  > ADR-064 D1–5. The rule is deliberately not restated here, so there is one place to keep true rather
+  > than two. The text above is left byte-identical.
 
 - Do **not** re-raise *"(b) widened the coder's authority"* **as a settled-tradeoff complaint** — the
   owner ruled option (b) knowingly and that is not reopenable by argument. **Re-raise with either:**

@@ -3,6 +3,8 @@
 **Date**: 2026-10-06
 **Status**: accepted — amended by ADR-059, ADR-060 and the owner ruling of 2026-12-10
 
+> **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — Both Codex ship loops. Only mandatory final approval changes in the December 10 amendment. Resolve supported changes and repeat required reviews for every revision. In D5–6 the driver records evidence at release and retains earlier attempts. No rejection write or reset. An orphaned plan cannot authorize execution or bypass review.
+
 **Extends, does not supersede**: [[decisions/adr-020-per-task-plan-and-worklog-artifacts]] (a new per-task file, `plan-review.md`); sits beside [[decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]] Decision 2 and [[decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]] Decisions 3 / 7 (the plan gate). All three stay `accepted`, each with a dated ⚠️ pointer note here.
 
 ## Context

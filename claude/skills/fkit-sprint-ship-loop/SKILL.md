@@ -18,6 +18,127 @@ description: >-
 > the owner channel (`AskUserQuestion`) exists **only** in a live session. A spawned/headless invocation
 > cannot reach the owner — **refuse it**, and say why.
 
+## Interactive Codex Lead release
+
+Codex ship policy: ADR-064/v1
+
+Only in the actual interactive Codex Lead sprint loop use the matching runtime release
+instructions and the following overrides throughout. Keep Claude Lead's existing procedure.
+Load this skill through fkit_skill at entry, before release, each dispatch and resume. Check its
+effective Coder runtime and the policy against launch and prior checks. Stop on drift or missing
+evidence. Require live execution authority for this exact sprint and each eligible row. One task
+never licenses a board. Honor plan-only, manual gates and task-specific limits. For Claude Coder
+require the existing explicit gate and declared-approval marker. Only Codex Coder qualifies for
+automatic continuation. Preserve explicit approval where required. The original 0563 run
+uses its existing explicit gate throughout.
+
+1. Use step 1's board reader, eligibility and drift reports. Check the unique task ID, brief,
+   row, dependencies and deliverable before planning. Apply ADR-044 by producing skill and target,
+   not the Owner field. Skip vault rows as out-of-scope-for-this-driver with route in the opening
+   and roll-up. Stop before dispatch and report the routing gap for Architect or Producer Plan
+   or Build. Any exception requires a named owner ruling for the exact point. Recheck scope on
+   revised plans. Keep the driver-only owner channel and two-hop budget.
+2. Use the default-on switch below or an actual invocation opt-out. Send exactly one switch
+   to the Plan worker, including `Plan review: off (--no-plan-review)` when off. On missing or
+   conflicting evidence stop. Require the full nested return, exact draft and per-pass blob
+   checks. Resolve supported changes via plan-only workers and repeat required passes after
+   every revision, without a round cap. Ask only unresolved decisions, one at a time, with
+   tradeoff and recommendation or recommendation: none. Keep the scoped answer and re-review.
+   Stop on missing passes, refusal, cancellation, timeout or uncertain delivery. Preserve all
+   banners, partial labels and findings. Present the full final package once. Plan-only ends
+   there. Wait for any required explicit approval. Otherwise continue on the original authority
+   once all checks pass and no decision remains.
+3. No early reservation, rejection reset or rejected-attempt write. Before release, writes,
+   dispatch and resume recheck the relevant inputs, status, ownership and records. Stop on
+   drift, conflict, partial transition or missing evidence. At release the driver preserves
+   verified prior plan history, writes the exact plan, appends one review attempt when on and
+   appends worklog authority before setting and verifying In progress in both locations.
+   Use the latest board. Preserve worker decision logs. Resume only in the same live loop
+   under matching evidence and resolved decisions. Never use orphan or legacy authority.
+4. Use the handoff below. Stop on missing results, unmatched intent or uncertain writer.
+   Reconcile before any retry or resume. Keep verification, independent review, in-plan fix
+   limits, judgment stops and degraded close gates. Before Producer close record and verify
+   the intent and historical blob. Retry only after a confirmed unmoved folder and ended call.
+   After any move inspect read-only, including partial closes. Verify intent, report and
+   mover-prescribed locator changes against the pre-close evidence. Record verified completion
+   outside the moved folder in the attempt record. Stop on discrepancy. Never resume Build
+   from a moved task. Report the release basis and actual decision evidence with each packet.
+
+These rules override the older approval, persistence, status, retry, resume and reporting
+instructions below for Codex Lead. Parallel work remains possible. The checks are instructional
+and non-atomic. A sibling mover can still rewrite links between checks and writes.
+
+### Codex sprint handoff
+
+Start every sprint Coder prompt with `Caller: fkit-sprint-ship-loop` and a second line
+`Worker role: Plan`, `Worker role: Verify`, `Worker role: Build` or `Worker role: Process-review`.
+Carry root, policy and scope. Pass expectedRuntime to fkit_consult on every such call, matching
+the checked setting. For Claude Coder keep the legacy explicit marker. For Codex Coder use the
+following additional protocol for Build and Process-review, including explicit releases.
+
+At release append one line outside fences to worklog.md, `Authority: <compact JSON>`. Use
+these keys and values. Preserve the exact serialization across the record and prompt.
+
+- policy (ADR-064/v1), root (launch run), task (four-digit string), attempt (positive integer),
+  folder (canonical project-relative backlog folder), brief (original blob), plan (final blob).
+- review (`plan-review.md#Attempt N` with N the attempt, or `Plan review: off (--no-plan-review)`),
+  reviewBlob (whole persisted review file blob when on), outcome (`Reviewed` or
+  `Reviewed (partial)` for a completed pass with partial coverage, or the exact review
+  string when off). Stop if an opt-out conflicts with a live review for this attempt.
+  For review on, append `## Attempt N — <date>` with the full unfenced record
+  from fkit-plan-task. Preserve every round in order, including the per-round blob, classification,
+  votes, any Codex result, findings and banners. Check each pass against its round. Use
+  `Reviewed (partial)` if any round was partial. Keep all round fields inside the record. Include `Plan blob: <hash>` and `Review outcome: <exact outcome>`
+  once outside that record. Add one line per verified final pass, substituting the plan hash
+  for H. Use `Final pass: architect H APPROVE`, `Final pass: producer H APPROVE` when
+  required, and `Final pass: adversarial-reviewer H completed`. Keep partial labels visible.
+- presented (UTC), execution (original exact owner request), channel, utc, answers (array of
+  objects with question, answer, channel and utc). Use the exact scoped question and verbatim
+  answer. Exclude explanation requests and other non-answers. Use ISO UTC timestamps ending in Z.
+  Execution must precede or coincide with presentation. Approval must follow presentation.
+  For required approval use
+  basis `explicit` and approval with answer (verbatim), channel and utc. Otherwise use basis
+  `ADR-064` and omit approval.
+  After the verified status change append `In progress brief: <blob>` outside fences.
+
+Create and verify `.fkit/state/ship-<root>-<task>-<attempt>.json` outside the moving task.
+Keep authority (the same object), status (`In progress` after verification), decision
+(`resolved` only when settled) and dispatches (ordered array). Before each writing call
+append a single pending entry with fresh UUID intent, role `coder`, phase `Build` or
+`Process-review`, status `pending` and no worker. Require every earlier entry completed
+and resolved. Check for outstanding or superseded attempts. Pass dispatch with task,
+attempt, intent and phase. The live server binds the sole pending intent once to its
+generated worker ID before spawn, changing status to `bound` and adding worker. The worker
+checks the server parent, policy and binding on entry. Both sides check the live prompt,
+authority and all current evidence before edits or redispatch. On return verify the bound
+worker ID, append result and decision state to the entry, mark it `completed` and verify
+the record. Keep unresolved decisions pending until settled. Stop on any lost result or
+unmatched intent. Never recycle a claim. The records and fail-open carry hook check fidelity,
+not proof of consent or a write wall.
+
+For bound Codex writing workers put the single return marker `DONE`, `NEEDS-DECISION`
+or `BLOCKED` at the start of the response. Record that marker as result. For a returned
+nonzero exit record `EXIT N` with its exact exit code. Only a fresh eligible attempt after
+reconciliation can follow a failure or block. Stop on ambiguous, lost, cancelled or truncated
+responses. The server checks each completion against the collected worker and result.
+
+After the two prompt lines above send the following lines in order, replacing placeholders
+and preserving the full plan bytes including any final newline. Follow the paste with one
+additional newline, then the step instructions and envelope. Keep attachments outside the paste. Reserve the handoff header lines for the prefix only.
+
+```
+Intent: <intent>
+Authority: <same compact JSON>
+plan: <folder>/plan.md  blob <plan> (git hash-object)
+Plan bytes: <UTF-8 length>
+<exact plan bytes>
+```
+
+For Process-review include the exact phrase `Mark's 2026-12-25 ruling, ADR-064 D5` and
+name the ADR-037 exception for verified localized in-plan fixes only. Retain all method
+steps, decision logging and stops for judgment. Return NEEDS-DECISION naming any bare,
+malformed, truncated, pointer-only, stale, conflicting, completed or superseded carry.
+
 ## Overview
 
 `fkit-sprint-ship-loop` ships a **whole sprint's eligible tasks** from brief to closed. It is the
@@ -65,20 +186,19 @@ same output looks* — a parameter of the work, not an output variant.
 
 ## ⚠️ The plan-gate honesty clause — read before the loop, do not "fix" it away
 
-On this orchestrated path, **"no code before the owner approves the plan" is prose-enforced in the worker
-prompt, NOT a runtime write-wall.** Plan mode — the coder session's structural write-wall and ADR-019's
-one unremovable checkpoint — **cannot run in a spawned worker** (no owner channel there, ADR-021). So the
+On this orchestrated path, **"no code before release" is prose-enforced in the worker
+prompt, NOT a runtime write-wall.** Plan mode **cannot run in a spawned worker** (no owner channel there, ADR-021). So the
 driver enforces the ordering by **splitting** it:
 
 1. spawn `@fkit-coder` **for the plan only** — prompt: *"produce a plan with `/fkit-plan-task`, write no
    source, return the plan and any open questions"*;
-2. the driver presents the plan to the owner via **`AskUserQuestion`** → owner approves;
-3. spawn `@fkit-coder` **to implement the approved plan**.
+2. the driver presents the plan and applies the applicable gate. Claude requires **`AskUserQuestion`** approval;
+3. spawn `@fkit-coder` **to implement the released plan**.
 
 The "write nothing yet" in step 1 is a **prompt instruction, not a wall** — a confused or injected worker
-could write before approval and nothing structural stops it. **This is stated plainly and accepted by the
+could write before release and nothing structural stops it. **This is stated plainly and accepted by the
 owner (2026-07-22, ADR-031 honesty clause / ADR-032 Decision 7).** A later reader — human or coder —
-**must not** rewrite this into a false structural guarantee. Owners who want plan mode's structural wall
+**must not** rewrite this into a false structural guarantee. Claude owners who want plan mode's structural wall
 for a given task ship it the old way: `fkit coder --no-plan-review` + `/fkit-task-ship-loop`.
 
 ---
@@ -94,6 +214,9 @@ All of these are **git-tracked and left in the working tree; the owner commits �
 | `<task-folder>/plan.md` | **the driver** | **at plan approval, before the Build spawn** — the approved plan, copied verbatim; the artifact every later carry points at |
 | `<task-folder>/worklog.md` | the **Build** worker, grown by Process-review | worklog + decision log — every autonomously-applied fix and obvious-winner call, `none` if none (ADR-032 A2 / ADR-019) → what the close-out packet surfaces per task (*Progress reporting*, §5.5) |
 | `<task-folder>/review.md` | the **spawned reviewer** (*Reviewer findings*) + the **Process-review** worker (*Coder response*) | the two-party ledger — separate ownership, never merged into the worklog. ⚠️ **The Review row passes no task-id, so the key falls to rule 2 — the task folder name, in scope here via this folder's `plan.md`/`worklog.md`; rule 3's branch-name ledger is only the *neither-resolves* case.** Still pass the task-id: mid-run, several tasks' uncommitted artifacts can leave rule 2 ambiguous (→ rule 4), and rule 1 settles it. |
+
+For Codex Lead the driver also writes authority and prior-plan history in worklog.md at release,
+and one plan-review.md attempt when on. Keep all worker entries.
 
 Task **statuses** are deliberately **not** in this table: they live in the brief's `## Status` and the
 sprint row, and are governed by §2 (mark `🔄 In progress`) and §4 (close posture), not by an artifact
@@ -147,11 +270,14 @@ Run the **bounded-worker + driver-owns-owner-channel** pattern per task. Each wo
 `fkit-<role>` subagent** (a generic `general-purpose`/`Explore` helper is denied every `fkit-*` skill by
 the ADR-018 hook — never use one for a step that runs an fkit procedure).
 
-**Mark the task `🔄 In progress` first.** At the start of driving a task, set `🔄 In progress` in **both**
+**Claude Lead only — mark the task `🔄 In progress` first.** At the start of driving a task, set `🔄 In progress` in **both**
 the brief `## Status` and the sprint row (via a spawned worker or directly) — so `/fkit-status` and any
 concurrent driver see it is owned (step 1 skips `🔄 In progress`). Every later exit overwrites this with
 the accurate exit status — a terminal one (`✅ Done` / `🚧 Blocked`), **or reset to `🔲 Backlog` if the
 owner rejects the plan** (§5.4), so a rejected task is never stranded `🔄 In progress`.
+
+For Codex Lead apply the release and handoff sections above to every row. The legacy timing,
+approval, carry and persistence details below describe Claude Lead.
 
 | Step | Driver spawns | Worker does (bounded, then returns) | Owner gate (driver-held) |
 |---|---|---|---|
@@ -286,8 +412,8 @@ at, and a `PreToolUse` carry-check needs one at spawn time.
 **A run started with `--no-plan-review` skips this block entirely** — the Plan row above runs exactly as
 written. Otherwise it is on ([ADR-059](../../../ai-agents/knowledge-base/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md), provisional;
 the flow is [ADR-056](../../../ai-agents/knowledge-base/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default.md)'s):
-agents approve each plan and Codex attacks it **before** the owner's plan gate. The gate itself is
-unchanged: it is still the one human checkpoint, and **the owner approves last**.
+agents approve each plan and Codex attacks it **before** presentation. Claude requires final
+approval. Codex Lead uses the release rules above.
 
 - **Run start.** Read the flag once. It holds for **every task planned in this run** and cannot change
   mid-run — to change it, the owner restarts the run. The opening report says *"Plan review: ON
@@ -297,9 +423,9 @@ unchanged: it is still the one human checkpoint, and **the owner approves last**
   `Plan review: on — the default for fkit-sprint-ship-loop runs (owner ruling 2026-10-24, ADR-059), run <board> started <UTC>`.
   The text is the same whether or not `--plan-review` was also passed.
   The rest of the Plan row is unchanged. The coder runs `fkit-plan-task`'s *Plan review* section inside
-  that one spawn — approver consults, at most 2 revision rounds, then Codex — and returns the plan plus
+  that one spawn — approver consults, revisions and Codex — and returns the plan plus
   a `===PLAN-REVIEW RECORD BEGIN===` … `===PLAN-REVIEW RECORD END===` block.
-- **Not a new plan step → no plan review.** The rejected-plan path (the task goes back to `🔲 Backlog`
+- **Claude only — not a new plan step → no plan review.** The rejected-plan path (the task goes back to `🔲 Backlog`
   and is skipped for the rest of the run — the *Plan rejected* stop row) and the re-presentation of an
   orphaned, already-approved `plan.md` run no plan review. A task planned afresh in a later
   run with plan review on is a new plan step, and is reviewed.
@@ -309,15 +435,15 @@ unchanged: it is still the one human checkpoint, and **the owner approves last**
   the team's choice. Relay only a question the team cannot resolve from the brief and evidence;
   include the unresolved trade-off. Use `recommendation: none` when the evidence does not
   favor an option. Carry an actual owner answer back into review.
-  Wait for the final text to complete all required passes before requesting final approval.
+  Wait for the final text to complete all required passes before presentation.
 - **At the plan gate**, present in this order:
   1. **Banners first:** the Codex fallback banner (verbatim), `plan review incomplete: <what>`,
      `plan review not run — hop budget`, and any owner-settled disagreement.
   2. **The plan**, as today.
   3. **Three attachments:** who approved and how the task was classified (with the reason); what
      changed during review and why; Codex's findings verbatim, each with the coder's one-line check.
-  4. **Approve or reject**, as today.
-- **At the owner's decision — approve AND reject:** write `plan.md` exactly as the Plan row says
+  4. **Apply the release gate**. In Claude ask **approve or reject**.
+- **Claude only — at the owner's decision, approve AND reject:** write `plan.md` exactly as the Plan row says
   (approve only), and write or append `<task-folder>/plan-review.md`. It is **append-only**, one
   `## Attempt N — <date>` section per attempt, holding the returned record block copied, then your own
   lines: the UTC time the plan was presented, and the owner's decision with the selected option quoted,
@@ -327,8 +453,8 @@ unchanged: it is still the one human checkpoint, and **the owner approves last**
 - **Roll-up.** *"Plan review: ON (default)"* for the run, plus each task's Codex plan-pass mode. Flag a
   plan pass in `claude-fallback — NOT model-diverse` mode **loudly**.
 - **Stop table: no new rows.** A failed plan-step spawn is *Worker spawn didn't land*; an incomplete
-  review goes to the owner at the gate, flagged.
-- **Trust, not proof.** The switch line, the 2-round cap and "write nothing" are prose in spawn prompts,
+  review goes to the owner at the Claude gate, flagged. In Codex stop on missing required passes.
+- **Trust, not proof.** The switch line and "write nothing" are prose in spawn prompts,
   and the record is copied from a return message — the same accepted cost as the honesty clause above.
   Never call plan review a verification.
 <!-- plan-review:end -->
@@ -366,7 +492,9 @@ For a plan-review amendment, use the plan-review routing in §2 first. On a rema
    adds the standing option `Explain more, then ask again` **last**. A worker that returned 4 options
    anyway: the driver merges the two least-recommended into one, naming both and keeping both knock-ons
    in its description, and says so in chat — never silently drops an option — and
-2. **blocks on a real owner answer** — **no timer, no guess**. A reply that is not a choice — a picked
+2. **blocks on a real owner answer** — **no guess**. Claude has no timer. Codex passes
+   `shipLoop: "fkit-sprint-ship-loop"` to each loop form. A five-minute timeout per form step
+   stops the run. A reply that is not a choice — a picked
    "Explain more, then ask again", or a typed question or request for more information — is not an
    answer and not approval: the driver answers it in full, in chat, from the worker's context, the brief
    or the plan; if it cannot, it asks a read-only consult of the same role carrying the worker's
@@ -436,6 +564,10 @@ told of, say so the same way (step 1) before the next spawn.
 
 ## Stop conditions — the driver's exit table (§5.4)
 
+Codex Lead applies the release rules above first. Stop without writes on pre-release failures
+or rejection, observed conflicts, incomplete transitions or uncertain writers. Never reset a
+rejected plan, infer a missing result from disk or write a stale status after a move.
+
 | Terminal state | Trigger | Driver does |
 |---|---|---|
 | **Sprint shipped** | **every eligible task CLOSED** (none deferred/rejected this run), last verify green | report the sprint roll-up + each task's close + marker |
@@ -449,7 +581,7 @@ told of, say so the same way (step 1) before the next spawn.
 | **Blocked — hand-off didn't land** | a task's producer spawn failed, was denied, or left the close partial (§4) — **close-step only; its single re-spawn is not a general worker-retry rule** | **folder never moved** → re-spawn `@fkit-producer` once, then if still unresolved `🚧 Blocked — hand-off incomplete: <what disagrees>` in **both** locations; **folder moved, a status/href stale** → owner-only, do not re-spawn, mark **only the stale location** (never over a landed `✅ Done`). Either way: **report** it — do not pause the sprint; **do not count the task shipped**; next eligible task |
 | **No Codex, degraded** | Codex absent after retries on a task | proceed-and-flag that task **loudly**; **do not route its close** — put its close to the owner |
 
-**Invariant — no path ends in silence.** Every exit writes accurate status in **both** the brief's
+**Invariant — no path ends in silence.** In Claude every exit writes accurate status in **both** the brief's
 `## Status` **and** the sprint row, and ends in an owner-visible report.
 
 > **The one carve-out: a half-landed close** (§4). When the producer moved the folder but left a status or
@@ -458,7 +590,7 @@ told of, say so the same way (step 1) before the next spawn.
 > case where the two locations are knowingly left disagreeing, because no agent can lawfully reconcile them
 > (`fkit-task-done/SKILL.md:78-82`, `:283-286`). It is **reported**, never silent.
 
-> **The orphaned `plan.md`.** `<task-folder>/plan.md` is written **at plan approval, before the Build
+> **Claude only — the orphaned `plan.md`.** `<task-folder>/plan.md` is written **at plan approval, before the Build
 > spawn** (§*Durable artifacts*), so **every** exit past the plan gate — `Worker spawn didn't land`, both
 > `Blocked` rows above, `Blocked — hand-off didn't land`, and `No Codex, degraded` — leaves an approved-plan
 > artifact on disk for a task nobody is driving. **Leave it in place: never delete it, never re-author it.**

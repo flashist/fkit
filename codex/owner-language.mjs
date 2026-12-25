@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { atomicWrite, contained } from './settings.mjs';
-import { FormUnavailable, formFields } from './owner-question.mjs';
+import { DeliveryFailed, FormUnavailable, formFields } from './owner-question.mjs';
 
 export function canChooseLanguage(role, runtime, mode, chain) {
   return role === 'lead' && runtime === 'codex' && mode === 'interactive' && chain.length === 1 && chain[0] === role;
@@ -90,6 +90,9 @@ export class LanguageDialogue {
       answer = await this.questions.ask({ question, options: [english, russian, explanation], explanation, labels }, requestId);
     } catch (error) {
       if (this.current !== turn) throw Error('Language question cancelled or superseded');
+      if (error instanceof DeliveryFailed) {
+        return { answered: false, instruction: 'Language choice delivery failed. Use a fresh chat choice.', ...this.pendingChat(requestId) };
+      }
       if (!(error instanceof FormUnavailable)) {
         this.current = undefined;
         throw error;
