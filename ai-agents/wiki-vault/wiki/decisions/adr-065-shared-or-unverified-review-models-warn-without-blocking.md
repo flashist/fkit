@@ -31,6 +31,7 @@ On separately authorized resumption of older work, including `0557`, `0567`, `05
 
 ## Related
 
+- [[tasks/add-private-live-diagnostics-for-codex-owner-forms]] — The historical review prompted this ruling. The archived brief records closure and retains the live-use limits.
 - [[systems/review-and-model-diversity]]
 - [[systems/fkit]]
 - [[systems/role-locked-sessions]]

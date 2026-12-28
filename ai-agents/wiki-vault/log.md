@@ -4986,3 +4986,28 @@ Task 0380: partial — not ready to close
 ## 2026-12-28 — ingest
 - Ingested: `ai-agents/knowledge-base/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking.md` → created [[wiki/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]], updated [[wiki/systems/review-and-model-diversity]], [[wiki/systems/fkit]], [[wiki/systems/role-locked-sessions]], [[wiki/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates]], [[wiki/decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model]], [[wiki/decisions/adr-033-task-movers-are-producer-only-reversing-adr-025]], [[wiki/decisions/adr-042-a-codex-review-is-reasoning-only-and-reports-must-say-so]], [[wiki/decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode]], [[wiki/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]
 - Scoped to the accepted decision for `0571`. Runtime adoption unverified. Historical evidence and sync watermark unchanged.
+
+## 2026-12-28 — ingest
+- Sync window: 20e69c0d072687e45e78f29aee5b93454baba12b → HEAD (e507b0fd171b90d92501984f647a67576faa2ca2)
+- Changed source files detected: 57 unique non-vault AMR paths. 18 eligible, 8 ingested, 10 already covered. Excluded 2 README files outside the knowledge base, 9 backlog briefs and 28 working artifacts.
+- Ingested: `ai-agents/knowledge-base/PROJECT.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/knowledge-base/architecture.md` → updated [[wiki/systems/review-and-model-diversity]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking.md` → updated [[wiki/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]] (task 0569 backlink)
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
+- Ingested: `ai-agents/sprints/sprint-18.md` → created [[wiki/tasks/sprint-18-launcher-improvements]]
+- Ingested: `ai-agents/sprints/sprint-19.md` → created [[wiki/tasks/sprint-19-clear-instructions-for-the-owner]]
+- Ingested: `ai-agents/tasks/done/0564-investigate-lead-board-response-order/brief.md` → created [[wiki/tasks/investigate-lead-board-response-order]]
+- Ingested: `ai-agents/tasks/done/0569-add-private-live-diagnostics-for-codex-owner-forms/brief.md` → created [[wiki/tasks/add-private-live-diagnostics-for-codex-owner-forms]]
+- Skipped (already covered): The 2026-12-25 Sprint 17 ingest covers the following sources, including the ADR-064 amendments. The new architecture material is included above.
+  - `ai-agents/knowledge-base/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md`
+  - `ai-agents/knowledge-base/decisions/adr-020-per-task-plan-and-worklog-artifacts.md`
+  - `ai-agents/knowledge-base/decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model.md`
+  - `ai-agents/knowledge-base/decisions/adr-055-a-spawned-coder-writes-under-one-declared-approval-marker-from-either-driver.md`
+  - `ai-agents/knowledge-base/decisions/adr-056-opt-in-plan-review-per-sprint-loop-run-off-by-default.md`
+  - `ai-agents/knowledge-base/decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional.md`
+  - `ai-agents/knowledge-base/decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional.md`
+  - `ai-agents/knowledge-base/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md`
+  - `ai-agents/sprints/done/sprint-17.md`
+  - `ai-agents/tasks/done/0563-proceed-after-planning-unless-the-owner-must-decide/brief.md`
+- Targeted lint: 4 pages created, 4 updated. Each indexed once. All 310 distinct outgoing links across those pages resolve to 243 indexed targets with backlinks. Incoming links checked too.
+- Evidence limits: The 0564 brief leaves the suite cause open. The 0569 brief gives no final test results or live authority. ADR-065 preserves independent limits. Runtime adoption and deployment were not tested.

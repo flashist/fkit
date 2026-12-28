@@ -8,10 +8,10 @@ Add an entry here whenever a page is created (see `schema.md`).
 _(none yet — fkit's user-facing surface is documented as systems)_
 
 ## Systems
-- [[systems/fkit]] — Seven built roles and an authorized eighth. The public launcher opens Codex role sessions. The earlier Claude topology and shared file contracts are preserved on the page. The Claude inventory now lists 29 procedures, including coder comment reduction. Backlog added 0557 and 0562. ADR-064 limits automatic continuation to two authorized Codex loops. ADR-065 permits authorized continuation with two usable reviews despite a diversity warning.
+- [[systems/fkit]] — Seven built roles and an authorized eighth. The public launcher opens Codex role sessions. The earlier Claude topology and shared file contracts are preserved on the page. The Claude inventory now lists 29 procedures, including coder comment reduction. The adversarial reviewer works read-only and reports checks per pass. ADR-064 limits automatic continuation to two authorized Codex loops. ADR-065 permits authorized continuation with two usable reviews despite a diversity warning.
 - [[systems/role-locked-sessions]] — Fixed-role MCP checks and fresh workers on the public Codex path. The earlier Claude skill lock and hook topology are documented for reference. Automatic Codex sprint writes require a single-use worker binding. ADR-065 requires fresh sessions and matching Codex policy generations.
 - [[systems/install-and-self-update]] — `install.sh`, the `fkit` launcher, preflight, onboarding, self-update, release — ✅ *2026-10-23:* the update check's git path now has a 5 s deadline (`0284`); **`fkit board` ships** — read-only reader + vendored aiboard page, Node for that command only (ADR-058, `0536`); the agents fail-safe needs a usable file (`0334`) — *2026-10-23 (`185ac5e`):* `fkit board` refuses foreign host names (`0538`)
-- [[systems/review-and-model-diversity]] — ADR-065 separates usable reviews, model identity and measured behavior. Shared or unverified models alone require a prominent partial warning. A missing or unusable required pass blocks delegated closure.
+- [[systems/review-and-model-diversity]] — The Codex architecture separates worker errors from model evidence. Under ADR-065, shared or unverified models alone require a prominent partial warning with two usable passes. Missing or unusable passes block delegated closure.
 - [[systems/knowledge-base-structure]] — How `ai-agents/knowledge-base/` is filed: conventions vs decisions vs records — ⭐ *2026-10-14:* twelfth convention `asking-the-owner.md` (5 must-match pages) — ⭐ *2026-10-15 (`96c7263`):* thirteenth convention `code-comments.md` (6 must-match); `dependency-declaration-form.md` gains how the board reads the IDs — *2026-10-23 (`5ccf2c2`):* no new convention; `dual-home-parity.md` no longer proved red; ADR-057 drafted `proposed` with open owner questions by ruling December 2026 guidance defaults to no comments on new or edited code.
 - [[systems/backlog-convergence-and-the-k-measurement]] — ⭐ **Does the backlog have an END?** The `k` model (regenerative vs latent discovery), the measured `k_regen` ∈ **[0.41, 0.85]**, and why the answer is *"yes, but the margin is thin"*. ⛔ **Sprint 7's 48/21 is a ONE-TIME consolidation, not a rate.** ⚠️ **Sprint 7's *under 10%* criterion: MISSED on the number (18.6%), PASSED by owner ruling on the trend** — both true. ⭐ *The first `reports/` file ever ingested as a page in its own right; the report itself routed the call to `fkit-wiki`* — *ingested 2026-09-16, sync `b4a1a52`→`a351cb6`*
 - [[systems/testing-and-verification]] — The launcher-contract suite: black-box scope, the hard-coded matrix, what is still uncovered — ⛔ *2026-10-23 (`5ccf2c2`):* **scope RESET by ADR-057** — shipped-script behaviour only, 4 named exceptions, no new test without the owner's OK, prove-red 55 → 4 cases nightly, `npm test` ≤ 2 min (CI budget 120 s); 22 top-level suites + 6 under `test/board/` — *2026-10-23 (`185ac5e`):* 23 top-level (`0538`'s reader test)
@@ -83,7 +83,7 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 - [[decisions/adr-059-plan-review-on-by-default-with-a-no-plan-review-opt-out-sprint-loop-runs-first-provisional]] — Sprint plan review defaults on provisionally with a per-run opt-out. ADR-064 changes final approval and record timing in Codex.
 - [[decisions/adr-060-plan-review-on-by-default-in-coder-sessions-by-a-launcher-session-line-with-no-plan-review-opt-outs-provisional]] — Coder-session plan review defaults on provisionally. ADR-064 limits the direct Codex task loop’s switch, revision and persistence rules. Standalone planning unchanged.
 - [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]] — Accepted 2026-12-25. Two interactive Codex loops may continue under prior execution authority after presentation, required reviews and resolution of owner decisions. Manual gates remain. ADR-065 clarifies D2 and D6 for two usable passes.
-- [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]] — Accepted 2026-12-28. With two usable reviews, shared or unverified models require a prominent partial warning. Otherwise authorized work and delegated Producer closure may continue. Runtime adoption unverified.
+- [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]] — Accepted 2026-12-28. With two usable reviews, shared or unverified models require a prominent partial warning. Otherwise authorized work and delegated Producer closure may continue. The 0569 live-use limits stand. Runtime adoption unverified.
 
 ## Tasks
 
@@ -91,6 +91,8 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 - [[tasks/sprint-15-ai-board-improvements]] — Closed 2026-12-17. Four AI Board tasks done. Automatic activation after a successful top-level text-only turn on eligible macOS projects with Codex CLI 0.177.4. Use `fkit board` manually elsewhere. Archive recorded in Git by df30d27.
 - [[tasks/sprint-16-reducing-code-comments]] — Closed 2026-12-24. Seven tasks done (agent-closed — not owner-verified). No rollover. Source `ai-agents/sprints/done/sprint-16.md`.
 - [[tasks/sprint-17-planning-improvements]] — Closed 2026-12-25. Planning Improvements. One task, `0563` (agent-closed — not owner-verified).
+- [[tasks/sprint-18-launcher-improvements]] — In progress. The loop stopped. After investigation `0564`, fixture repair `0565` precedes `0555`, `0382` and `0144`.
+- [[tasks/sprint-19-clear-instructions-for-the-owner]] — Backlog. Planning only for `0568`, giving the owner an actionable first reply. No approval carries over.
 - [[tasks/sprint-10-the-0472-0482-batch]] — Closed 2026-10-15. Its final open row, plan-review trial `0474`, moved to Sprint 12 and closed there.
 - [[tasks/sprint-12-set-a-nine-backlog-tasks-goal-not-set]] — Closed 2026-12-15 with goal unset, 14 done and three cancelled.
 - [[tasks/sprint-13-reset-fkits-tests-to-shipped-script-behaviour]] — ✅ **Done — 2026-10-20**, at `sprints/done/sprint-13.md` (agent-closed): ADR-057's five tasks `0526`–`0530`, opened and closed in two days
@@ -106,7 +108,7 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 - [[tasks/sprint-4-ship-the-use-ready-self-healing-update]] — 🔒 **CLOSED 2026-08-10**, archived at `sprints/done/sprint-4.md`. The structure-check + consent-gated self-heal capability, all eight `0241` follow-ups. **8 done · 0 open** — a plain close, not a rollover. ⛔ **ARCHIVED UNVERIFIED: every one of the eight carries `(agent-closed — not owner-verified)` and no human checked any of them.** The stale-install test was never run; the promise is carried by `0262`, which has not run either — *assigned, not met*
 - [[tasks/sprint-3-close-the-rank-integrity-loop]] — ~~🟢 **The ACTIVE board** (`sprints/sprint-3.md`)~~ 🔒 **CLOSED and archived 2026-08-07 at `sprints/done/sprint-3.md`** *(corrected 2026-08-13 by the `0263` resync — it had not been the active board since 2026-08-07, and two boards have opened since)*, opened 2026-08-06 by owner ruling (*"Roll over to Sprint 3."*). Ranks restart at `P1` — cite a rank **with its board**, a bare `P3` is now ambiguous. All four rows shipped 2026-08-06, every close agent-closed: `0181` (step-5 narrowing), `0182` (closed-rank guard), `0241` (structure-check design), `0222` (ADR-038)
 - [[tasks/sprint-2-remove-omnigent]] — 🔒 **CLOSED 2026-08-06, archived at `sprints/done/sprint-2.md`** — rolled over to Sprint 3 by owner ruling, executed under `0185`. Final: **138 done · 5 cancelled · 45 moved to Backlog · 1 moved to Sprint 3 (`0222`, frozen `P189`) — of 189; not one closed rank renumbered on any board.** Grew 22 → 189, long past its original Omnigent-removal theme; **25+ consecutive agent-closed rows**, none counted by anything. ⚠️ **Archived, not frozen** — dated corrections may still be appended to the board file
-- [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]] — Standing board for unsprinted briefs. Ten moved rows now point to archived Sprint 12. Bare-launch proposal `0555` is in Backlog.
+- [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]] — Standing board for unsprinted briefs. Three moves to Sprint 18. Of five new rows, `0569` closed in place and `0566`, `0567`, `0570` and `0571` remain open.
 
 ### Sprint 2 — the removal chain
 - [[tasks/extract-scaffold-into-claude]] — Move the shared scaffold out of `omnigent/` (Phase 0.1)
@@ -528,3 +530,11 @@ _(none yet — fkit's user-facing surface is documented as systems)_
 ### Sprint 17 — Planning Improvements
 
 - [[tasks/proceed-after-planning-unless-the-owner-must-decide]] — Task `0563` (agent-closed — not owner-verified). Plan 12 used explicit approval. ADR-064 governs subsequent eligible Codex runs. Verification results absent from the brief.
+
+### Sprint 18 — Launcher improvements
+
+- [[tasks/investigate-lead-board-response-order]] — Task `0564` (agent-closed — not owner-verified). Delayed ping reproduced the reply order offline. The brief leaves the suite cause open.
+
+### Unscheduled work closed on the Backlog board
+
+- [[tasks/add-private-live-diagnostics-for-codex-owner-forms]] — Task `0569` (agent-closed — not owner-verified). Private, single-use diagnostics. Live use remains restricted. Safe activation is separate work under `0570`.

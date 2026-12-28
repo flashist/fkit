@@ -35,7 +35,7 @@ Each role is one file — `claude/agents/fkit-<role>.md`: YAML frontmatter (`nam
 | `fkit-coder` | **Sole source-write authority.** Plan-gated (`EnterPlanMode` / `ExitPlanMode`). |
 | `fkit-architect` | Design specs, ADRs, surveys. **Never implements; never writes the wiki.** |
 | `fkit-reviewer` | Review-only; writes **only** the `review.md` ledger inside a task folder (formerly `ai-agents/reviews/`, absorbed by ADR-029). |
-| `fkit-adversarial-reviewer` | Findings only. **Structurally write-free — a leaf.** Runs on Codex. |
+| `fkit-adversarial-reviewer` | Fresh read-only second opinion. Record actual model evidence and behavioral checks for each pass. A separate usable Claude fallback counts with its disclosure. |
 | `fkit-wiki` | **Exclusive write gateway** for `ai-agents/wiki-vault/`. A leaf. |
 | `fkit-lead` | The **lead + orchestrating conductor** — **menu option 1**. **Routes** ("who do I need?") **and drives**: spawns and sequences typed peers, holds the owner channel, relays owner decisions live. Owns `sprint-ship-loop`. **Writes no source, never reviews** — each role's work runs in its own fresh spawned context, so separation of authority holds. ⚠️ *This reverses the old "routes; does no work" contract* — [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]]. |
 

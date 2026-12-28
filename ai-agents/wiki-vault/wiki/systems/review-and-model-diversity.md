@@ -18,6 +18,8 @@
 
 ### How to assess a review under ADR-065
 
+The primary reviewer sends the current scope and inline diff through Codex `fkit_adversarial` or the Claude adapter’s `codex exec` path. According to `ai-agents/knowledge-base/architecture.md`, `codex/server.mjs` reports worker errors separately from model evidence for both immediate results and `fkit_wait`. A successful call can still leave either model unknown. Deployment and behavior in a particular session require separate evidence.
+
 1. Require a primary pass and a fresh, separate, read-only adversarial pass. Each must address the current scope with grounded findings or an explicit clean conclusion. Check every required plan pass too. Keep partial plan verdicts visible and review code separately.
 2. Compare the adversarial identity with same-run primary evidence, including the enclosing reviewer result when available. Record requests, actual identities and unknowns separately. Settings, aliases, effort, processes and CLI names alone prove neither sharing nor diversity.
 3. Attribute commands and results to the reviewer who ran them. Reasoning alone earns no measurement. Distinct models alone cannot justify full coverage.

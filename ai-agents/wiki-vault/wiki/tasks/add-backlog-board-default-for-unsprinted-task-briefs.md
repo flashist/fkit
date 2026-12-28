@@ -39,6 +39,12 @@ The board records [[tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sw
 
 Ten moved rows now point to `ai-agents/sprints/done/sprint-12.md`. The board also gained `0555`, an unranked proposal for bare `fkit` to launch Lead directly. The row is still in Backlog.
 
+### Backlog board update, 2026-12-28
+
+The move markers for `0555`, `0382` and `0144` now point to [[tasks/sprint-18-launcher-improvements]]. Its addenda give the current dependencies. The markers preserve the original placement.
+
+Of five new unranked rows, [[tasks/add-private-live-diagnostics-for-codex-owner-forms]] (`0569`) closed in place (agent-closed — not owner-verified). Delivery investigation `0566`, stale replies `0567`, safe activation `0570` and review warnings `0571` remain in Backlog. ADR-065 records the policy decision for `0571` without closing that task.
+
 ## Related
 - [[tasks/report-backlog-board-in-fkit-status-on-request-only]] — task 68, the status read-side; depends on this board's format
 - [[tasks/filter-fkit-status-board-to-open-tasks]] — task 65; its open-work filter applies to the backlog board too, with no special-casing
