@@ -96,6 +96,13 @@ Coverage: <state> — <evidence clause>
 ## Step 0 — Open (or create) the shared document
 
 - Resolve the **task-id** by the canonical rule above, and the review **scope**.
+- For a **same-round model addendum**, first match the caller's enclosing result and leaf
+  evidence to the existing ledger and round. If unmatched, report the gap and leave the
+  ledger untouched. Otherwise append the round, comparison and source in the reviewer-owned
+  header above findings. Preserve the original decision, evidence, fallback labels and other
+  limits. Distinguish confirmed sharing from remaining unknowns with the precise partial
+  warning. Verified distinct models resolve only that uncertainty. For an addendum alone,
+  confirm the entry and return without new passes, a new round or an owner question.
 - Read the task folder's `review.md`. **If it doesn't exist — and only once the key is resolved,
   not guessed — create it** with the schema above (fill the header; leave the tables ready). Load the
   **Accepted residuals** and any existing *Reviewer findings* / *Coder response* rows.
@@ -184,9 +191,10 @@ These rows are exactly what the coder's `fkit-process-stateful-review` consumes 
 - **🔁 Closeout — no action (loop)** — all findings re-litigate settled residuals; nothing new.
 - **⚠️ Changes requested — N defects (none blocking)**.
 - **🛑 Blocked — N confirmed defects (M high/critical)**.
-- **🟡 Partial review — `<reviewer>` unavailable** — takes precedence; never pair "Ready to merge" with
-  a missing reviewer. **A reasoning-only Codex pass is neither failed nor skipped — it never takes
-  this verdict** (§Coverage states in `fkit-review`).
+- **🟡 Partial review — `<reason>`** — takes precedence. Apply [fkit-review §Coverage states](../fkit-review/SKILL.md)
+  to both current passes. Distinguish actual failure from shared or unverified models. With both
+  usable the latter is warning-only, including a separate usable fallback. Keep the precise reason,
+  severity, blockers and dispositions. Never infer diversity from reasoning or settings.
 
 **Then the coverage state, in its fixed slot** — its own line **immediately under the verdict and
 above the findings**, a plain line item with its evidence clause, no box, exactly as in
@@ -194,6 +202,12 @@ above the findings**, a plain line item with its evidence clause, no box, exactl
 State it in **exactly these two places, both of them**: that slot in the report, **and** the ledger's
 `Coverage:` header field. **Once in each, and nowhere else** — never a third time beside the findings,
 and never the header alone with no line in the report.
+
+In both places record each pass's requested and reported model and behavioral commands and
+results or reasoning only. In the ledger use the reviewer-owned header after `Coverage:`.
+Keep the round's decision and, for partial review, **⚠️ [NOT model-diverse — INCOMPLETE]**
+and precise reason directly below coverage in both places, above findings. Retain fallback labels
+and earlier round evidence. Return the leaf's model evidence for the caller's same-run comparison.
 
 Then: **reviewers run**, and any skipped, loudly; the **findings table** (# · Reviewer · Reviewer
 severity · Verified verdict · Defect/frontier · one-liner); the **Suggestions (not defects)** —

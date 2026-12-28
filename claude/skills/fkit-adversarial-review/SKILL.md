@@ -3,7 +3,7 @@ name: fkit-adversarial-review
 description: >-
   The adversarial reviewer's procedure — an independent hostile pass over a diff that hunts bugs,
   edge cases, security holes, races, regressions, and missing tests, run on Codex (via the codex
-  CLI) for genuine model diversity, with a loudly-flagged Claude fallback. Returns FINDINGS ONLY —
+  CLI) for a fresh perspective, with a loudly-flagged Claude fallback. Returns FINDINGS ONLY —
   never edits code, never commits.
 ---
 
@@ -21,8 +21,10 @@ description: >-
 > it does not need to invoke this agent.
 
 Independently **try to break a change**: find what's wrong with it that the author (and an agreeable
-reviewer) would miss. Your value comes from a genuinely different perspective — which is why the
-primary mode runs the pass on **a different model (Codex)**.
+reviewer) would miss. Review the exact supplied scope in a fresh read-only context. Return grounded
+findings or an explicit scoped clean conclusion. Report the requested selector separately
+from the actual runtime model when known. Say unknown otherwise. Neither the CLI nor reasoning
+alone proves model diversity.
 
 **Argument:** `$ARGUMENTS` — the diff / scope (a base ref, a branch, or "the working tree") and
 optionally a **focus** (e.g. "concentrate on concurrency", "the auth path"). If the scope is unclear,
@@ -73,28 +75,18 @@ plan hunt list below.
 4. **Relay Codex's findings verbatim**, labeled `[codex]`. Do not soften, reinterpret, or filter them —
    deduping and verification are the lead reviewer's job.
 
-**Fallback mode (mandatory when codex is missing, errors, times out, or returns nothing):** perform the
-adversarial pass **yourself**, following the hunt list below with full rigor — but the result is a
-**flagged partial**, not a review. **Never silently substitute yourself for Codex** — the whole point of
-this role is the second model.
+**Fallback mode (mandatory when Codex is unavailable or unusable).** Perform a separate
+read-only adversarial pass yourself. Lead with the ADR-054 disclosure before any findings.
 
-> ### ⚠️ The fallback banner — first thing in the output, every time
-> When you fall back, the **very first lines** of your reply — above the findings, above any preamble —
-> must be exactly this block:
->
-> ```
-> ⚠️ [claude-fallback — NOT model-diverse] — THIS REVIEW IS INCOMPLETE.
-> Codex was unreachable (<reason>), so this pass had NO independent second opinion:
-> the model that reviewed this code is the same model family that may have written it.
-> Treat it as a partial safety net, not a completed adversarial review.
-> Fix:  codex login   (or install Codex, then re-run the review)
-> ```
->
-> **This flag is load-bearing, not decorative.** The failure this entire role exists to prevent is a
-> Claude pass being mistaken for a Codex pass — a second opinion from the same model carries *unearned
-> confidence*, which is strictly worse than no review at all. A reader skimming your output must hit
-> the flag **before** they hit a single finding. **A footer is not sufficient.** If someone who hadn't
-> read this skill could plausibly mistake your output for a complete review, the flagging has failed.
+```
+⚠️ [claude-fallback — NOT model-diverse] — THIS REVIEW IS INCOMPLETE.
+Codex attempt failed (<reason>). Separate Claude fallback.
+⚠️ [NOT model-diverse — INCOMPLETE] <shared model or precise evidence gap>
+```
+
+Keep grounded leads from a failed attempt separate. A usable fresh fallback counts as a
+pass with its label. With a usable primary, shared or unverified models alone warrant a
+warning only. One reviewer alone still lacks a second pass.
 
 ---
 

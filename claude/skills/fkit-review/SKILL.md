@@ -35,8 +35,8 @@ Get two perspectives on the **same** scope.
 flow*. Produce a findings list — each with `file:line`, a claim, a recommended change, and your
 severity.
 
-**B) The adversarial pass (Codex, via CLI — best-effort).** This is the second *model*, which is where
-the independent signal comes from.
+**B) Run a fresh read-only adversarial pass on the same changes.** Capture runtime model
+evidence where available. A second process alone establishes no model diversity.
 
 1. **Probe:** `command -v codex`. If missing → degrade (see below).
 2. **Assemble the prompt** into a per-run file, `.fkit/tmp/<key>-<run-id>-adversarial-prompt.md`
@@ -90,65 +90,44 @@ Record "Codex reviewer unavailable: `<reason>`", continue with your own pass onl
 partial coverage **loudly**, carrying it into the verdict line (Step 4). Never present a one-reviewer
 run as a full review. This is coverage state **Codex unavailable** — and **§Coverage states step 1 is
 the test for it**, not this paragraph.
-⚠️ **A non-zero exit or a timeout is not by itself this branch.** If the output is a genuinely usable
-pass, take it and say so in the evidence clause; only an **unusable** one degrades.
-⚠️ A Codex pass that **ran** but measured nothing is **not** this branch either: it is
-**reasoning-only second opinion**, a normal state, and it fires no banner and forces no verdict.
+A lone Claude pass remains degraded. Keep grounded findings from failed runs as leads only.
 
 ---
 
 ## Coverage states — ADR-042 D1 (state exactly one, in every report)
 
-Every review report states **exactly one** coverage state. This is a **statement about evidence, not
-a verdict** — it never replaces, forces, or softens the decision verdict.
+**Check both passes first.** Require the primary review and a separate fresh read-only
+adversarial review of the same current changes. For each require grounded findings or an
+explicit clean conclusion tied to this scope. Missing, failed, cancelled, truncated, empty,
+stale, irrelevant or uncertain output cannot satisfy a pass, even with exit zero or a banner.
+Name the missing reviewer in the partial verdict and keep the retry and delegated close stops.
+A successful separate fallback that meets the same test counts. Keep its reason and
+`[claude-fallback — NOT model-diverse]` label (ADR-054). Re-reading your own work cannot count.
 
-- **both reviewers measured** — the Claude reviewer *and* the Codex pass each **executed** something
-  bearing on what it reported — a finding, or a clean bill of health (ran the suite, built a fixture,
-  proved a mutation, reproduced a failure).
-  ⛔ **Claim this ONLY on evidence in the Codex output that it actually executed something** — a
-  command it ran, plus that command's actual result. **Never infer it from the `--sandbox` flag
-  permitting execution.**
-- **reasoning-only second opinion** — Codex **ran and reasoned** over the diff, but **measured
-  nothing** bearing on what it reported. It may have read, grepped, or type-checked; none of that is
-  measurement. **Any execution evidence in this report is the Claude reviewer's — and there may be
-  none, if neither pass measured.** ⭐ This is a **normal, expected state — not a degradation
-  event.** Nothing is broken, no banner fires, and the verdict is **not** affected. It still must be
-  stated, every time, never omitted because it is routine.
-- **Codex unavailable** — Codex was unreachable, or its pass came back **unusable**: an error, a
-  timeout, or output carrying no usable verdict (**step 1 below is the test** — an error or a timeout
-  is not by itself enough).
-  **This one IS a degradation**: this report's `[NOT model-diverse — INCOMPLETE]` banner fires
-  (Step 4) and the verdict is forced to `🟡 Partial review — Codex unavailable`. **Unchanged.**
-  ⚠️ Do not confuse it with `[claude-fallback — NOT model-diverse]` — that is the **adversarial
-  reviewer's own** self-label for a pass it ran itself instead of Codex
-  ([`fkit-adversarial-review`](../fkit-adversarial-review/SKILL.md)); this procedure never fires it.
+1. **Codex unavailable** — no usable adversarial pass. Report why. If only the primary is
+   missing, name that failure instead and report what the second pass actually did.
+2. For usable adversarial output, check each reviewer's **behavioral command and actual result**
+   separately. **both reviewers measured** requires both. Reading, grep, type checks, denied
+   execution and mental simulation earn no measurement. If only the second measured, run the
+   relevant authorized primary checks and reassess. Unless both measured, use **reasoning-only
+   second opinion** and specify precisely who measured what, including denied or skipped checks. Reasoning alone
+   causes no degradation and proves no diversity.
+3. Give per-pass evidence in the coverage clause, including runtime version and exit when
+   observed, command and result or why none. State unknowns. Never invent a run or version.
 
-**Decide which applies PER RUN, from the Codex output — never from the sandbox flag:**
-1. Did the `codex exec` call return a **usable pass** — a findings list, or an explicit,
-   diff-grounded *"no significant issues found"*? **No → `Codex unavailable`.** **Usability decides,
-   not the exit code:** an empty body, a cap/timeout with no verdict, or output that never engaged the
-   diff land here **even on exit 0**, and a genuinely usable pass is **still usable on a non-zero
-   exit** — take it, and say so in the evidence clause. If you cannot tell, it is not usable.
-2. Yes. Now ask it of **both passes — yours and Codex's**: does the output show it **executed**
-   something bearing on what it reported — a command it ran, and that command's actual result?
-   **Both did → `both reviewers measured`. Otherwise → `reasoning-only second opinion`.**
-   ⚠️ **The bar is running the code, or a test or fixture over it** — a command whose result is
-   evidence about **behaviour**, not about the source's shape, syntax, or type-correctness. A command
-   that only inspects the source *text* (`cat`, `grep`/`rg`,
-   `git diff`, `ls`, reading a file) is **reading, not measuring**, whatever tool spells it. Codex
-   reporting a **denied** write, or emulating a run in its head, is **reasoning-only**.
-   ⚠️ If **Codex** executed and **you** did not, that is not a third answer — **run the relevant check
-   yourself** — the checks the change needs (map the diff's changed paths to the project's checks — its
-   own table if it has one; the project's default test command when unsure), named in your evidence
-   clause, skipped ones included — then re-answer. **Never claim both measured when only one did.**
-3. **Cite the evidence for whichever you picked, in one clause** — the codex-cli version (read it from
-   the run, e.g. `codex --version`) and the exit status, plus either the command Codex ran, or the
-   reason it measured nothing.
-   ⚠️ **When there was no run at all** — the `command -v codex` probe found nothing (Step 1) — there
-   is no version and no exit status to cite. Say **what was missing and why**, and cite neither; the
-   worked example for that state does exactly this.
-   ⛔ **Never copy a version out of an example, and never invent one** — a fabricated version is a
-   false evidence claim in the one line built to carry evidence.
+**Model evidence (2026-12-28 owner ruling, ADR-065).** Record requested selectors separately from the
+actual primary and adversarial runtime identities for this round. Compare only verified identities.
+Settings (including the coder's), aliases, effort, processes and CLI names prove neither equality
+nor difference. Return the leaf's runtime evidence so the caller can reconcile the enclosing
+reviewer's actual model. Keep unknown or conflicting evidence explicit.
+
+With two usable passes but shared or unverified models, use **🟡 Partial review — shared model**
+or **🟡 Partial review — model diversity unverified**. Directly below the coverage line, above
+findings, write **⚠️ [NOT model-diverse — INCOMPLETE]** and the precise reason. Keep the underlying
+defect count, blocking severity and dispositions visible. This warning alone never means
+`Codex unavailable`, retry, pause, extra approval or owner-only close. Continue normal processing
+and otherwise authorized Producer delegation. Verified distinct models need no diversity warning.
+Neither outcome overrides missing evidence or any other gate.
 
 > **Dated note — 2026-08-28. This is an observation about today's environment, NOT the rule above.**
 > fkit invokes Codex with `--sandbox read-only`. That blocks **writes** — `mkdtemp`, fixtures, anything
@@ -157,7 +136,7 @@ a verdict** — it never replaces, forces, or softens the decision verdict.
 > temp dir or a fixture cannot — `test/prove-red.sh` opens with `mktemp -d`, so fkit's own
 > red-proof harness is out of reach.
 > ⚠️ **This note pre-decides nothing — walk steps 1–3 every time.** In particular: a run that came
-> back unusable is still **`Codex unavailable`** (step 1); a Codex pass that executed only source-*text*
+> back unusable without a usable fallback means **`Codex unavailable`** (step 1). A pass limited to text
 > inspection is still **reasoning-only** (step 2); and step 2 now has **two legs** — **your own leg can
 > measure today**, whatever Codex did. What is merely *typical* today is that Codex executes nothing
 > bearing on what it reported, so most reports land on **reasoning-only second opinion**. Typical is
@@ -223,9 +202,8 @@ Pick **exactly one**:
   the only remaining gate.
 - **⚠️ Changes requested — N defects (none blocking)** — confirmed medium/low defects.
 - **🛑 Blocked — N confirmed defects (M high/critical)** — at least one confirmed high/critical defect.
-- **🟡 Partial review — `<reviewer>` unavailable** — a reviewer failed or was skipped. **A
-  reasoning-only Codex pass is neither — it never takes this verdict** (§Coverage states). **Takes
-  precedence**: never pair a clean "Ready to merge" with a missing reviewer.
+- **🟡 Partial review — `<reason>`** — takes precedence for an unavailable reviewer or for
+  shared or unverified models. Name the exact reason per §Coverage states and preserve blockers.
 
 **Then state the coverage state on its own line, immediately under the verdict and above the
 findings** (§Coverage states) — a plain line item with its evidence clause, no box (the clause may
@@ -253,8 +231,7 @@ included — and the banner sits **directly beneath it**, both still above the f
 so nothing ran>. There was no second opinion to weigh; all evidence below is mine.
 
 ⚠️ [NOT model-diverse — INCOMPLETE] Codex was unreachable (<reason>), so this review had **no
-independent second opinion**: the model that reviewed this code is the same model family that may
-have written it. Do not read this as a completed review.
+independent second opinion**. Do not read this as a completed review.
 Fix:  codex login   (or install Codex, then re-run)
 ```
 
@@ -265,7 +242,7 @@ must hit this **before** the findings table, never in a footer.
 Then present:
 - **Reviewers run** — and any reviewer unavailable/skipped (loudly). ⛔ **Do not restate the coverage
   state here** — it is already in its fixed slot under the verdict, and it is stated **exactly once**.
-- **Findings table**: **#** · **Reviewer** (`Claude` / `Codex` / `both`) · **Reviewer severity** (raw —
+- **Findings table**: **#** · **Reviewer** (primary / adversarial with actual mode / `both`) · **Reviewer severity** (raw —
   for a "both" finding show each label) · **Verified verdict** (severity change noted inline, e.g.
   `CORRECT → medium`) · **Defect / frontier-move** · **One-liner**.
 - **Suggestions (not defects)** — missing tests on correct code (Step 3), one line each; omit when none.

@@ -19,8 +19,8 @@ There is **no lead session wearing hats** and no team-root agent: Claude Code ow
 ([ADR-010](../ai-agents/knowledge-base/decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)):
 
 ```sh
-fkit                # deterministic terminal menu (no LLM) → pick a role
-fkit coder          # skip the menu
+fkit                # open Lead after any first-run intake
+fkit coder          # open Coder directly
 fkit producer | architect | reviewer | adv | wiki | lead
 ```
 
@@ -118,7 +118,7 @@ main-thread `--agent`), so *which* peer an agent may consult, and the two-hop ca
 
 ## The Codex adversarial pass
 
-Model diversity is the whole point of the second reviewer. The reviewer (and the standalone
+The second pass runs in a fresh read-only context. The reviewer (and the standalone
 adversarial agent) assemble a findings-only prompt + inline diff into `.fkit/tmp/`, then run:
 
 ```sh
@@ -129,12 +129,15 @@ Each run writes its own prompt file — task and round plus a run id (UTC time a
 a stateful review, a label plus a run id otherwise — because two reviews sharing one file would hand
 Codex the other review's diff, and Codex reviews it without any error.
 
-**Codex is optional but recommended** — it is the reviewer's model-diverse second opinion. `fkit`
-preflights it at launch (installed? logged in?) and warns loudly — but does not wall you out. Without
-Codex, or if it is unreachable mid-session, the review still runs and is emitted as a **flagged
-partial**: the reviewer's verdict is forced to `🟡 Partial review — Codex unavailable`, and the
-output leads with `[NOT model-diverse — INCOMPLETE]` **above the findings**. A one-model pass that
-reads like a full review carries unearned confidence — worse than no review.
+**Codex is optional but recommended.** A lone Claude review after an outage is
+`🟡 Partial review — Codex unavailable` and blocks delegated closure. A separate usable
+read-only Claude fallback counts with the `[claude-fallback — NOT model-diverse]` label.
+Check the actual primary and adversarial models for the same run. CLI choice proves no
+diversity. With both passes usable but models shared or unverified, show 🟡 Partial review
+and ⚠️ [NOT model-diverse — INCOMPLETE] with the reason above findings. Continue through
+otherwise authorized Producer closure without an extra approval. Record each reviewer's
+behavioral commands and results separately. Start fresh sessions after updating. See
+[the 2026-12-28 ruling on older work](../codex/README.md#model-selection).
 
 Every review report also names **exactly one of three coverage states** (ADR-042 D1 — see §Coverage
 states in `claude/skills/fkit-review/SKILL.md`): **both reviewers measured**, **reasoning-only second
@@ -149,8 +152,8 @@ Codex reads the project's `AGENTS.md` natively, which is why init drops that fil
 curl -fsSL https://raw.githubusercontent.com/flashist/fkit/main/install.sh | sh   # once
 
 cd /path/to/your/project
-fkit                 # menu → pick a role
-fkit architect       # ...or straight to one
+fkit                 # open Lead after any first-run intake
+fkit architect       # open Architect directly
 fkit update          # update fkit itself (it notifies; it never auto-updates)
 ```
 
@@ -161,8 +164,9 @@ fkit update          # update fkit itself (it notifies; it never auto-updates)
 4. installs the `.fkit/interview` terminal intake (fresh projects → `.fkit/intake.md`),
 5. gitignores the fkit-managed copies (`.fkit/`, `.claude/agents/fkit-*.md`, `.claude/skills/fkit-*/`).
 
-On a fresh project it launches the producer seeded to run `/fkit-initiate-project`; otherwise it shows
-the menu.
+Bare `fkit` opens Lead directly in an initialized project. In a fresh project it runs intake
+and opens Lead after the producer completes `/fkit-initiate-project`. The separate Claude
+launcher (`claude/fkit-claude.sh`) retains its role menu for initialized projects.
 
 The `.claude/` copies are fkit-managed and refreshed on every init — **edit the canonical sources here
 in `claude/`, never the copies.**

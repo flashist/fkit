@@ -68,6 +68,8 @@ and applies for your whole team. A teammate's launch would otherwise resurrect t
 deliberately removed. It records your *intent*, not fkit's progress: there is no version cursor here,
 and no notion of "which fkit release this project is at".
 
-Agents run on Claude Code and inherit the session's model unless their definition
-(`.claude/agents/fkit-<role>.md`) pins one; there is no project-level routing file. The reviewer's
-adversarial second opinion runs on Codex, for genuine model diversity.
+Review requires two usable passes on the current changes, including a separate fresh
+read-only adversarial pass. With shared or unverified models, carry the partial warning
+and reason above findings through handoff. Authorized Producer closure continues.
+Missing or unusable passes and other blockers still prevent delegated closure.
+Start fresh sessions after updating.

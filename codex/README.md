@@ -1,10 +1,10 @@
 # Fkit on Codex
 
 From the checkout, run `./bin/fkit` or `./bin/fkit lead --root /path/to/project`.
-The CLI uses your Codex login. The first launch in a new project runs the producer's
-intake and opens the lead when project initiation finishes. In an initiated project,
-Enter selects the lead from the role menu. `fkit coder --no-plan-review` opts out of
-the additional plan review for that session.
+The CLI uses your Codex login. Bare `fkit` opens Lead directly in an initialized
+project. In a new project it runs intake first and opens Lead after the producer
+successfully initializes the project. `fkit <role>` opens that role directly.
+`fkit coder --no-plan-review` opts out of the additional plan review for that session.
 
 ## Roles and procedures
 
@@ -110,6 +110,73 @@ cannot show a form, the role lists the choices in chat and waits. Workers return
 questions to their caller. In Codex CLI, `/hooks` shows the optional role and turn
 reminders that require local hook trust. The dispatcher checks skills independently.
 
+### Private owner form diagnostics (offline prototype)
+
+**Live use is blocked.** The reserved `fkit lead --diagnose-owner-form` option
+requires an independently verified private handoff. This build supplies none.
+The Codex launcher refuses the option before project setup, board lookup or
+client launch. There is no viewer command, setting, environment switch or tool
+argument to enable it. Launch metadata alone cannot arm the server.
+
+The prototype targets one interactive English Codex Lead session in an
+initialized, isolated synthetic project. It requires a physical root, a ready
+reader, advertised form support and no other work. The only eligible standalone
+`fkit_ask_owner` arguments are
+
+```json
+{
+  "question": "Synthetic form check. No decision. Which sample is visible?",
+  "options": ["Blue square", "Green circle", "Explain more, then ask again"],
+  "explanation": "Explain more, then ask again"
+}
+```
+
+The custom choice opens the usual text step. Workers, language changes and
+ship loops are excluded. Unexpected or overlapping traffic ends observation
+permanently. Normal dispatch continues. A standalone form stays untimed.
+Loop forms keep 300000 ms per step and the MCP tool timeout stays 660 seconds.
+
+Each displayed row contains only the step, elapsed monotonic milliseconds,
+sequence and a fixed outcome. No identifiers, arguments, answers or error text
+enter the rows. Diagnostics add no event file, chat export, console output,
+hook or journal entry. The offline supervisor allows three seconds for setup.
+It unlinks an owner-only FIFO and removes its temporary directory before
+handoff. Separate readiness and heartbeat signals guard the reader. The
+observer and viewer each have a 90-second ceiling. Transfer stops at 64 rows
+or 4096 bytes, with at most 128 bytes per line. A blocked or partial write,
+loss of contact, expiry, shutdown or failure ends observation. Discard pending
+data, close the descriptors and clear the private display. Never cancel the
+form or kill its host for cleanup.
+
+Assume **INCOMPLETE** unless the viewer validates a continuous sequence through
+cleanup and completion followed by clean end of stream. A blank or lost display
+is inconclusive. Even COMPLETE covers only local branches. A write cannot prove
+receipt or display. Missing ingress cannot establish what the client did.
+Offline simulations, 31-second yields and 300.012 seconds establish no incident cause.
+
+A same-user reader opened before unlink can still take records. The disposable
+simulation passes descriptors directly. Stock Codex starts MCP separately.
+Live use requires proof of exclusive handoff, single use across restarts,
+isolated client storage, a dedicated non-recording terminal without retained
+history and reliable cleanup even on crashes. An abrupt setup death can leave
+a directory or FIFO. Clearing a screen cannot prove erasure. No extra client,
+permissions or substitute log may bridge these gaps.
+
+**Later exercise only.** After those proofs, offline checks and independent
+review, obtain separate owner authorization for one exact synthetic exercise,
+limit, viewer and isolated environment. The owner starts the viewer and isolated
+stock terminal. Interactive Lead explains the agreed non-decision input and
+issues the one standalone form. No real decision, fabricated authority, worker
+form or `shipLoop`. The owner uses a separate stopwatch and records only
+visibility (visible, absent, uncertain), gesture (keyboard, pointer, none,
+uncertain) and dismissal (closed, still visible, uncertain). Keep clocks
+independent. Coder may interpret only separately authorized sanitized evidence.
+
+Stop on uncertainty, refusal, cancellation, unexpected traffic or cutoff.
+No retry, replay, chat fallback, restart or queue probe. Leave unresolved forms
+unresolved. Neither a custom selection, a question nor an explanation grants
+approval.
+
 ## Ship loops
 
 ADR-064 applies to interactive Codex Lead driving `fkit-sprint-ship-loop` with Codex Coder
@@ -213,7 +280,7 @@ requires a new assistant item before completion of the same turn. Codex can
 report `task_complete` even if a hook failed. Missing evidence or a missing
 observer leaves the role usable.
 
-Direct and menu launches of eligible interactive Codex Lead sessions can expose
+In eligible interactive Codex sessions, both `fkit` and `fkit lead` can expose
 the preapproved, read-only `fkit_board_link` tool. The greeting stays text-only.
 Only after a completed, nonempty, visible text greeting should Lead try once
 when answering the next owner message. The tool checks the existing live claim
@@ -234,9 +301,31 @@ CLI default, including both reviewers. The settings file and its default model f
 are optional. When the project selects a model for the review pair, fkit uses
 the bundled catalog to select a complementary model when needed. It prefers an adversarial model
 different from the selected reviewer and coder. An explicit adversarial override wins.
-A shared model, unverifiable diversity or an unusable pass produces a visibly partial
-review and leaves closure to the owner. A read-only second opinion can count as measured
-only when its output records a behavioral check and result.
+
+The dispatcher reports the requested selector and the runtime model separately. The nested
+server knows only the primary request. Compare the leaf's reported identity with actual
+same-run evidence, including the enclosing reviewer's result. Leave unknowns explicit.
+Settings, aliases, different processes, CLI names and reasoning effort prove no diversity.
+Immediate and waited results treat consultation failures as errors. Reviewers check relevance.
+
+Require a primary review and a separate fresh read-only adversarial review of the current
+changes. Each needs grounded findings or an explicit scoped clean conclusion. Record each
+pass's behavioral commands and results separately. Reasoning alone earns no measurement.
+With both usable, shared or unverified models mean 🟡 Partial review. Put
+⚠️ [NOT model-diverse — INCOMPLETE] and the reason above findings and carry both through the
+ledger, worklog, handoff and sprint summary. No diversity-only retry, pause, extra approval or
+direct Producer session. Otherwise authorized Producer closes continue with the verified
+`(agent-closed — not owner-verified)` marker. A separate usable fallback counts with its label.
+Missing or unusable reviews still block delegation, as do other unmet gates.
+
+**After updating, start fresh sessions.** Ship policy `ADR-064/v2` rejects mixed generations.
+Never migrate earlier authority. On separately authorized resumption cite the [2026-12-28
+owner ruling](../ai-agents/knowledge-base/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking.md)
+and the specific conflicting clause. For 0557 this includes “owner-only close decision”
+and “no automatic closure”, for 0567 “withhold agent closure”, for 0569 “retain the agent
+closure gate” and for 0570 “withhold agent closure”. Recheck the current passes and record
+only the diversity restriction as superseded. Preserve earlier records, selection requirements,
+failed checks, missing-pass stops, live-use limits and separate permissions.
 
 ```sh
 fkit models

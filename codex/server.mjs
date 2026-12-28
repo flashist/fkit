@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { atomicWrite, contained, effectiveSettings, loadSettings, ROLES } from './settings.mjs';
 import { consultChain, adversarialChain, checkCarry } from './consult.mjs';
 import { launchArgs } from './fkit.mjs';
+import { diagnosticBoundary, isolatedRoot, matchesExercise, observeForm } from './owner-form-observer.mjs';
 import { OwnerQuestions, formFields } from './owner-question.mjs';
 import { canChooseLanguage, LanguageDialogue, languageTool, normalizeLanguage } from './owner-language.mjs';
 import { reviewSettings } from './models.mjs';
@@ -23,7 +24,7 @@ if (!Array.isArray(chain) || chain.at(-1) !== caller || chain.some(r => !ROLES.i
 const jobs = new Map();
 const requests = new Map();
 let closing = false;
-const send = value => { if (!closing) process.stdout.write(`${JSON.stringify(value)}\n`); };
+const send = value => { if (!closing) return process.stdout.write(`${JSON.stringify(value)}\n`); };
 const questions = new OwnerQuestions(send, normalizeLanguage(locale), () => {
   if (/^[a-z0-9-]+$/.test(runId ?? '')) atomicWrite(root, join(root, '.fkit/state', `owner-${runId}`), 'Owner question invoked; an answer is not implied.\n');
 });
@@ -76,18 +77,20 @@ function validAnswer(entry) {
 
 function reviewStatus(line) {
   return line.replace(/^Codex: \[[^\]]+\] \S+ completed(?: \(partial\))? — /i, '')
-    .replace(/^(?:>\s*)?(?:⚠️\s*)?\**\(?\s*/, '');
+    .replace(/^(?:>\s*|(?:[-+*]|\d{1,9}[.)])\s+)+/, '')
+    .replace(/^(?:⚠️?|[*_(]|\s)+/, '')
+    .replace(/^(?:(?:Decision|Verdict):[*_]*\s*)?🟡\s*[*_]*/i, '');
 }
 
 function partialBanner(line) {
-  const marker = /^(?:\[?(?:claude-fallback — )?NOT model-diverse|\[?PARTIAL(?: review)?|model diversity unverified|shared model)(?=$|\.(?![\p{L}\p{M}\p{N}_])|[\]:;)*]|\s+[—–-])/iu;
+  const marker = /^(?:\[?(?:claude-fallback — )?NOT model-diverse|\[?PARTIAL(?: review)?|model diversity unverified|shared model)(?=$|(?:\.|_{1,2})(?![\p{L}\p{M}\p{N}_])|[\]:;)*]|\s+[—–⚠-])/iu;
   return marker.test(reviewStatus(line));
 }
 
 function failedPass(line) {
   const status = reviewStatus(line);
   if (/^(?:(?:Codex|Problems|Review outcome): )?(?:plan review (?:incomplete|not run)|(?:Codex |required )?pass (?:missing|not run)|missing (?:required )?pass)/i.test(status)) return true;
-  const failure = /(?:^|[—–:;.\]]\s*)(?:Codex returned )?(?:no usable (?:role )?response|failed spawn|spawn failed)\b/i;
+  const failure = /(?:^|[—–:;.\]]\s*)(?:Codex returned )?(?:no usable (?:role )?response|failed spawn|spawn failed|adversarial pass failed or incomplete)\b/i;
   if (!/^(?:Codex|Problems|Review outcome|Final pass):/i.test(line) && !partialBanner(line)) {
     return status.search(failure) === 0;
   }
@@ -515,20 +518,29 @@ async function consult(args, secondOpinion, job) {
     }
   }
   const missingResponse = !result.output.trim();
-  let independence = '';
-  let partial = false;
+  const isError = result.code !== 0 || Boolean(result.signal) || job.cancelled === true || result.tooLarge || missingResponse;
+  let evidence = '';
   if (args.role === 'adversarial-reviewer') {
-    const primary = callerChoice ? JSON.parse(callerChoice) : null;
-    const coder = effectiveSettings(settings, 'coder');
-    // A CLI/model selector is evidence only when concrete. Never infer diversity from two processes.
-    const known = id => typeof id === 'string' && id !== 'unknown' && !/default|latest|auto/i.test(id);
-    const shared = [primary?.model, coder.model].includes(result.model);
-    partial = shared || !known(primary?.model) || !known(result.model) || missingResponse;
-    const reason = missingResponse ? 'no usable response' : shared ? 'shared model' : 'model diversity unverified';
-    independence = partial ? `\n[NOT model-diverse — INCOMPLETE] ${reason}. Use the partial verdict and withhold agent closure.`
-      : `\nPrimary model selected: ${primary.model}; second pass reported: ${result.model}. Evaluate its evidence before a complete verdict.`;
+    if (secondOpinion) {
+      evidence = `\nPrimary model requested: ${launch?.model ?? '(runtime default)'}\nPrimary runtime model: unknown to this dispatcher`;
+    }
+    if (isError) {
+      evidence += '\nAdversarial pass failed or incomplete. Keep grounded findings only. A usable pass is still required.';
+    } else if (!secondOpinion) {
+      evidence = '\nDispatcher context (provisional) — compare same-run runtime models before recording the round.' +
+        ' For shared or unverified models include the partial verdict, warning and precise reason above findings.' +
+        ' Check scope and usability separately. Diversity alone is warning-only.';
+    } else {
+      const reason = result.model === 'unknown' ? 'adversarial runtime model unknown' : 'primary runtime model unavailable here';
+      evidence += `\n🟡 Partial review — model comparison unverified here.\n⚠️ [NOT model-diverse — INCOMPLETE] Model diversity unverified (${reason}).` +
+        ' Reconcile same-run runtime evidence. Check scope and usability separately. Diversity alone is warning-only.';
+    }
+  } else if (args.role === 'reviewer' && !isError) {
+    evidence = '\nCompare this primary runtime Model with the reported adversarial runtime model for this review.' +
+      ' Ignore selectors. For shared or unverified identities keep 🟡 Partial review and the reason above findings.' +
+      ' Check both passes before delegation.';
   }
-  return { content: [{ type: 'text', text: `Role: fkit-${args.role}\nRuntime: ${command}${result.version ? ' ' + result.version : ''}\nModel: ${result.model}\nModel requested: ${effectiveSettings(settings, args.role).model ?? '(runtime default)'}\nExit: ${result.code ?? result.signal}\nCancelled: ${Boolean(job.cancelled)}\nTruncated: ${result.tooLarge}\nPrompt: ${path}${independence}${result.diagnostic && (timeline || !job.cancelled) ? `\nDiagnostic: ${result.diagnostic}` : ''}\n\n${missingResponse ? '(No usable role response.)' : result.output}` }], isError: result.code !== 0 || job.cancelled === true || result.tooLarge || missingResponse || partial };
+  return { content: [{ type: 'text', text: `Role: fkit-${args.role}\nRuntime: ${command}${result.version ? ' ' + result.version : ''}\nModel: ${result.model}\nModel requested: ${effectiveSettings(settings, args.role).model ?? '(runtime default)'}\nExit: ${result.code ?? result.signal}\nCancelled: ${Boolean(job.cancelled)}\nTruncated: ${result.tooLarge}\nPrompt: ${path}${evidence}${result.diagnostic && (timeline || !job.cancelled) ? `\nDiagnostic: ${result.diagnostic}` : ''}\n\n${missingResponse ? '(No usable role response.)' : result.output}` }], isError };
 }
 
 // The client can time out a tool call independently of a healthy nested role.
@@ -577,14 +589,61 @@ function cancel(job, reason = 'cancelled') {
   }
 }
 
+function privateObserver() {
+  if (launch?.diagnoseOwnerForm !== true || launch.runtime !== 'codex' || launch.shipParent ||
+      caller !== 'lead' || mode !== 'interactive' || chain.length !== 1 || !chainArgument ||
+      parent?.kind !== 'session' || locale !== 'en' || boardArgument !== undefined) return;
+  try {
+    const boundary = diagnosticBoundary();
+    if (isolatedRoot(root, boundary)) return observeForm(boundary.take());
+  } catch {}
+}
+
+let observer = privateObserver();
+let stage = 'initialize';
+
+function disarm() {
+  observer?.stop();
+  observer = undefined;
+}
+
+function routeObservation(request) {
+  try {
+    if (!observer.alive() || shipLoop || sprintLoop || jobs.size || requests.size || lookup || closing) return disarm();
+    if (stage === 'active') {
+      if (questions.active.size !== 1) return disarm();
+      if (typeof request.method !== 'string' &&
+          (questions.pending.has(request.id) || questions.settledOwnerForms.has(request.id))) return;
+      if (request.method === 'notifications/cancelled' && !('id' in request) &&
+          !('result' in request) && !('error' in request) && questions.active.has(request.params?.requestId)) return;
+      return disarm();
+    }
+    if (request.jsonrpc !== '2.0' || 'result' in request || 'error' in request) return disarm();
+    if (stage === 'initialize') {
+      if (request.method !== 'initialize' || !('id' in request)) return disarm();
+      stage = 'initialized';
+      return;
+    }
+    if (!questions.supported || questions.active.size || questions.pending.size || questions.settledOwnerForms.size) return disarm();
+    if (stage === 'initialized' && request.method === 'notifications/initialized' && !('id' in request)) {
+      stage = 'discovery';
+      return;
+    }
+    if (stage !== 'listed' && request.method === 'tools/list' && 'id' in request) {
+      stage = 'listed';
+      return;
+    }
+    if (!matchesExercise(request) || !isolatedRoot(root, diagnosticBoundary())) return disarm();
+    stage = 'active';
+  } catch { disarm(); }
+}
+
 input.on('line', async line => {
   let request;
   try {
     request = JSON.parse(line);
-    if (!request.method && ('result' in request || 'error' in request)) {
-      questions.respond(request);
-      return;
-    }
+    if (observer) routeObservation(request);
+    if (questions.respond(request, observer)) return;
     if (request.method === 'notifications/cancelled') {
       if (lookup && lookup.id === request.params?.requestId) lookup.cancel();
       language.cancel(request.params?.requestId);
@@ -596,6 +655,7 @@ input.on('line', async line => {
     let result;
     if (request.method === 'initialize') {
       questions.initialize(request.params?.capabilities);
+      if (observer && !questions.supported) disarm();
       if (mode === 'interactive' && !questions.supported && /^[a-z0-9-]+$/.test(runId ?? '')) atomicWrite(root, join(root, '.fkit/state', `owner-form-unavailable-${runId}`), 'No form support; prose questions must wait for owner answers.\n');
       result = { protocolVersion: request.params?.protocolVersion ?? '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'fkit-roles', version: '0.1.0' } };
     }
@@ -666,12 +726,13 @@ input.on('line', async line => {
       if (caller === 'adversarial-reviewer' || mode !== 'interactive' || chain.length !== 1) throw Error('Only the interactive root session may ask the owner. Return NEEDS-DECISION to the caller.');
       const args = request.params.arguments;
       if (args?.shipLoop !== undefined && args.shipLoop !== shipLoop) throw Error('Missing or mismatched ship loop');
-      const answer = await questions.ask(args, request.id, args?.shipLoop ? 300000 : undefined);
+      const answer = await questions.ask(args, request.id, args?.shipLoop ? 300000 : undefined, { ownerForm: true, observer });
       result = { content: [{ type: 'text', text: JSON.stringify(answer) }] };
     }
     else { send({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unknown method or tool' } }); return; }
     send({ jsonrpc: '2.0', id: request.id, result });
   } catch (error) {
+    if (observer) disarm();
     if (!request) send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Invalid JSON request' } });
     else if ('id' in request) send({ jsonrpc: '2.0', id: request.id, result: { isError: true, content: [{ type: 'text', text: `fkit consult failed: ${error.message}` }] } });
   }
@@ -679,6 +740,7 @@ input.on('line', async line => {
 function close() {
   if (closing) return;
   closing = true;
+  disarm();
   lookup?.cancel();
   questions.close();
   for (const job of jobs.values()) cancel(job, 'shutdown');

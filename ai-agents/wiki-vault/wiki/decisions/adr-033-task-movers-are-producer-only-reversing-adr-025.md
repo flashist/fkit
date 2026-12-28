@@ -3,6 +3,8 @@
 **Date**: 2026-07-23
 **Status**: accepted
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — D5 still requires `(agent-closed — not owner-verified)`. With two usable passes, shared models or unverified diversity alone require no direct Producer session. Only Producer may run `/fkit-task-done`. Verify delegated close intent, move and marker.
+
 > ⚠️ **This reverses [[decisions/adr-025-spawned-agents-may-invoke-the-task-movers]] Decisions 1–2.** Read the two together: ADR-025 gave the movers to every role but the adversarial reviewer and said plainly that prevention was gone; this takes them back. **A vault page that still says "any role may close" is stale.**
 
 **Source**: `ai-agents/knowledge-base/decisions/adr-033-task-movers-are-producer-only-reversing-adr-025.md`

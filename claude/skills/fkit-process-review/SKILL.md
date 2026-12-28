@@ -20,6 +20,11 @@ description: >-
 > ```
 
 
+Keep 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the exact reason above
+findings through processing and handoff. Preserve per-pass evidence, fallback labels, severity
+and dispositions. With two usable current passes, shared or unverified models alone change
+no approval or close gate. Missing or unusable passes still block delegated closure.
+
 Review text to evaluate:
 
 > $ARGUMENTS

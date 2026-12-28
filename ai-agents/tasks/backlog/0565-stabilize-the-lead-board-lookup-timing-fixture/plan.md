@@ -1,0 +1,10 @@
+# 0565 — Validate the existing Lead board fixture move (attempt 2)
+
+1. Build checks the fresh ADR-064/v1 binding, brief, row and dependencies. Preserve attempt 1 as history and all existing work. No source edits or replay. Stop on drift. Require test/codex-runtime.test.js blob 2b3b634419a384b344cd9697526727a6d176dd71 before and after verification.
+2. Confirm one Lead board lookup registration at file scope immediately after Codex role sessions. Reverse only that move in memory to the end of Board settings, restoring indentation and spacing. Require original working blob 84d5e74be78af7120819de93a66b32acd07339b0 and check scoped whitespace. This preserves R1, 0382, the name, 30000 ms timeout, boardLinkTransport, deadlines and strict assertions. With serial top-level tests the concurrent suite finishes synchronous launches and Stop hooks before lookup starts. Later tests wait. OS delays can still make the marker stale.
+3. Verify alone may use local loopback listeners outside the sandbox for these separate runs only. No added terminal rights, tracing, diagnostics, retries, new files, mutations, production changes or unrelated fixes. Report access limits to Lead.
+   - `node --test --test-name-pattern='Lead board lookup' test/codex-runtime.test.js`
+   - `node --test test/codex-runtime.test.js`
+   - `npm test`
+4. Require all three to pass with the case running once each and R1 and 0382 passing in both full runs. Check scoped, disposable, single-use access. After the stalled lookup marker require ping 4 as the next reply before 3 in cancel, server kill and timeout. Kill the server after 4 in kill mode. Only cancel and natural timeout expect empty 3 then successful ping 5. Require child and supervisor exits in all three. Order alone cannot prove exact timing.
+5. Record exit, pass/fail/skip counts, wall time, machine and load per run. Flag failures, skips, overruns and unverified checks including CI. Serialization may cost time. Assess the 120 s npm test budget separately on an idle Mac or mark it unverified. CONTRIBUTING and ADR-057 require the default suite here. Skip unrelated release and prove-red lanes.

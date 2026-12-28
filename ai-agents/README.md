@@ -11,9 +11,11 @@ its *contents* are project-specific.
 | `knowledge-base/` | Project knowledge not easily derived from the code. The root holds **exactly two** documents — `PROJECT.md` (the prose brief) and `architecture.md`; everything else is filed by kind into `conventions/` (standing rules), `decisions/` (ADRs), `incidents/`, `reports/`, `history/`. See [ADR-013](knowledge-base/decisions/adr-013-knowledge-base-root-holds-the-living-canon.md). |
 | `wiki-vault/` | A structured wiki (Karpathy LLM-wiki pattern). `schema.md` = conventions/templates, `index.md` = catalog, `log.md` = activity log, `wiki/` = the pages. Maintained by the **fkit-wiki agent** — no other agent edits it. |
 
-Agents run on Claude Code and inherit the session's model unless their definition
-(`.claude/agents/fkit-<role>.md`) pins one; there is no project-level routing file. The reviewer's
-adversarial second opinion runs on Codex, for genuine model diversity.
+Review requires two usable passes on the current changes, including a separate fresh
+read-only adversarial pass. With shared or unverified models, carry the partial warning
+and reason above findings through handoff. Authorized Producer closure continues.
+Missing or unusable passes and other blockers still prevent delegated closure.
+Start fresh sessions after updating.
 
 ## How fkit keeps this folder up to date
 

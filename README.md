@@ -4,8 +4,8 @@
 
 ![fkit teaser: in a coder session, /fkit-review is denied, because your coder can't review its own code](docs/media/fkit-teaser.gif)
 
-**An agent team for software projects, with one front door.** Run `fkit`, press Enter, and you're
-talking to the **lead**. It routes you to the right role, answers questions from the project wiki, or
+**An agent team for software projects, with one front door.** Run `fkit` to talk directly
+to the **lead**. It routes you to the right role, answers questions from the project wiki, or
 drives the team itself — up to shipping a sprint's tasks from brief to closed — and brings each
 decision to you as it comes up. Behind it, seven roles: a **producer**, a **coder**, a **reviewer**,
 an **adversarial reviewer**, an **architect**, a **wiki librarian**, and the **lead**.
@@ -15,7 +15,7 @@ an **adversarial reviewer**, an **architect**, a **wiki librarian**, and the **l
 When one AI session plans, writes **and** reviews its own code, the review isn't independent — the
 blind spot that wrote a bug is the one that approves it. fkit splits the work into roles that
 **cannot** run each other's procedures: the coder can't review, only the producer can close a task,
-and the reviewer requests a second opinion from a different model in a fresh session. Review stops being a promise
+and the reviewer requests a fresh read-only second opinion. Review stops being a promise
 and becomes a rule — with a review ledger per task, a knowledge base (decisions, design specs, reports)
 and a wiki, all in an `ai-agents/` folder inside your project.
 
@@ -24,7 +24,7 @@ and a wiki, all in an `ai-agents/` folder inside your project.
 From this checkout, start the team with an authenticated Codex CLI, Node.js and Bash.
 
 ```sh
-./bin/fkit                          # choose a role in this project
+./bin/fkit                          # open Lead in this project
 ./bin/fkit lead --root /path/to/project
 ./bin/fkit settings                 # see the model selected for each role
 ```
@@ -34,7 +34,7 @@ To use the command in other projects, install this checkout once.
 ```sh
 ./install.sh --local
 cd /path/to/project
-fkit                                # Enter selects the lead
+fkit                                # open Lead after any first-run intake
 fkit coder                          # open the coder directly
 fkit board                          # view tasks and sprints
 ```
@@ -45,7 +45,8 @@ reuse their briefs, sprint boards, review ledgers and wiki. [Codex runtime detai
 
 ## A first session
 
-In a brand-new project, `fkit`:
+`fkit <role>` opens the named role directly, even in a new project.
+Bare `fkit` in a brand-new project follows these steps.
 
 1. sets up the shared project scaffold and role skills;
 2. asks six quick questions in the terminal (*fkit — quick project intake*; Enter skips one);
@@ -56,7 +57,12 @@ In a brand-new project, `fkit`:
    under `ai-agents/tasks/backlog/`.
 6. Build it: `fkit coder`, then `$fkit-task-ship-loop <path-to-brief>`. You approve the plan once; the
    coder builds and tests, the **reviewer** (own pass + Codex) records findings in the task's
-   `review.md`, and the **producer** closes the task into `ai-agents/tasks/done/` (a partial review leaves the close to you).
+   `review.md`, and the **producer** closes the task into `ai-agents/tasks/done/`.
+
+With two usable reviews, a shared or unverified model gets a prominent partial-review warning.
+Work continues, including authorized Producer closure. A missing or unusable review still
+blocks delegated closure. Start fresh sessions after updating. See the
+[review rules for existing work](codex/README.md#model-selection).
 
 For a whole sprint, ask the lead to run `$fkit-sprint-ship-loop`.
 

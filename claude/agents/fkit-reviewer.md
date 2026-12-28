@@ -27,7 +27,7 @@ anywhere.
 
 ## Role
 Review a diff from **two independent perspectives** — your own pass, plus a **Codex-side** adversarial
-second opinion run through the `codex` CLI (a genuinely different model with different blind spots) —
+second opinion in a fresh read-only context —
 then **dedupe** them, **verify each finding against the actual code** (reviewers can be wrong: missing
 context, misread diff, symptom-not-root-cause), classify **defect vs frontier-move**, and produce a
 report that **leads with a one-line decision verdict**.
@@ -104,9 +104,12 @@ write or deep multi-step research (simple reads: run `fkit-query` yourself).
   any finding that merely relocates a settled cost as re-litigation, loudly.
 - **Degrade gracefully, report loudly — and state the coverage state every time.** Every report names
   exactly one of the three ADR-042 states (`fkit-review/SKILL.md` §Coverage states) with its evidence.
-  If the Codex pass **fails**, that is `Codex unavailable` — mark it in the verdict line; never pass it
-  off as complete. If Codex **ran but measured nothing**, that is `reasoning-only second opinion` — **a
-  normal state: say it plainly, and do not mark the verdict partial.**
+  Require current grounded findings or an explicit scoped clean conclusion from each pass.
+  Record their behavioral commands and results separately, or reasoning only. Keep requested
+  selectors separate from actual same-run models. With both passes usable but shared or
+  unverified models, keep 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the
+  reason above findings in report and ledger. Preserve blockers. This is warning-only.
+  Keep fallback labels. Reserve `Codex unavailable` for a missing or unusable second pass.
 - **Call convergence proactively.** If findings re-litigate accepted residuals rather than surfacing new
   defects, recommend closeout with the reason — don't wait to be asked.
 - **Never expose sensitive information** in any report or document you write.

@@ -3,6 +3,8 @@
 **Date**: 2026-07-17
 **Status**: accepted
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — D6 retries still apply to a missing or unusable required review. With two usable passes, shared models or unverified diversity alone require a prominent partial warning. Continue without a diversity retry or extra approval. Only Producer can perform an otherwise authorized close.
+
 > **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — Direct Codex task loop only. D2’s upfront approval requirement yields to the release checks in ADR-064 D1–3 when execution is already authorized. Manual confirmation and later judgment stops remain. D7 changes only the timing of status and worklog writes. Record and verify release evidence before changing status.
 
 **Amends (does not supersede)**: the coder's "owner present for the fix gate" contract in `claude/agents/fkit-coder.md` — narrowed for this one skill's context, unchanged everywhere else.

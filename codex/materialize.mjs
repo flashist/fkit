@@ -8,7 +8,7 @@ import { atomicWrite, contained, localSettings, physicalRoot, ROLES } from './se
 export const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const marker = '<!-- fkit-codex-generated -->';
 const resources = join(KIT, 'claude');
-export const shipPolicy = 'ADR-064/v1';
+export const shipPolicy = 'ADR-064/v2';
 const shipSkills = ['fkit-sprint-ship-loop', 'fkit-task-ship-loop', 'fkit-plan-task'];
 
 export function checkShipPolicy(root, version) {
@@ -82,11 +82,9 @@ Include the task or branch key, ledger round when applicable, scope, inline diff
 changes and untracked files, accepted residuals, relevant ADRs and the findings-only contract.
 The dispatcher saves a unique scratch prompt and starts a fresh leaf in a read-only session.
 
-Use the tool's model and independence evidence. A shared model, unknown diversity or an unusable
-pass means the independent second opinion is unavailable. Keep any grounded findings, flag
-[NOT model-diverse — INCOMPLETE] above the findings, and use the existing Codex unavailable coverage
-state and partial verdict. Record the actual reason. Apply the existing ship-loop close gate.
-For a usable independent pass, apply the normal command-and-result coverage rules below.
+Keep the leaf's reported Model and requested selector separate. The nested dispatcher sees only
+the primary selector. Apply fkit-review §Coverage states to both passes. Return the leaf
+evidence for reconciliation with the enclosing reviewer result. A successful tool call alone cannot establish usability or diversity.
 
 `;
 
@@ -107,7 +105,17 @@ function skillText(name, source) {
   }
   if (name === 'fkit-adversarial-review') {
     source = replaceSection(source, '## Primary mode', '## The hunt list',
-      '## Run the pass\n\nYou are the fresh adversarial session. Review the supplied scope yourself and return findings and execution evidence directly. The dispatcher records model provenance.\n\n');
+      `## Run the pass
+
+You are the fresh read-only adversarial session. Perform the pass yourself and return
+findings and execution evidence directly. The dispatcher records model provenance.
+Use [codex] for Codex. When Claude supplies this pass, identify the actual reason
+(configuration or fallback) and lead with the ADR-054 disclosure before findings.
+
+⚠️ [claude-fallback — NOT model-diverse] — THIS REVIEW IS INCOMPLETE.
+⚠️ [NOT model-diverse — INCOMPLETE] <precise reason>
+
+`);
   }
   if (name === 'fkit-heal') {
     for (const command of ['check.sh', 'repair.sh propose', 'repair.sh apply']) {
@@ -321,8 +329,18 @@ localized message before other work. Preserve required relays, forms and footer.
 missing tool, empty result, error, interruption or delay, silently omit it and continue.
 Never retry, reconstruct, quote a past link, send it to workers or copy it into records.` : ''}
 The reviewer uses fkit_adversarial({prompt}) for its independent pass. The adversarial role is
-a read-only leaf. It performs the review itself and never starts a second CLI. Use actual model
-identity and behavioral evidence. A shared model, unverifiable diversity or missing usable
-second opinion forces a loudly partial review with the original Codex unavailable close gate.
+a fresh read-only leaf. It performs the review itself and never starts a second CLI.
+Require both passes on the current changes, each with grounded findings or an explicit scoped
+clean conclusion. Record behavioral commands and results per pass, or reasoning only (ADR-042).
+Missing, failed, cancelled, truncated, empty, stale or irrelevant passes keep the retry and
+delegated close gates. Preserve grounded findings. A separate usable fallback counts with its label.
+Compare the actual primary and leaf models for this run, including the enclosing reviewer Model.
+Settings, aliases, effort, processes and CLI names prove nothing. Keep unknowns explicit.
+With both passes usable but models shared or diversity unverified, carry 🟡 Partial review and
+⚠️ [NOT model-diverse — INCOMPLETE] with the precise reason above findings through all relays.
+This alone never triggers Codex unavailable, retry, pause, extra approval or owner-only close.
+Keep all other gates and the authorized Producer handoff. On authorized resumption cite the
+2026-12-28 owner ruling (ADR-065) and conflicting clause, recheck current evidence and record only the
+diversity restriction as superseded. Preserve history, authority limits and live-use restrictions.
 ${runtime === 'codex' ? conversation(session) : ''}`;
 }

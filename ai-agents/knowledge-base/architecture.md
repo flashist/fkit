@@ -59,7 +59,7 @@ over **files in git** rather than shared runtime state.
 | Dependency | How it's used | Where |
 |---|---|---|
 | **Claude Code CLI (`claude`)** | **The runtime.** Every role session is `claude --agent fkit-<role> --settings <role>.json`. Hard requirement — the launcher exits **127** without it. | `claude/fkit-claude.sh`, the `command -v claude` preflight that ends `exit 127` |
-| **Codex CLI (`codex`)** | The adversarial second opinion, for genuine **model diversity**: `codex exec --sandbox read-only --cd "$PWD" -`. **Optional but recommended — warned, never walled** (owner rulings 2026-07-11, Sprint 2 task 3, and 2026-10-02, [ADR-054](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md)): a Codex outage must not lock the owner out of their own team; without Codex the second opinion falls back to Claude only, loudly flagged NOT model-diverse. | `claude/fkit-claude.sh:433-446` (*"Codex preflight: optional but recommended — a WARNING, never a wall"*; `codex_preflight()`); `claude/skills/fkit-review/SKILL.md:57` |
+| **Codex CLI (`codex`)** | The adversarial second opinion, in a fresh read-only session: `codex exec --sandbox read-only --cd "$PWD" -`. **Optional but recommended — warned, never walled** (owner rulings 2026-07-11, Sprint 2 task 3, and 2026-10-02, [ADR-054](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md)): a Codex outage must not lock the owner out of their own team; without Codex the second opinion falls back to Claude only, loudly flagged NOT model-diverse. | `claude/fkit-claude.sh:433-446` (*"Codex preflight: optional but recommended — a WARNING, never a wall"*; `codex_preflight()`); `claude/skills/fkit-review/SKILL.md:57` |
 | **git** | The substrate every agent reads. Agents are barred from committing/pushing unprompted — a **prompt rule, not a sandbox** (`CLAUDE.md` §"Universal hard rules", *"Never commit or push unless the owner explicitly asks."*). | — |
 | **GitHub, over the network** | (a) install: tarball from `codeload.github.com`; (b) self-update **check**: throttled `git ls-remote` or the commits API; (c) the version string: raw `VERSION`. All silent on failure. **Each check call is time-boxed at `FKIT_NET_TIMEOUT` (5 s)**: curl by `--max-time`, `git ls-remote` by the `_fkit_deadline` watchdog (+1 s for a git that ignores TERM), so a whole check takes about 10 s at worst. `fkit update`'s `install.sh` download gets `--max-time 60`; `install.sh`'s own downloads are unbounded. | `install.sh:32,55-62`; `claude/fkit-claude.sh`, `FKIT_NET_TIMEOUT` + `_fkit_deadline()` + `_fkit_remote_sha()` |
 | **Node (ESM)** | Only to cut a release (`npm run release`). **Zero npm dependencies.** | `package.json:3-9`, `bin/release.mjs` |
@@ -125,7 +125,7 @@ Evidence: `claude/agents/fkit-adversarial-reviewer.md:9` (the sole surviving `to
 six files carry no `tools:` frontmatter.
 
 **The one remaining structural tool wall is the adversarial reviewer's** (ADR-022 Decision 2–3). It
-holds no Write/Edit/Agent, so *"the independent, model-diverse second opinion never touched the code it
+holds no Write/Edit/Agent, so *"the independent second opinion never touched the code it
 is judging"* is a **structural fact, not a promise** — the invariant closest to fkit's separation-of-
 authority thesis, deliberately kept when every other wall was relaxed. For the six unrestricted roles,
 role separation now rests on **prompts + the skill-ownership hook (ADR-018)**, not on tools — a knowing
@@ -396,14 +396,19 @@ attempt record under `.fkit/state`. These checks are instructional and non-atomi
 tasks can still race on link changes. Verification, independent code review and Producer-only
 closure remain separate gates.
 
-**4 — Review + the adversarial pass.** The reviewer runs its own pass, then assembles a
-findings-only prompt plus an inline diff into `.fkit/tmp/adversarial-prompt.md` and pipes it to
-`codex exec --sandbox read-only --cd "$PWD" -` (`claude/skills/fkit-review/SKILL.md:38,57`).
-**Degradation is loud and mandatory:** no Codex → the review **leads with**
-`⚠️ [NOT model-diverse — INCOMPLETE]` as the first thing a reader sees, not a footnote
-(`claude/skills/fkit-review/SKILL.md`, the degradation template opening **Decision: 🟡 Partial review — Codex unavailable**; `claude/skills/fkit-adversarial-review/SKILL.md`, the `[claude-fallback — NOT model-diverse]` banner line and its one-line **coverage self-assessment**). The failure this guards
-against is a same-model "second opinion" — the model that wrote the code reviewing its own work, and
-the *unearned confidence* that produces.
+**4 — Review + the adversarial pass.** The primary reviewer supplies the current scope and
+inline diff to a fresh read-only reviewer via `fkit_adversarial` or Claude's `codex exec`
+path. Both require grounded findings or an explicit scoped clean conclusion. A separate
+usable fallback counts with its ADR-054 label. One pass alone still blocks delegation.
+
+`codex/server.mjs` reports worker errors separately from model evidence for immediate and
+waited calls. Compare actual same-run identities, including the enclosing reviewer's result.
+A requested selector proves no identity. Record each pass's behavioral commands and results
+separately (ADR-042). With both passes usable but models shared or unverified, keep
+🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the reason above findings.
+The warning alone never blocks authorized Producer closure. Start fresh sessions after
+updating. Apply the [2026-12-28 ruling](../../codex/README.md#model-selection) prospectively
+on authorized resumption. Keep every independent gate.
 
 **5 — Self-update** ([ADR-009](decisions/adr-009-claude-code-native-is-the-only-runtime.md) §3).
 Two paths, and the split is the design:

@@ -11,6 +11,9 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Bare `fkit` now opens Lead without prompting for a role. Fresh projects still run intake
+  first. Use `fkit <role>` to open a specific role directly.
+
 - Comment cleanup checks exact edits, external references and required independent assessments
   before plan approval. Confirm the writer pause separately after approval. Build verifies
   the approved bytes and tests both disposable copies. Drift stops application.

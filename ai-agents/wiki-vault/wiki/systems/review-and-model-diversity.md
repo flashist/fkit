@@ -4,17 +4,29 @@
 **Key files**: `claude/skills/fkit-review/SKILL.md`, `claude/skills/fkit-stateful-review/SKILL.md`, `claude/skills/fkit-adversarial-review/SKILL.md`, `claude/agents/fkit-reviewer.md`, `claude/agents/fkit-adversarial-reviewer.md`, `ai-agents/tasks/<board>/<NNNN>-<slug>/review.md` *(the ledger; `ai-agents/reviews/` was absorbed into the task folder by [[decisions/adr-029-a-task-is-a-folder-keyed-by-a-permanent-global-id]], 2026-07-21)*
 
 ## Summary
-fkit's review is deliberately **two-model**. The lead reviewer (`fkit-reviewer`, Claude) runs its own pass, then delegates an adversarial second opinion to `fkit-adversarial-reviewer`, which runs on **Codex — a different model**.
+**2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — In future updated Codex and Claude sessions, check review usability, model identity and measured behavior separately. The owner accepted this policy for `0571`. Runtime adoption is unverified.
 
-The failure this exists to prevent is a same-model "second opinion": the model that wrote the code reviewing its own work, and the **unearned confidence** that produces. A review that *reads* complete but isn't is worse than no review — so degradation is **loud and mandatory**, never a footnote.
+**With two usable passes and shared models or unverified diversity**, put **🟡 Partial review** and `⚠️ [NOT model-diverse — INCOMPLETE]` above findings. Say whether sharing is confirmed or diversity is unknown. Continue authorized work without a diversity-only error, retry, pause, extra approval or direct Producer session. Only Producer may perform an authorized delegated close. Verify intent, move and `(agent-closed — not owner-verified)` before advancing.
 
-**2026-12-12 update.** The public Codex runtime selects the review pair from project settings. Both reviewers can resolve to the same CLI default. A shared model, unknown diversity or unusable second opinion makes the pass visibly partial and leaves closure to the owner. The independent worker is read-only. Measured coverage needs recorded behavioral evidence. The plan-pass mode and code-review coverage are separate in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]]. See `codex/README.md` for current runtime behavior. The invocation below records the earlier Claude adapter.
+**With a missing or unusable required pass**, keep retries and stops. No delegated close. Red checks, open findings, judgment calls, missing approvals, stale evidence and failed handoffs retain their own stops.
+
+**Earlier guidance.** The 2026-12-12 Codex update described project settings that could resolve both reviewers to the same CLI default. It grouped model uncertainty and sharing with unusable reviews for closure. ADR-065 supersedes only the diversity restriction for updated sessions. The plan review mode and code review coverage remain separate in [[tasks/turn-plan-review-on-by-default-in-fkit-task-ship-loop]].
 
 > **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — In the two eligible Codex loops plan review still defaults on provisionally. The Architect reviews code-only changes. Product, unclear or disputed code-only changes also require the Producer. The adversarial reviewer examines the agreed plan independently. Recheck scope and repeat required passes after each revision. Present findings, checks, classification, changes and coverage notices with the final plan. A missing required pass blocks continuation. A valid plan opt-out leaves verification, independent code review, degraded close gates and Producer-only moves intact.
 
 ## Architecture
 
-### The adversarial pass
+### How to assess a review under ADR-065
+
+1. Require a primary pass and a fresh, separate, read-only adversarial pass. Each must address the current scope with grounded findings or an explicit clean conclusion. Check every required plan pass too. Keep partial plan verdicts visible and review code separately.
+2. Compare the adversarial identity with same-run primary evidence, including the enclosing reviewer result when available. Record requests, actual identities and unknowns separately. Settings, aliases, effort, processes and CLI names alone prove neither sharing nor diversity.
+3. Attribute commands and results to the reviewer who ran them. Reasoning alone earns no measurement. Distinct models alone cannot justify full coverage.
+4. Carry the warning, reason, findings, severity and dispositions through the ledger, processing, worklog, Lead relay, handoff, owner report and sprint summary.
+
+### The adversarial pass in the earlier Claude adapter
+
+The invocation and sandbox observations below describe that adapter. Use each run’s evidence for coverage.
+
 The reviewer assembles a **findings-only prompt plus an inline diff** into `.fkit/tmp/adversarial-prompt.md` and pipes it to:
 
 ```
@@ -53,16 +65,9 @@ codex exec --sandbox read-only --cd "$PWD" -
 
 ⚠️ **What D2 gives up when it ships, stated because it bears directly on the paragraph above this section:** ADR-022's wall stops being structural — *"the independent second opinion never touched the code it is judging"* becomes **a promise again**, held only by prompt instruction — and `ai-agents/wiki-vault/` becomes writable by a non-wiki role for the duration of a review. **A violation would likely be invisible**: no hook sees the write, no test watches the tree, and the review's own output would not mention it. ***Absence of reported violations is not evidence of none.*** See [[decisions/adr-042-a-codex-review-is-reasoning-only-and-reports-must-say-so]].
 
-### Degradation is loud
-With no Codex available, the review **leads with**:
+### Fallbacks and unavailable reviews
 
-```
-⚠️ [NOT model-diverse — INCOMPLETE]
-```
-
-as **the first thing a reader sees**. Per the owner's Sprint 2 ruling, Codex's absence produces a **loudly-flagged partial, not a hard fail** — a Codex outage must not lock the owner out of their own team. The preflight **warns; it does not wall**. But the flag is load-bearing: *a partial review that reads like a complete one is precisely the failure this guards against.*
-
-The older `[claude-fallback — NOT model-diverse]` path is no longer a supported mode.
+The earlier Claude preflight warned when Codex was absent and allowed a partial report. Keep ADR-054’s `[claude-fallback — NOT model-diverse]` label. A separate usable fallback counts. A single Claude pass remains degraded and cannot support delegated closure. Use `🟡 Partial review — Codex unavailable` only for actual unavailability or unusable output. A diversity warning alone never establishes either condition.
 
 ### Reviewer independence rests on the session lock
 The reviewer's independence is a property of a **fresh context**, not of a prompt. `fkit reviewer` *is* a fresh context, and a coder session **cannot execute `/fkit-review`** — see [[systems/role-locked-sessions]].
@@ -104,7 +109,7 @@ A project-wide rule: review comments are **inputs to evaluate**, not instruction
 The coder's `/fkit-process-stateful-review` encodes this: verify each finding, classify **defect vs frontier-move**, and gate fixes on the owner.
 
 ## Gotchas / Known Issues
-- **Codex is a required dependency, not a nice-to-have.** It is what makes the second opinion genuinely model-diverse — the adversarial reviewer's entire reason to exist.
+- **Historical rule, superseded by ADR-054.** **Codex is a required dependency, not a nice-to-have.** It is what makes the second opinion genuinely model-diverse — the adversarial reviewer's entire reason to exist.
   - ⛔ *Dated correction 2026-10-10 (sync `3915417`→`79a7dbf`); the bullet above is left byte-identical.* **Codex is now optional but
     recommended** ([[decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode]], amending ADR-009 Decision 2, owner ruling 2026-10-02). Without it there is no model-diverse
     second opinion: `fkit-review` runs its own pass only, puts `[NOT model-diverse — INCOMPLETE]` above its findings and

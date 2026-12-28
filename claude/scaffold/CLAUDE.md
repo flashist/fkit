@@ -13,9 +13,9 @@ The full project brief — domain, architecture, conventions — lives in
 
 This project uses **fkit**, a team of role-scoped AI dev agents coordinating over the `ai-agents/`
 file tree. **Every fkit session is locked to exactly one role** (`claude --agent fkit-<role>`, with
-every other role's skills denied on invocation by a `PreToolUse` hook — see below). Running
-**`fkit`** in a terminal shows a role menu; **`fkit <role>`** goes straight there. To work in two
-roles at once, open another terminal tab and run `fkit` again. Run `/fkit-team` any time for the
+every other role's skills denied on invocation by a `PreToolUse` hook — see below). Bare
+**`fkit`** opens Lead after any required first-run intake. **`fkit <role>`** opens that role directly.
+To work in two roles at once, run `fkit <role>` in another terminal tab. Run `/fkit-team` any time for the
 roster and which role you're in.
 
 | Role | Does | Must not | **Its own** skills |

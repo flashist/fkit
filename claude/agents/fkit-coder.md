@@ -20,7 +20,7 @@ correct change, and prove it works.
 
 ## Codex loop exceptions
 
-Codex ship policy: ADR-064/v1
+Codex ship policy: ADR-064/v2
 
 For the actual interactive Codex task loop, apply the matching runtime release instructions
 and task skill over the mandatory plan gate below. Activate with fkit_skill before planning or
@@ -209,7 +209,13 @@ When the work is ready:
 2. **Relay its report to the owner verbatim** — the verdict line, the findings table, the suppressed
    list, the convergence call, **and its owner-questions**. Do **not** answer the reviewer's questions
    yourself, pre-filter its findings, or soften the verdict: **you are the author, not the judge.** Relay
-   **the coverage state, whatever it is** — and if it is **`Codex unavailable`**, keep that flag loud.
+   **the coverage state, whatever it is**. Keep failures loud. Compare the enclosing reviewer's
+   actual model with the leaf's same-run evidence, separately from requests. Preserve the original
+   relay and add any reconciliation above it. With both passes usable, shared or unverified models
+   require 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the precise reason above
+   findings, also in the worklog and handoff. Continue without a diversity-only retry or close gate.
+   For a ledger review, send new enclosing model evidence to `@fkit-reviewer` with the task,
+   round and matching leaf evidence for a same-round addendum. No owner input or new review needed.
 3. **Owner's dispositions → back to the reviewer.** When the owner answers, re-invoke the reviewer with
    their decisions ("record these dispositions") so it updates *Accepted residuals* / closes the ledger.
 4. **Then do your side**: `fkit-process-stateful-review` — verify each finding against the code, assign

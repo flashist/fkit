@@ -5,7 +5,7 @@
 #
 # It installs fkit's resources (the agents, skills, scaffold, and launcher) to ~/.local/share/fkit and
 # a `fkit` launcher to ~/.local/bin. After that, run `fkit` inside ANY project directory: it sets the
-# project up if needed. Fresh projects start with the producer. Others show the role menu.
+# project up if needed. Bare fkit opens Lead after any required first-run intake.
 #
 # Re-running is idempotent. `fkit update` defaults to this install and the source and bin in .version.
 # A normal `fkit` startup from a remote install does a throttled check and
@@ -141,7 +141,7 @@ cat > "$BIN/fkit" <<EOF
 #!/bin/sh
 # fkit — run the fkit agent team in the current project. Resources: $SHARE
 #
-# 'fkit' shows the role menu; 'fkit <role>' goes straight there; 'fkit update' updates fkit itself.
+# 'fkit' opens Lead after any first-run intake. 'fkit <role>' opens that role directly.
 #
 # Retired subcommands (they died with the Omnigent runtime — ADR-009). Fail loudly rather than
 # silently passing them through to claude as a stray argument, which is a confusing no-op.

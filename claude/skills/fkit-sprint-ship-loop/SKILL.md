@@ -20,7 +20,7 @@ description: >-
 
 ## Interactive Codex Lead release
 
-Codex ship policy: ADR-064/v1
+Codex ship policy: ADR-064/v2
 
 Only in the actual interactive Codex Lead sprint loop use the matching runtime release
 instructions and the following overrides throughout. Keep Claude Lead's existing procedure.
@@ -79,7 +79,7 @@ following additional protocol for Build and Process-review, including explicit r
 At release append one line outside fences to worklog.md, `Authority: <compact JSON>`. Use
 these keys and values. Preserve the exact serialization across the record and prompt.
 
-- policy (ADR-064/v1), root (launch run), task (four-digit string), attempt (positive integer),
+- policy (ADR-064/v2), root (launch run), task (four-digit string), attempt (positive integer),
   folder (canonical project-relative backlog folder), brief (original blob), plan (final blob).
 - review (`plan-review.md#Attempt N` with N the attempt, or `Plan review: off (--no-plan-review)`),
   reviewBlob (whole persisted review file blob when on), outcome (`Reviewed` or
@@ -138,6 +138,27 @@ For Process-review include the exact phrase `Mark's 2026-12-25 ruling, ADR-064 D
 name the ADR-037 exception for verified localized in-plan fixes only. Retain all method
 steps, decision logging and stops for judgment. Return NEEDS-DECISION naming any bare,
 malformed, truncated, pointer-only, stale, conflicting, completed or superseded carry.
+
+## Code review and close eligibility
+
+Require both the primary and a fresh separate read-only adversarial pass on the current changes.
+Each must return grounded findings or an explicit scoped clean conclusion. A separate usable
+fallback counts with its label. Missing, failed, cancelled, empty, truncated, stale or irrelevant
+passes still require the unavailable-review path. A single Claude pass cannot count as two.
+
+Compare actual runtime models for this round, including the enclosing reviewer result.
+Keep selectors separate and unknowns explicit. With both passes usable but shared or unverified
+models, carry 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the precise reason
+above findings from ledger through processing, worklog, handoff and owner report. Preserve severity,
+dispositions and each pass's behavioral commands and results or reasoning only (ADR-042).
+No diversity-only retry, pause, extra approval, direct Producer session or owner-only close.
+Keep every other gate, including green checks, resolved findings, judgment stops and approvals.
+Proceed with the authorized Producer `/fkit-task-done` handoff. Verify required intent, move,
+report and `(agent-closed — not owner-verified)` before counting a close.
+
+On authorized resumption of older work, cite the conflicting clause and the 2026-12-28 owner
+ruling. Recheck current evidence and record only diversity withholding as superseded. Retain
+all independent restrictions including live-use limits. Never rewrite history or migrate authority.
 
 ## Overview
 
@@ -284,7 +305,7 @@ approval, carry and persistence details below describe Claude Lead.
 | **Plan** | `@fkit-coder` | run `/fkit-plan-task`; **write no source**; return the plan + open questions | **⛔ present plan → `AskUserQuestion` approve/reject** — the unremovable checkpoint (prose-enforced here, see honesty clause); a picked "Explain more, then ask again", or a typed question or request for more information, is not an answer and not approval — answer it in chat and re-put the plan (§3 step 2); **on approval the DRIVER writes the approved text to `<task-folder>/plan.md` verbatim — copied, not re-rendered — BEFORE spawning Build** (ADR-020; mirrors `fkit-task-ship-loop` step 4) |
 | **Build** | `@fkit-coder` | implement the **approved** plan; write source + `worklog.md` (**`plan.md` already exists — the driver wrote it at approval; never re-author it**); return change surface + any decision surfaced | stop only if the worker returns `NEEDS-DECISION` |
 | **Verify** | `@fkit-coder` | run the checks this change needs: map the changed paths to the project's checks (its own "what changed → what to run" table if it has one, e.g. in `CONTRIBUTING.md`); when unsure, run the project's default test command — nothing beyond it; name which checks ran and which were skipped, and why — a skipped check is not a passed one; return pass/fail + which checks ran and which were skipped (why) + diagnosis | **budget: 3 no-progress cycles** → `🚧 Blocked — verification` |
-| **Review** | `@fkit-reviewer` → `/fkit-stateful-review` | own pass + Codex second opinion; write the *Reviewer findings* ledger section; return the verdict | — |
+| **Review** | `@fkit-reviewer` → `/fkit-stateful-review` | primary + fresh read-only adversarial pass, write *Reviewer findings*, return verdict and evidence | retry only missing or unusable passes, up to 3 attempts total |
 | **Process review** | `@fkit-coder` — **always, whoever authored the deliverable under review** ([ADR-038](../../../ai-agents/knowledge-base/decisions/adr-038-a-loop-steps-role-is-fixed-by-the-skill-the-step-runs.md)): a loop step's role is fixed by **the skill the step runs**, and this one writes the ledger's **coder-owned *Coder response*** section and **applies code fixes at its Step 6** (`fkit-process-stateful-review/SKILL.md:217` — *"Step 6 — Apply approved fixes + update the shared file"*). Neither changes when the deliverable is a document rather than code. | apply `fkit-process-stateful-review` **method** — **all of its steps, none of its per-round owner gate** (this loop's single up-front approval replaces that gate; ADR-019 / ADR-032, and the skill itself stays byte-unchanged). ⚠️ **A subset is not the method:** on `0195` a hand-application **missed Step 0 entirely, ran Steps 2 and 3.5 only partially, inherited the reviewer's severity labels instead of deriving them (Step 3), and used none of Step 4's prescribed Status values** — and looked complete to the worker doing it. Run **every** step: **0** — open or create `<task-folder>/review.md`, load *Accepted residuals* **and skim `ai-agents/knowledge-base/decisions/` for ADRs in scope** (an ADR's *"Re-raise only if"* binds exactly like a residual); **1** — identify the **novel** findings (those with no *Coder response* row yet); **2** — loop-check each against those residuals **and** ADRs, and say **loudly** when an unmet *"Re-raise only if"* makes one `closeout`; **3** — verify each against the actual code at `file:line`, reading **enough surrounding context to understand the full flow, not just the cited line**, and **deriving severity yourself from the blast radius you traced, never inheriting the reviewer's label**; **3.5** — classify **defect vs frontier-move**, and run the **regression / oscillation check** against the prior rounds already in the file — a round budget is a proxy, not the rule, so **a genuine new defect in round 3+ MUST still be acted on: stop on the *nature* of the finding, not the count**; **4** — assign **CORRECT / PARTIALLY CORRECT / INCORRECT / INCOMPLETE** and write **one *Coder response* row per finding id** (verdict, defect/frontier, action, status). The Status cell takes **one of exactly these six prescribed values** (`fkit-process-stateful-review/SKILL.md:96-97` — *"Status vocabulary"*) and never an ad-hoc label — `pending approval` ⛔ *(the one value this loop never uses: the standing approval above has already replaced the per-round gate that produces it)* · `✅ done` · `won't fix (frontier)` · `disproven` · `closeout (re-litigation)` · `blocked` — so **five of the six apply here**. Map them: **INCORRECT** → `disproven` with Action `none`; a **frontier-move you recommend keeping** → `won't fix (frontier)`; a **Step-2 re-litigation**, or a **Step-3.5 missing-test closeout**, → `closeout (re-litigation)`, **naming the residual, ADR or project test rule that settles it**, and **do not re-fix it**; **5** — report the summary table, the **suppressed-as-settled** list, and the **convergence call**; **6** — apply the **minimal, idiomatic fix** for each (smallest correct change; match surrounding style; no unrelated refactors), **update any test the fix makes wrong, add one only where the project's own test rules call for it, and run the relevant checks / linter / build — or say plainly you could not**; then set each row's Action to what you actually did, and its Status **by outcome, not uniformly**: `✅ done` for a fix you applied, `blocked` **plus the reason** for one you could not complete, and `won't fix (frontier)` for a confirmed intended tradeoff — which also earns an ***Accepted residuals*** entry in full **What / Why (structural) / Re-raise only if** shape. **Leave the `disproven` and `closeout (re-litigation)` rows exactly as Step 4 set them** — this step revisits only the rows you acted on. Set the document header **Status: closed-out** once every novel finding is closeout / disproven / accepted and nothing blocking remains; **7** — final report: findings dispositioned this round, code changed (files, how tested, result), the *Coder response* rows written, any newly-recorded residual, the document's new Status, and anything flagged — noting that the method itself makes no commit, and **asserting no commit state you did not check this turn**. **Never edit the *Reviewer findings* section** — the sole exception is the skill's own seeding path (`fkit-process-stateful-review/SKILL.md:114-118` — Step 0's *"create it"* — and `:132-133` — Step 1's *"If findings arrived as pasted text"*): creating the ledger, or appending findings handed to you as pasted text, each noted as done on the reviewer's behalf. In this loop the **Review** step has already written that section, so in practice you never touch it. Then: **apply verified-`CORRECT`, in-approved-plan fixes autonomously (task-loop discipline, ADR-019)** — **under that standing approval an authorized fix lands at Status `✅ done` in the same round**; **record each autonomously-applied fix and each obvious-winner call in the task folder's `worklog.md` decision log — per entry: which finding it answers, what changed, and why it qualified; record `none` if none** (ADR-032 A2 / ADR-019 §Decision item 4 — *"Every autonomous choice — every obvious winner — is recorded in the task's worklog decision-log"*); return change surface + residuals, and **return `NEEDS-DECISION` for any judgment call** | **⛔ stop for judgment calls** — frontier-move, regression, disputed severity, broad/behavior-changing, or out-of-plan fix |
 | **Close** | `@fkit-producer` | run `/fkit-task-done` on the brief; write `✅ Done (agent-closed — not owner-verified)` in the brief and every board row (ADR-033 §5 — a **spawned** producer has no owner channel, so its close is never owner-verified); return the step-7 close-out report | **the driver confirms the close landed** against that report (§4) before counting the task shipped; **stop for the owner on a degraded run** |
 
@@ -545,7 +566,7 @@ and satisfy the hook regardless — task 0116.)
     **report it to the owner**, and **do not count the task as shipped** in the roll-up.
   - Either way the driver writes **only** its own `🚧 Blocked` marker, and **never** a `✅ Done` — statuses
     on a closing task belong to the producer, and a landed close belongs to the owner.
-- **Degraded run → do NOT route the close.** No Codex pass after retries, red verification, or an
+- **Degraded run → do NOT route the close.** Either required pass missing or unusable after retries, red verification, or an
   unresolved residual ⇒ finish the report and **put the close to the owner.** Pushing work you already
   know is weak through a producer spawn is the exact failure this posture must not commit — the extra hop
   is not a second judgment (ADR-033 §The limit).
@@ -579,7 +600,7 @@ rejected plan, infer a missing result from disk or write a stale status after a 
 | **Dependency deadlock** | eligible set empty, backlog remains | stop; report the blocking chain — plus, per blocker a `drift depends-on-later-sprint` record names, its sprint and how many of this sprint's open rows wait on it (step 1) |
 | **Worker spawn didn't land** | a task's **Plan, Build, Verify, Review or Process-review** spawn failed, was denied, or returned nothing — **not** the producer spawn, which is the row below — **and the driver is not continuing this task in this run**: if **every** path the spawn instruction named was discharged, the drive continues and **this row does not fire** | **Read disk before deciding, and read the paths the spawn instruction named** — wherever they live, never the task folder as a proxy, and never `git status` for an untracked path (it reads `??` before the write and after it): compare **content**. Then: **nothing landed** → reset `🔄 In progress` → `🔲 Backlog` in **both** locations, add it to the per-run skip set (§1), **and put the choice to the owner** — do not decide alone; the reset parks the task accurately, but **how many re-spawns are allowed is unruled and the driver must not settle it**; **something landed and everything that landed stands on its own with the missing paths never arriving — nothing is half-written, and nothing on disk depends on a path that is missing** → `🚧 Blocked — <step> spawn didn't land: <what landed, what is outstanding>` in **both** locations; **something landed but a file is half-written, or the unit is torn across paths** → **stop and put it to the owner** (`Owner decision pending`) — no agent may guess whether torn state is safe to build on; **the task stays `🔄 In progress` while the owner is asked — a pause is not an exit, so no terminal status is written**. **`plan.md` is left in place — see the note below the invariant.** **On the first two branches:** **report** it — do not pause the sprint; **do not count the task shipped**; next eligible task. **On the third the sprint pauses** until the owner answers. Branch 1 both asks and moves on: `🔲 Backlog` is an accurate **terminal** status for it, so the task is safely parked and the drive can exit with the question outstanding — §1's skip memory is **this-run only**, so the answer lands on a later run. Branch 3 has no **terminal** status to write — a pause is not an exit — so it waits |
 | **Blocked — hand-off didn't land** | a task's producer spawn failed, was denied, or left the close partial (§4) — **close-step only; its single re-spawn is not a general worker-retry rule** | **folder never moved** → re-spawn `@fkit-producer` once, then if still unresolved `🚧 Blocked — hand-off incomplete: <what disagrees>` in **both** locations; **folder moved, a status/href stale** → owner-only, do not re-spawn, mark **only the stale location** (never over a landed `✅ Done`). Either way: **report** it — do not pause the sprint; **do not count the task shipped**; next eligible task |
-| **No Codex, degraded** | Codex absent after retries on a task | proceed-and-flag that task **loudly**; **do not route its close** — put its close to the owner |
+| **Missing review, degraded** | Either required pass missing or unusable after retries | proceed-and-flag that task **loudly**; **do not route its close** — put its close to the owner |
 
 **Invariant — no path ends in silence.** In Claude every exit writes accurate status in **both** the brief's
 `## Status` **and** the sprint row, and ends in an owner-visible report.
@@ -592,7 +613,7 @@ rejected plan, infer a missing result from disk or write a stale status after a 
 
 > **Claude only — the orphaned `plan.md`.** `<task-folder>/plan.md` is written **at plan approval, before the Build
 > spawn** (§*Durable artifacts*), so **every** exit past the plan gate — `Worker spawn didn't land`, both
-> `Blocked` rows above, `Blocked — hand-off didn't land`, and `No Codex, degraded` — leaves an approved-plan
+> `Blocked` rows above, `Blocked — hand-off didn't land`, and `Missing review, degraded` — leaves an approved-plan
 > artifact on disk for a task nobody is driving. **Leave it in place: never delete it, never re-author it.**
 > It is the approved bytes, and re-rendering them is the hazard writing it early exists to remove. **A later
 > run that finds a `plan.md` it did not itself approve this run must not read it as a live approval** —
@@ -610,9 +631,9 @@ rejected plan, infer a missing result from disk or write a stale status after a 
   surface, verification evidence, review verdict + the **coverage state** (one of ADR-042's three —
   `reasoning-only second opinion` is normal and not a degradation), residuals).
 - **Sprint level:** a roll-up — tasks **shipped / blocked / pending**, each close's marker (agent-closed
-  vs owner-verified), and the coverage state per task. Loudly flag any task shipped **`Codex
-  unavailable`** — that is the one state without a model-diverse review. ⚠️ A **reasoning-only second
-  opinion** IS model-diverse (a different model reasoned over the diff); it is reported, not flagged.
+  vs owner-verified), and the coverage state per task. Carry the partial verdict, banner and
+  precise reason into the sprint summary. Reasoning alone proves no model diversity. After
+  verified marked closure, continue to the next eligible task even with a diversity warning.
 - **Plan review — every run says which path it took** (ADR-059): a default run's opening and roll-up
   say *"Plan review: ON (default)"*, the roll-up with each task's Codex plan-pass mode (see the gated
   block under §2); a run started with `--no-plan-review` says *"Plan review: off (--no-plan-review)"* in

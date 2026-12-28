@@ -3,6 +3,8 @@
 **Date**: 2026-12-25
 **Status**: accepted
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Under D2 and D6, validate every required plan pass and keep partial verdicts visible. Code review remains separate. Two usable passes with shared models or unverified diversity alone permit normal authorized continuation and delegated Producer closure. Retain retries and stops for missing or unusable reviews and all other gates.
+
 ## Context
 
 Both loops asked for final approval even when the owner had already authorized execution. The sprint driver also reserved a task before planning. The owner chose to keep parallel work possible and stop on conflicts. Task `0563` itself used explicit approval of plan 12.

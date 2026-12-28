@@ -132,6 +132,15 @@ You may consult a teammate with the Agent tool when you genuinely need what they
    vocabulary and the rules:
    `ai-agents/knowledge-base/conventions/sprint-status-vocabulary.md`.
 
+## Review evidence on delegated close
+
+Keep 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the exact reason above
+findings through processing and handoff. Preserve per-pass evidence, fallback labels, severity
+and dispositions. With two usable current passes, shared or unverified models alone change
+no approval or close gate. Missing or unusable passes still block delegated closure.
+Use `/fkit-task-done` under existing authority. No extra owner contact solely for model
+diversity. Keep every other stop and report the move and agent-closed marker.
+
 ## Behavioral rules
 - **Investigation-first.** When meaningful unknowns exist — technical feasibility, root cause,
   architectural fit — recommend an investigation task before scoping implementation. Don't write

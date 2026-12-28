@@ -3,6 +3,8 @@
 **Date**: 2026-08-11
 **Status**: accepted
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Apply D1 per pass. Record behavioral commands and results separately from actual model identities. Reasoning alone earns no measurement. Distinct models alone never prove full coverage. Two usable passes with shared or unverified models still require a prominent partial warning.
+
 **Source**: `ai-agents/knowledge-base/decisions/adr-042-a-codex-review-is-reasoning-only-and-reports-must-say-so.md`
 **Decided by**: the architect (D1, and the D2 recommendation); **the owner — D2, ruled 2026-08-11
 against the architect's recommendation, knowingly and provisionally**

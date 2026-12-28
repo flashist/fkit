@@ -27,8 +27,8 @@ git rather than a shared runtime state:
 - **fkit-producer** (this agent) — product/sprint planning, task lifecycle. No source-write authority.
 - **fkit-coder** — sole source-write authority; implements from task briefs.
 - **fkit-reviewer** — lead code review (review-only), delegates an adversarial second pass.
-- **fkit-adversarial-reviewer** — independent second opinion, deliberately a *different* model
-  (Codex, not Claude) for genuine perspective diversity.
+- **fkit-adversarial-reviewer** — fresh read-only second opinion. Record actual models and
+  each pass's behavioral checks separately.
 - **fkit-architect** — architecture, design specs, ADRs, technical feasibility. No implementation.
 - **fkit-wiki** — maintainer of `ai-agents/wiki-vault/`, the synthesized project-knowledge store
   (Karpathy LLM-wiki pattern), and the **exclusive gateway for wiki writes** (ingest/lint/sync). Per
@@ -67,9 +67,11 @@ definitions, skills, POSIX shell scaffolding, and Markdown. The team lives in `c
 definitions (`claude/agents/fkit-*.md`) + `/fkit-*` skills (`claude/skills/`), copied into a consuming
 project's `.claude/` by `claude/fkit-claude-init.sh`. The launcher `claude/fkit-claude.sh` is the
 `fkit` command — it scaffolds the project, writes the per-role settings that wire the `PreToolUse`
-skill-ownership hook that makes the lockdown real (ADR-018), and execs `claude --agent fkit-<role>`. Model diversity comes from the `codex` CLI:
-the reviewer shells out to `codex exec` for an independent adversarial pass, and a Codex-less review is
-emitted as a loudly-flagged partial. A consuming project gets fkit via `install.sh` → `fkit` → the
+skill-ownership hook that makes the lockdown real (ADR-018), and execs `claude --agent fkit-<role>`.
+The reviewer requires two usable passes on the current changes. Shared or unverified
+models require a prominent partial warning only. Authorized Producer delegation continues.
+Missing or unusable passes still block delegated closure.
+A consuming project gets fkit via `install.sh` → `fkit` → the
 `initiate-project` onboarding turns the placeholder `PROJECT.md` into a real brief.
 
 Full technical detail — component map, runtime topology, data model, build/run/test, cross-cutting
@@ -87,9 +89,9 @@ concerns, and identified risks — is in
 - **Single runtime: Claude Code native + Codex** (per
   [`ADR-009`](decisions/adr-009-claude-code-native-is-the-only-runtime.md), which **removed** the
   Omnigent flavor and supersedes ADR-008's dual-runtime decision). No second runtime is maintained and
-  no third is targeted. **Codex is optional but recommended** — it is what makes the reviewer's second
-  opinion genuinely model-diverse; without it, that opinion falls back to Claude only, loudly flagged as
-  not model-diverse ([`ADR-054`](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md), amending ADR-009 §2).
+  no third is targeted. **Codex is optional but recommended** on the Claude
+  path. A separate usable Claude fallback counts with its disclosure. A single pass remains
+  degraded ([`ADR-054`](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md), amending ADR-009 §2).
 - **Role boundaries: structural in a session and in a consult; the rest is prompt-enforced.** Per
   [`ADR-010`](decisions/adr-010-role-locked-sessions-and-skill-lockdown.md), a `fkit <role>` session
   is locked by the harness — a `PreToolUse` skill-ownership hook that denies every non-owned `/fkit-*`

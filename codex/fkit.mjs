@@ -10,6 +10,7 @@ import { stdin, stdout } from 'node:process';
 import { EFFORTS, ROLES, RUNTIMES, atomicWrite, contained, effectiveSettings, hasSettings, loadSettings, localSettings, physicalRoot, saveSettings, validateSettings } from './settings.mjs';
 import { claudeArgs, claudeResult } from './claude.mjs';
 import { KIT, initialPrompt, instructions, installLanguageSkill, leadShortcuts, ownership, setup, setupOwnership, shellQuote, shipPolicy, supportsBoardText } from './materialize.mjs';
+import { diagnosticBoundary, isolatedRoot } from './owner-form-observer.mjs';
 import { canChooseLanguage, readLanguage } from './owner-language.mjs';
 import { checkCarry, consultChain } from './consult.mjs';
 import { effortAnswer, effortChoices, modelAnswer, modelCatalog, printCatalog, reviewSettings, validateEfforts } from './models.mjs';
@@ -29,7 +30,9 @@ const HELP = `Usage: fkit [role] [--root PATH] [--exec PROMPT | --prompt-file PA
 Roles: ${ROLES.join(', ')}
 Aliases: adv, adversarial → adversarial-reviewer.
 Uses the existing CLI login and project model settings when available.
-With no settings every role uses Codex. Bare fkit opens onboarding or the role menu.
+With no settings every role uses Codex. Bare fkit opens Lead directly.
+In a fresh project, bare fkit runs intake and opens Lead after successful initiation.
+Use fkit <role> to open that role directly.
 --exec runs headlessly; --prompt-file reads a task from a file (headless).
 --preview shows the role's settings and controls without opening a session.
 Coder sessions review plans by default; --no-plan-review opts out for that session.
@@ -56,6 +59,7 @@ function parse(argv) {
   }
   if (result.command === 'consult') result.role = argv.shift();
   if (['adv', 'adversarial'].includes(result.role)) result.role = 'adversarial-reviewer';
+  let invalidLaunchValue;
   result.roots = [];
   while (argv.length) {
     const flag = argv.shift();
@@ -73,17 +77,27 @@ function parse(argv) {
       }
     }
     if (['--help', '-h'].includes(flag)) { result.help = true; continue; }
+    if (flag === '--diagnose-owner-form') {
+      if (result.diagnoseOwnerForm) throw Error('Duplicate diagnostic option');
+      result.diagnoseOwnerForm = true;
+      continue;
+    }
     if (['--no-plan-review', '--plan-review'].includes(flag)) { result[flag.slice(2)] = true; continue; }
     if (['--preview', '--runtime-default'].includes(flag)) { result[flag.slice(2)] = true; continue; }
     if (!['--root', '--exec', '--prompt-file', '--model', '--role-model', '--runtime', '--role-runtime', '--effort', '--role-effort'].includes(flag)) throw Error(`Unknown option: ${flag}`);
     if (!argv.length) throw Error(`Missing value for ${flag}`);
     const value = argv.shift();
+    if (value === '--diagnose-owner-form' && flag !== '--exec') throw Error(`Missing value for ${flag}`);
+    if ((flag === '--root' || flag === '--prompt-file') && !value) invalidLaunchValue = `Missing value for ${flag}`;
+    if (flag === '--runtime' && !RUNTIMES.includes(value)) invalidLaunchValue = 'Runtime must be codex or claude';
     if (flag === '--root') result.roots.push(value);
     if (flag === '--role-model') result.overrides.push(value);
     else if (flag === '--role-effort') result.effortOverrides.push(value);
     else if (flag === '--role-runtime') result.runtimeOverrides.push(value);
     else result[flag.slice(2)] = value;
   }
+  if (invalidLaunchValue && result.command === 'launch' && !result.role && !result.help && !result.preview &&
+      result.exec === undefined && !result['prompt-file']) throw Error(invalidLaunchValue);
   if (result.command === 'settings') result.selection = physicalRoot(result.root);
   result.root = resolve(result.root);
   if (result.role && !ROLES.includes(result.role)) throw Error(`Unknown role: ${result.role}`);
@@ -277,10 +291,15 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
   const session = { interactive: !headless && chain.length === 1, planReview: controls.planReview !== false, runtime: resolved.runtime };
   session.runId = runId;
   session.shipParent = controls.shipParent;
+  if (controls.diagnoseOwnerForm && (role !== 'lead' || !session.interactive || chain[0] !== role ||
+      resolved.runtime !== 'codex' || controls.timelineParent || controls.shipParent || controls.board ||
+      !isolatedRoot(root, diagnosticBoundary()))) throw Error('Private owner form diagnostics unavailable');
   if (resolved.runtime === 'claude') return claudeArgs(root, role, resolved, prompt, headless, chain, runId, instructions(root, role, session));
   const mode = headless ? 'headless' : 'interactive';
   session.boardLink = role === 'lead' && session.interactive && supportsBoardText(controls.board?.version);
-  session.language = readLanguage(root).language;
+  const language = readLanguage(root);
+  if (controls.diagnoseOwnerForm && (!language.available || language.language !== 'en')) throw Error('The synthetic form requires English');
+  session.language = language.language;
   session.languageEnabled = canChooseLanguage(role, resolved.runtime, mode, chain);
   if (session.languageEnabled) installLanguageSkill(root);
   const map = ownership();
@@ -309,6 +328,7 @@ export function launchArgs(root, role, value, prompt, headless, chain = [role], 
   }
   const parent = controls.timelineParent ?? { kind: 'session', id: runId };
   const launch = { ...resolved, shipPolicy, shipParent: session.shipParent };
+  if (controls.diagnoseOwnerForm) launch.diagnoseOwnerForm = true;
   const serverArgs = [join(KIT, 'codex/server.mjs'), root, role, JSON.stringify(chain), mode, runId, JSON.stringify(launch), JSON.stringify(parent), session.language];
   if (session.boardLink) {
     serverArgs.push(JSON.stringify(controls.board));
@@ -536,6 +556,17 @@ function cliPreflight(command, probe = spawnSync(command, ['--version'], { encod
 
 async function main() {
   const options = parse(process.argv.slice(2));
+  const { diagnoseOwnerForm } = options;
+  if (diagnoseOwnerForm) {
+    if (options.role !== 'lead' || options.help || options.runtime || !candidate(options) ||
+        process.env.FKIT_SETUP_ONLY === '1' || !isolatedRoot(options.root, diagnosticBoundary()) ||
+        physicalRoot(options.roots[0] ?? '.').root !== options.root ||
+        effectiveSettings(loadSettings(options.root), 'lead').runtime !== 'codex') {
+      throw Error('Private owner form diagnostics unavailable');
+    }
+    const language = readLanguage(options.root);
+    if (!language.available || language.language !== 'en') throw Error('The synthetic form requires English');
+  }
   if (options.help) { console.log(HELP); return; }
   if (options.command === 'models') { const catalog = modelCatalog(); printCatalog(catalog); if (!catalog.available) process.exitCode = 1; return; }
   if (options.command === 'configure') { await configure(options); return; }
@@ -551,11 +582,11 @@ async function main() {
     if (!options.autoBoard) printSettings(reviewSettings(loadSettings(options.root)));
     return;
   }
-  const { lookup, pin } = candidate(options) ? await earlyPins(options) : {};
+  const { lookup, pin } = !diagnoseOwnerForm && candidate(options) ? await earlyPins(options) : {};
   const observation = pin && {};
   const loaded = loadSettings(options.root, observation);
   const value = reviewSettings(loaded);
-  let role = options.role ?? 'lead';
+  const role = options.role ?? 'lead';
   const scoped = selected => !options.runtime || effectiveSettings(value, selected).runtime === options.runtime ? value : { ...value, roles: { ...value.roles, [selected]: { runtime: options.runtime, model: null } } };
   if (options.preview) {
     const selected = effectiveSettings(scoped(role), role);
@@ -614,22 +645,12 @@ async function main() {
       }
       const code = await run(options.root, 'producer', scoped('producer'), 'This is a fresh fkit project. Read .fkit/intake.md if present and execute fkit-initiate-project. Use the runtime binding for architect and wiki consultation. Interview the owner as needed; do not infer consent.', false, ['producer']);
       if (code !== 0 || fresh(options.root)) { return code || 1; }
-    } else if (!headless && !options.role) {
-      const rl = createInterface({ input: stdin, output: stdout });
-      try {
-        console.log(ROLES.map((name, index) => `${index + 1}. ${name}`).join('\n'));
-        const answer = (await rl.question('Choose a role [1, q to quit]: ')).trim() || '1';
-        if (['q', 'quit', 'exit'].includes(answer.toLowerCase())) return;
-        const selected = /^\d+$/.test(answer) ? ROLES[Number(answer) - 1] : ['adv', 'adversarial'].includes(answer) ? 'adversarial-reviewer' : answer;
-        if (!ROLES.includes(selected)) throw Error('Invalid role selection');
-        role = selected;
-      } finally { rl.close(); }
     }
     if (role === 'adversarial-reviewer' || effectiveSettings(scoped(role), role).runtime !== 'codex') {
       controller.abort();
       board = undefined;
     }
-    return run(options.root, role, scoped(role), prompt, headless, [...chain, role], { planReview: !options['no-plan-review'] }, board);
+    return run(options.root, role, scoped(role), prompt, headless, [...chain, role], { planReview: !options['no-plan-review'], diagnoseOwnerForm }, board);
   }
 }
 

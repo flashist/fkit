@@ -28,6 +28,14 @@ description: >-
 > yields a plain owner-verified close. That marker is the only trace that no human checked this work.
 
 
+**Delegated review handoff.** Check the required intent and evidence before moving. Require
+a usable primary and a separate fresh read-only adversarial pass on the current changes.
+A separate usable fallback counts with its label. Keep 🟡 Partial review and
+⚠️ [NOT model-diverse — INCOMPLETE] with the reason in the close report for shared or
+unverified models. That alone requires no retry, direct Producer session or extra approval.
+Missing or unusable passes, red checks, unresolved findings, judgment, missing authority or
+a failed handoff still block delegation. Report the move and marker for driver verification.
+
 Mark a finished task complete: move its brief into `ai-agents/tasks/done/` and update the sprint
 documentation so its status reads **✅ Done**, everywhere the task is tracked.
 

@@ -3,6 +3,8 @@
 **Date**: 2026-10-05
 **Status**: accepted
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Keep the fallback labels. A separate usable read-only fallback counts as a second pass. A single Claude pass remains degraded and cannot support delegated closure. Reserve `Codex unavailable` for genuine unavailability or unusable output. Shared or unknown models alone require a visible partial warning with the actual reason.
+
 **Amends**: [[decisions/adr-009-claude-code-native-is-the-only-runtime]] Decision 2 (four places). The rest of ADR-009 stands.
 
 ## Context

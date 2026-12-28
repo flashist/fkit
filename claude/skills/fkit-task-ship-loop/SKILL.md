@@ -47,7 +47,7 @@ description: >-
 
 ## Direct interactive Codex release
 
-Codex ship policy: ADR-064/v1
+Codex ship policy: ADR-064/v2
 
 On either entry route, including direct selection, first call
 `fkit_skill({name: "fkit-task-ship-loop"})` to activate the loop before planning or asking.
@@ -87,6 +87,27 @@ Invocation --no-plan-review overrides a valid default-on session. Session off st
 
 These rules replace conflicting switch, plan-approval, revision, failed-write, resume, status
 and reporting instructions below in Codex only. Keep verification, review and judgment stops.
+
+## Code review and close eligibility
+
+Require both the primary and a fresh separate read-only adversarial pass on the current changes.
+Each must return grounded findings or an explicit scoped clean conclusion. A separate usable
+fallback counts with its label. Missing, failed, cancelled, empty, truncated, stale or irrelevant
+passes still require the unavailable-review path. A single Claude pass cannot count as two.
+
+Compare actual runtime models for this round, including the enclosing reviewer result.
+Keep selectors separate and unknowns explicit. With both passes usable but shared or unverified
+models, carry 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the precise reason
+above findings from ledger through processing, worklog, handoff and owner report. Preserve severity,
+dispositions and each pass's behavioral commands and results or reasoning only (ADR-042).
+No diversity-only retry, pause, extra approval, direct Producer session or owner-only close.
+Keep every other gate, including green checks, resolved findings, judgment stops and approvals.
+Proceed with the authorized Producer `/fkit-task-done` handoff. Verify required intent, move,
+report and `(agent-closed — not owner-verified)` before counting a close.
+
+On authorized resumption of older work, cite the conflicting clause and the 2026-12-28 owner
+ruling. Recheck current evidence and record only diversity withholding as superseded. Retain
+all independent restrictions including live-use limits. Never rewrite history or migrate authority.
 
 ## Overview
 
@@ -289,12 +310,9 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
      anything **outside the approved plan** (a new architecture/scope decision → owner,
      `fkit-coder.md` §Consulting a teammate — *"But: a genuinely NEW architecture decision goes to the
      OWNER."*).
-   - **`Codex unavailable`?** (that state only — **not** `reasoning-only second opinion`;
-     `fkit-review/SKILL.md` §Coverage states)
-     Re-request the review up to **3 attempts total** (absorbing a transient
-     outage). If still no model-diverse pass, **proceed** — do not stop and wait — but mark the task
-     **loudly "reviewed — NOT model-diverse"** in the worklog — and, per step 9, **do not route the
-     close** for a run that never got a model-diverse pass; put the close to the owner.
+   - **Missing or unusable reviewer?** Name the failed pass (`Codex unavailable` for the
+     second). Re-request review up to **3 attempts total**. If still missing, finish the report
+     and flag the failure loudly in the worklog. **Do not route the close**. Put it to the owner.
 7. **Re-verify & loop.** **If any code changed in step 6, return to step 5.** Repeat steps 6–7 until
    the ledger is **closed-out with the last verify green.** Non-convergence (the loop-check fires) →
    **⛔ STOP** with the convergence call and a `🚧 Blocked — review not converging` worklog.
@@ -304,7 +322,7 @@ Since ADR-029 these artifacts live **inside the task folder** alongside `brief.m
    (ADR-033 §1) and the ADR-018 `PreToolUse` hook **denies** a mover call from the coder identity at any
    spawn depth, so **do not invoke `/fkit-task-done`**.
 
-   - **Do not route a degraded run.** If the review never got a Codex pass (step 6), or any verification
+   - **Do not route a degraded run.** If either required review is missing or unusable (step 6), or any verification
      is red, or a residual is unresolved — **⛔ STOP** and put the close to the owner instead. Routing
      work you already know is weak launders it through the producer; the extra hop is not a second
      judgment (ADR-033 §The limit).
@@ -374,7 +392,7 @@ evidence checks above. In Claude fail safe to the nearest owner gate. No path en
 4. **Review judgment calls** (step 6): a frontier-move / accepting a residual, a regression or review
    oscillation, a disputed severity that changes scope, a broad/behavior-changing fix, or a fix outside
    the approved plan.
-5. **A close the loop should not route itself** (step 9): a degraded run (no Codex pass, red
+5. **A close the loop should not route itself** (step 9): a degraded run (missing or unusable pass, red
    verification, unresolved residual), a conclusion that the task should be **cancelled**, or a producer
    hand-off that did not land.
 6. **A dead-end** it can't resolve (verification it can't get green within budget; a consult that
@@ -409,9 +427,8 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
   unknown diversity or unusable pass retains the runtime's loud partial-review flag.
 - **Review ledger** — path, verdict line, all findings resolved/dispositioned, **and the coverage
   state** — one of ADR-042's three (`fkit-review/SKILL.md` §Coverage states), with its evidence clause.
-  ⚠️ **`reasoning-only second opinion` is NOT partial coverage** and is not a degraded run: it fires no
-  banner, forces no verdict, and does **not** withhold the close. Only **`Codex unavailable`** is the
-  degraded case this loop's close posture keys on.
+  Reasoning alone proves neither measurement nor diversity and adds no close gate. Preserve
+  the separate diversity warning and distinguish it from a missing or unusable pass.
 - **Verification evidence, concrete** — commands + pass/fail, and which checks were skipped and why,
   **from the run after the final code change**, not "verification passed."
 - **The brief's `## Verification steps`, walked and ticked** — each criterion met/unmet.
@@ -433,7 +450,7 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
 | **Blocked — needs a decision** | a fix/plan question beyond the plan | surface; `🚧 Blocked — awaiting decision: <q>`; STOP |
 | **Blocked — consult dead-end** | a hop-2 open question can't be answered | surface; `🚧 Blocked — <q>`; STOP |
 | **Blocked — hand-off didn't land** | dispatch intent could not be saved, the producer spawn failed or was denied, or the close is partial | **intent could not be saved** → no spawn, `🚧 Blocked — hand-off incomplete: <why>` in **both** locations; **dispatch failed before the move** → after the call ends, re-spawn **@fkit-producer** once, then if still unresolved use the same marker in **both** locations; **folder moved** → apply step 9's owner-report rules. A report-free Done resume is read-only. STOP when unresolved |
-| **Proceeds, flagged — but does NOT route the close** | Codex absent after 3 attempts | finish the work and the report, mark it loudly "reviewed — NOT model-diverse", then **STOP** and put the close to the owner |
+| **Proceeds, flagged — but does NOT route the close** | Either pass still unusable after 3 attempts | finish the work and the report, name the missing or unusable pass loudly, then **STOP** and put the close to the owner |
 
 **Invariants:**
 - `🔄 In progress` is set **only after release** (a pre-release exit leaves `🔲 Backlog`).
@@ -461,14 +478,14 @@ Evidence for the owner to judge, **not** a done-verdict. Contains, at minimum:
   writes the `(agent-closed — not owner-verified)` marker. A **cancel** is never routed either: it
   **stops for the owner** — `cancelled/` is audited by nobody, so an agent retiring its own obligation has
   no detection path.
-- **Never route a degraded run.** No Codex pass, red verification, or an unresolved residual ⇒ finish
+- **Never route a degraded run.** Missing or unusable pass, red verification, or an unresolved residual ⇒ finish
   the report and **hand the close to the owner**. Pushing work you already know is weak through a
   producer spawn is the exact failure the removed gate used to catch — the extra hop is not a second
   judgment (ADR-033 §The limit).
 - **`fkit-process-stateful-review` is used by *method*, not invoked-and-overridden**, and is
   byte-unchanged; the review ledger's *Reviewer findings* section is reviewer-owned — never edit it.
 - **Re-verify after any post-review code change** before handing the close off (step 7).
-- **Codex second opinion cannot be silently skipped** — retry 3×, then proceed-and-flag loudly.
+- **Neither required pass can be skipped** — up to 3 attempts total, then flag and withhold delegation.
 - **Do not commit or push** — leave every edit (source, plan, worklog, ledger) in the working tree; the
   owner commits.
 - **Never write `ai-agents/wiki-vault/`** — ever.

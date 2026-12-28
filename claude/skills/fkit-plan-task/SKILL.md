@@ -31,9 +31,16 @@ other `--` token: stop before planning and ask the owner (`AskUserQuestion` in a
 return the question). The flag changes what work this step does, so it is an operand, not an output
 variant ([`conventions/one-skill-one-output.md`](../../../ai-agents/knowledge-base/conventions/one-skill-one-output.md)).
 
+**Plan coverage.** Compare same-run runtime model evidence only. Keep requested selectors
+separate, name unknowns and preserve fallback labels. Shared or unverified models with usable
+passes require 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the precise reason
+above findings.
+Keep every partial round and the overall partial outcome. Diversity alone triggers no retry,
+pause or additional approval. Preserve required passes, normal gates and separate code review.
+
 ## Nested Codex loop planning
 
-Codex ship policy: ADR-064/v1
+Codex ship policy: ADR-064/v2
 
 Only for the actual direct Codex task loop or its Lead sprint counterpart's Plan worker, apply
 the matching runtime release instructions here. Require the live driver context, root and policy,
@@ -66,11 +73,15 @@ Require a revised draft and repeat review. Preserve every Codex pass that ran. R
 after unanimous approval and on the final draft. Require all final votes
 to be APPROVE. Use `completed (partial)` for partial coverage, including shared or unverified
 models. For fallback use `Codex: [claude-fallback — NOT model-diverse] H completed (partial) — <mode details>`.
-Keep any banner first in the details and verbatim. Preserve full findings, revisions, checks,
-disagreements and dispositions for each round. Keep prose distinct from these reserved lines.
-Use one `Problems: none` for a complete record. Keep coverage notes separate. In Codex sprint
-dispatch keep the exact default-on Switch line from the driver, with the board path and ISO UTC
-start ending in Z.
+The dispatcher's provisional comparison instructions are context only. Record the round verdict
+after comparing actual same-run models. Verified distinct models clear only that uncertainty.
+Keep every round banner first in the details and verbatim. Preserve full findings, revisions,
+checks, disagreements and dispositions for each round. Keep prose distinct from reserved lines.
+Use one `Problems: none` for a complete record. Keep coverage notes separate. A dispatcher's
+explicit failure contradicts completion. For a separate successful fallback, label the failed
+attempt separately and put its diagnostics in a fenced history block outside the live record.
+In Codex sprint dispatch keep the exact default-on Switch line from the driver, with the board
+path and ISO UTC start ending in Z.
 Stop on a missing, unusable or mismatched required pass. Recheck scope and repeat all
 required passes after every revision. Relay unresolved questions to the driver only. The driver
 asks one at a time and returns actual scoped answers for revision and review. Freeze the final

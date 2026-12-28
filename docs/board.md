@@ -35,8 +35,8 @@ If a check fails, times out or finds the preference off, that launch skips autom
 access. There is no live watcher. Exit existing sessions to end their access. Manual
 registrations last until the foreground server or controller stops.
 
-Only direct or menu launches of top-level interactive roles in initialized projects
-qualify, excluding the adversarial reviewer. Setup, first-time onboarding and handoff,
+Bare `fkit` and explicit role launches qualify only for top-level interactive sessions
+in initialized projects, excluding the adversarial reviewer. Setup, first-time onboarding and handoff,
 nested sessions, workers, headless calls, previews, custom boards and ambiguous
 or linked roots cannot qualify. The greeting adds no board link, prompt or tab.
 

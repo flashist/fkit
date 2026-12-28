@@ -4,10 +4,10 @@
 0555
 
 ## Sprint
-Backlog
+Sprint 18
 
 ## Priority
-Unscheduled
+1
 
 ## Status
 🔲 Backlog
@@ -20,6 +20,10 @@ fkit-coder
 The owner always chooses Lead. The public launcher currently waits for a role selection even
 though Enter already selects Lead. The earlier menu order (0139) and Enter shortcut (0302) assumed
 a picker. Fresh-project intake is a separate path.
+
+The owner sees the picker on bare `fkit-codex`. That wrapper forwards ordinary launches to this
+checkout's `bin/fkit`, which delegates role selection to `codex/fkit.mjs`. The separately installed
+legacy `fkit` command and local wrapper files are outside this task.
 
 ## What to build
 
@@ -35,7 +39,8 @@ a picker. Fresh-project intake is a separate path.
 
 ## Verification steps
 
-1. In an initialized project, start installed `fkit` in a terminal with no input. Verify one Lead
+1. In an initialized project, start the public `bin/fkit` in a terminal with no input. Check the
+   installed public launcher and the owner's `fkit-codex` path against that same revision. Verify one Lead
    session, no picker, and the same project, runtime, language, instructions and permissions as
    `fkit lead`. Check fresh intake success and cancellation separately.
 2. Compare explicit `fkit lead`, `fkit coder`, `fkit producer`, every other supported role and aliases
@@ -47,6 +52,6 @@ a picker. Fresh-project intake is a separate path.
 
 ## Notes
 
-- **Depends on:** nothing
+- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
 - **Blocks:** nothing
 - Only the default role choice changes. Keep explicit role selection available.

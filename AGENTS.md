@@ -14,8 +14,11 @@ wants a structured multi-agent workflow instead of one undifferentiated coding a
 The public launcher, `bin/fkit`, starts a role-locked Codex session. The canonical role
 definitions in `claude/agents/` and procedures in `claude/skills/` also serve the Claude
 launcher. Codex loads the allowed procedures and starts fresh role processes for consultations.
-A reviewer requests an independent, read-only adversarial pass. Report an unavailable,
-same-model or unverified second opinion as a loudly flagged partial review.
+Require a primary and a fresh read-only adversarial review. With both usable, shared or
+unverified models require a prominent partial warning only. Continue authorized Producer
+delegation. Missing or unusable reviews and other blockers still prevent delegated closure.
+On authorized resumption apply the 2026-12-28 ruling prospectively. Cite the older clause,
+recheck evidence and supersede only diversity withholding. Keep live-use limits and history.
 See the [Codex runtime guide](codex/README.md).
 
 The full project brief — domain, architecture, conventions — lives in

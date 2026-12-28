@@ -3,6 +3,8 @@
 **Date**: 2026-07-22
 **Status**: accepted *(amended **twice**: its own §Amendment — 2026-07-22 (the two source-write carve-outs, written 2026-07-26 by task 0118), and §Decision 3 / §Decision 5's close step by [[decisions/adr-033-task-movers-are-producer-only-reversing-adr-025]] on 2026-07-23 — the driver no longer closes; it spawns the producer)*
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — D6 still stops delegated closure for a missing or unusable required pass, red checks or unresolved findings. With two usable passes, carry a shared-model or unverified-diversity warning through the sprint summary. After an authorized Producer close, verify intent, move and marker before advancing.
+
 > **2026-12-25 · Codex exception · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — Codex sprint loop only. D3 keeps the Plan/Build split, complete presentation and live relay of unresolved decisions. No early reservation, mandatory approve/reject prompt on eligible automatic runs or rejection write. For automatic Build and Process-review, read A1, A2 and A4’s approval and marker tests against ADR-064 D1–5. Plan workers stay read-only. Process-review requires the named ruling, audit and judgment stops. Producer retains closure.
 
 **Source**: `ai-agents/knowledge-base/decisions/adr-032-fkit-sprint-ship-loop-autonomy-and-consent-model.md`

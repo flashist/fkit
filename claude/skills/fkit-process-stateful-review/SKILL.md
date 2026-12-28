@@ -21,6 +21,11 @@ description: >-
 > ```
 
 
+Keep 🟡 Partial review and ⚠️ [NOT model-diverse — INCOMPLETE] with the exact reason above
+findings through processing and handoff. Preserve per-pass evidence, fallback labels, severity
+and dispositions. With two usable current passes, shared or unverified models alone change
+no approval or close gate. Missing or unusable passes still block delegated closure.
+
 The **stateful** variant. The source of truth is a shared review document that **both** the reviewer
 and you (the coder) edit: the reviewer writes findings into it, you write your verdicts, actions, and
 status back into it, and the loop-prevention memory (accepted residuals) lives there too. This is what
@@ -83,6 +88,9 @@ Coverage: <state> — <evidence clause>
 **Ownership rules — do not violate:**
 - You **read** *Reviewer findings*; you **never** edit, reword, or delete its rows. Refer to findings
   by their stable id (`R1`, `R2`, …).
+- Preserve the reviewer's decision, diversity warning, reason and evidence after `Coverage:`
+  verbatim, including any same-round model addendum. Use the reviewer's updated comparison
+  in processing and handoff. Leave these for the reviewer when seeding a new ledger.
 - The **ledger header is the reviewer's** — it owns `Coverage:` and refreshes it every round; you
   never overwrite that field. **Two exceptions:** **`Status:`**, which you set to `closed-out` at
   Step 6; and **first creation** — if *you* are the one creating a missing `review.md` (Step 0), you

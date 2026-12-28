@@ -59,10 +59,11 @@ describe('Codex role sessions', { concurrency: 4 }, () => {
     test('parallel setup and preference saves retain all ignore entries', parallelSetup);
     test('board eligibility stays bound to the original checkout, tree and settings', boardEligibility);
     test('disposable Codex observer accepts only a matching complete root turn', boardRecords);
-    test('Lead board lookup is scoped, disposable and single-use across MCP calls', { timeout: 30000 }, boardLinkTransport);
   });
   test('public launcher preserves the terminal and excludes nested or ambiguous selections', boardLaunch);
 });
+
+test('Lead board lookup is scoped, disposable and single-use across MCP calls', { timeout: 30000 }, boardLinkTransport);
 
 test('Lead binds a writing intent in project state once through the dispatcher', async t => {
   const project = fixture(t);
@@ -70,7 +71,7 @@ test('Lead binds a writing intent in project state once through the dispatcher',
   const { root } = project;
   const runId = randomUUID();
   const args = [join(KIT, 'codex/server.mjs'), root, 'lead', '["lead"]', 'interactive', runId,
-    JSON.stringify({ runtime: 'codex', shipPolicy: 'ADR-064/v1' }), JSON.stringify({ kind: 'session', id: runId })];
+    JSON.stringify({ runtime: 'codex', shipPolicy: 'ADR-064/v2' }), JSON.stringify({ kind: 'session', id: runId })];
   const session = await ownerSession(t, project, { args });
   const call = (name, body) => session.result(session.start(body, name));
   assert.ok(!(await call('fkit_skill', { name: 'fkit-sprint-ship-loop' })).isError);
@@ -80,7 +81,7 @@ test('Lead binds a writing intent in project state once through the dispatcher',
   const brief = '## ID\n9101\n## Status\n🔄 In progress\n';
   const hash = text => createHash('sha1').update('blob ' + Buffer.byteLength(text) + '\0').update(text).digest('hex');
   const review = 'Plan review: off (--no-plan-review)';
-  const authority = { root: runId, task, attempt: 1, policy: 'ADR-064/v1', folder, plan: hash(plan),
+  const authority = { root: runId, task, attempt: 1, policy: 'ADR-064/v2', folder, plan: hash(plan),
     brief: hash(brief.replace('🔄 In progress', '🔲 Backlog')), review, outcome: review,
     execution: 'Run fixture', channel: 'fixture', utc: '2026-12-25T12:00:00Z', presented: '2026-12-25T12:01:00Z',
     answers: [], basis: 'ADR-064' };
@@ -147,7 +148,7 @@ async function checkSetup(t) {
   }
 }
 
-test('review dispatcher rejects foreign skills and distinguishes same-model and independent passes', async t => {
+test('review dispatcher rejects foreign skills and treats selectors as requests only', async t => {
   const { root, env, cli } = fixture(t);
   cli('setup');
   const worker = spawn(process.execPath, [join(KIT, 'codex/server.mjs'), root, 'reviewer',
@@ -165,11 +166,15 @@ test('review dispatcher rejects foreign skills and distinguishes same-model and 
   cli('configure', '--model', 'primary');
   const independent = await call('fkit_adversarial', scope);
   assert.equal(independent.isError, false, independent.content[0].text);
-  assert.match(independent.content[0].text, /Model: second\n/);
+  assert.match(independent.content[0].text, /Model: second\nModel requested: second\n/);
+  assert.match(independent.content[0].text, /Primary model requested: primary\nPrimary runtime model: unknown/);
+  assert.match(independent.content[0].text, /NOT model-diverse — INCOMPLETE.*unverified/);
   cli('configure', '--role-model', 'adversarial-reviewer=primary');
   const shared = await call('fkit_adversarial', scope);
-  assert.equal(shared.isError, true);
-  assert.match(shared.content[0].text, /NOT model-diverse — INCOMPLETE.*shared model/);
+  assert.equal(shared.isError, false, shared.content[0].text);
+  assert.match(shared.content[0].text, /Model: primary\nModel requested: primary\n/);
+  assert.match(shared.content[0].text, /NOT model-diverse — INCOMPLETE.*unverified/);
+  assert.doesNotMatch(shared.content[0].text, /shared model|withhold agent closure|Codex unavailable/i);
   assert.equal(readdirSync(join(root, '.fkit/tmp')).filter(name => name.startsWith('0042-r1-')).length, 2);
   const args = JSON.parse(readFileSync(join(root,'calls.jsonl'),'utf8').trim().split('\n')[0]);
   assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
@@ -1187,7 +1192,7 @@ function interactiveFixture(t) {
     }
   } else if (args.includes('exec'))`);
   project.open = (...args) => runCli(root, { ...env, NODE_OPTIONS: '--require=' + JSON.stringify(tty) },
-    args, '1\n', 10000);
+    args, '', 10000);
   return project;
 }
 
@@ -1260,6 +1265,44 @@ async function ownerSession(t, { root, env }, {
 function languageContracts() {
   test('Codex setup preserves owner records, installs every registered procedure, and selects scoped roles', checkSetup);
 
+  test('explicit Codex Coder on a fresh project skips the picker and questionnaire and opens only Coder', async t => {
+    const { root, open } = interactiveFixture(t);
+    const project = join(root, 'ai-agents/knowledge-base/PROJECT.md');
+    const intake = join(root, '.fkit/intake.md');
+    const interviews = join(root, 'interviews.log');
+    assert.ok(!existsSync(project));
+    assert.ok(!existsSync(intake));
+    assert.ok(!existsSync(join(root, 'calls.jsonl')));
+    writeFileSync(interviews, '');
+    writeFileSync(join(root, 'bin/bash'), `#!/bin/sh
+case "$1" in
+  */.fkit/interview|.fkit/interview)
+    echo interview >> "$(dirname "$0")/../interviews.log" || exit 1
+    exit 0
+    ;;
+esac
+exec /bin/bash "$@"
+`, { mode: 0o755 });
+
+    const result = await open('coder', '--runtime', 'codex');
+    const output = result.stdout + result.stderr;
+    assert.equal(result.status, 0, output);
+    assert.doesNotMatch(output, /Choose a role|1\. lead/);
+    assert.match(readFileSync(project, 'utf8'), /fkit:uninitialized/);
+    assert.ok(lstatSync(join(root, '.fkit/interview')).mode & 0o111);
+    assert.ok(!existsSync(intake));
+    assert.equal(readFileSync(interviews, 'utf8'), '');
+
+    const sessions = calls(root);
+    assert.equal(sessions.length, 1);
+    const [args] = sessions;
+    const server = serverFlags(args);
+    assert.equal(server[2], 'coder');
+    assert.deepEqual(JSON.parse(server[3]), ['coder']);
+    assert.equal(server[4], 'interactive');
+    assert.match(args.find(arg => arg.startsWith('developer_instructions=')), /The fixed role is coder, running on codex\./);
+  });
+
   test('local installation includes language storage and procedure and rejects incomplete packages', t => {
     const { root, env } = fixture(t);
     const share = join(realpathSync(root), 'share');
@@ -1285,7 +1328,48 @@ function languageContracts() {
     }
   });
 
-  test('language skill follows interactive Lead selection after intake, menu and direct launch', async t => {
+  test('invalid implicit launch values fail before setup or intake', async t => {
+    const { root, open } = interactiveFixture(t);
+    for (const args of [
+      ['--root', ''], ['--prompt-file', ''], ['--root', '', '--root', '.'],
+      ['--runtime', 'codex', '--runtime', 'invalid'],
+      ['--root', '.', '--runtime', 'invalid', '--runtime', 'codex'],
+    ]) {
+      const result = await open(...args);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /Missing value for --(?:root|prompt-file)|Runtime must be codex or claude/);
+      assert.ok(!existsSync(join(root, 'ai-agents')));
+      assert.ok(!existsSync(join(root, 'calls.jsonl')));
+    }
+    mkdirSync(join(root, 'ai-agents/knowledge-base'), { recursive: true });
+    writeFileSync(join(root, 'ai-agents/knowledge-base/PROJECT.md'), '# Initialized');
+    const valid = await open('--runtime', 'codex', '--runtime', 'codex');
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.deepEqual(calls(root).map(args => serverFlags(args)[2]), ['lead']);
+  });
+
+  test('bare launch opens one interactive Lead with Claude configured', async t => {
+    const { root, open, cliAsync } = interactiveFixture(t);
+    writeFileSync(join(root, 'bin/claude'), `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[0] !== '--version') require('node:fs').appendFileSync('calls.jsonl', JSON.stringify(args) + '\\n');
+`, { mode: 0o755 });
+    mkdirSync(join(root, 'ai-agents/knowledge-base'), { recursive: true });
+    writeFileSync(join(root, 'ai-agents/knowledge-base/PROJECT.md'), '# Initialized');
+    await cliAsync('configure', '--runtime', 'claude', '--runtime-default');
+    const bare = await open();
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.doesNotMatch(bare.stdout + bare.stderr, /Choose a role|1\. lead/);
+    const sessions = calls(root);
+    assert.equal(sessions.length, 1);
+    const [args] = sessions;
+    assert.deepEqual(args.slice(0, 2), ['--agent', 'fkit-lead']);
+    assert.ok(!args.includes('--print'));
+    const config = JSON.parse(args[args.indexOf('--mcp-config') + 1]);
+    assert.equal(config.mcpServers.fkit_roles.args[4], 'native-owner');
+  });
+
+  test('language skill follows interactive Lead after intake, bare and explicit launch', async t => {
     const { root, open, cli } = interactiveFixture(t);
     const skill = join(realpathSync(root), languageSkill);
     const pref = join(root, preference);
@@ -1295,7 +1379,9 @@ function languageContracts() {
     writeFileSync(join(root, '.fkit/intake.md'), 'Fixture intake');
     const fresh = await open();
     assert.equal(fresh.status, 0, fresh.stderr + fresh.stdout);
-    const [producer, lead] = calls(root);
+    const initial = calls(root);
+    assert.deepEqual(initial.map(args => serverFlags(args)[2]), ['producer', 'lead']);
+    const [producer, lead] = initial;
     assert.match(producer.at(-1), /fresh fkit project.*language "en"/);
     assert.match(lead.at(-1), /Greet the owner.*language "en"/);
     assert.ok(existsSync(skill));
@@ -1307,10 +1393,17 @@ function languageContracts() {
     }
     unlinkSync(skill);
     writeFileSync(pref, JSON.stringify(record('ru')));
-    const menu = await open();
-    assert.equal(menu.status, 0, menu.stderr);
+    const bare = await open();
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.doesNotMatch(bare.stdout + bare.stderr, /Choose a role|1\. lead/);
     assert.ok(existsSync(skill));
-    assert.equal(serverFlags(calls(root).at(-1))[2], 'lead');
+    const added = calls(root).slice(initial.length);
+    assert.equal(added.length, 1);
+    const server = serverFlags(added[0]);
+    assert.equal(server[2], 'lead');
+    assert.equal(server[4], 'interactive');
+    assert.equal(server[8], 'ru');
+    assert.ok(added[0].some(arg => arg.includes(`{path=${JSON.stringify(skill)},enabled=true}`)));
     for (const role of ['lead', 'adversarial-reviewer']) {
       const result = await open(role);
       assert.equal(result.status, 0, result.stderr);
@@ -2059,15 +2152,17 @@ async function boardLaunch(t) {
   modifyStub(root, "if (args.at(-1).includes('fresh fkit project'))", `
     if (process.env.EXIT_CODE) process.exit(Number(process.env.EXIT_CODE));
     if (args.at(-1).includes('fresh fkit project'))`);
-  const launch = async (args, extra = {}, input = '1\n') => {
+  const launch = async (args, extra = {}) => {
     writeFileSync(trace, '');
-    const { status, stdout, stderr } = await runCli(cwd, { ...env, ...extra }, args, input, 12000);
+    const { status, stdout, stderr } = await runCli(cwd, { ...env, ...extra }, args, '', 12000);
     assert.equal(status, Number(extra.EXIT_CODE ?? 0), stderr);
     assert.doesNotMatch(stdout, /https?:|[Aa]utomatic board|[Bb]oard URL/);
     return readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean);
   };
   assert.deepEqual(await launch(['coder'], { STALL: 'stat' }), ['stat']);
-  assert.deepEqual(await launch([], { STALL: 'stat' }, 'q\n'), ['stat']);
+  const count = calls(root).length;
+  assert.deepEqual(await launch([], { STALL: 'stat' }), ['stat']);
+  assert.deepEqual(calls(root).slice(count).map(args => serverFlags(args)[2]), ['lead']);
   assert.deepEqual(await launch(['coder', '--root', '.', '--root', '.']), []);
   assert.deepEqual(await launch(['coder', '--root', '']), []);
   assert.deepEqual(await launch(['coder', '--prompt-file', '']), []);

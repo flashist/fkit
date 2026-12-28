@@ -12,6 +12,8 @@ This is what makes *"the coder cannot run the reviewer's procedure"* a **fact ra
 
 > **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — For automatic Codex sprint Build and Process-review the live Lead server checks runtime and supplies parent run and policy separately from worker ID. Record a unique writing intent in per-attempt `.fkit/state` outside the task. Before spawn, bind the sole matching intent for the attempt, role and phase once to the generated worker ID. Reject duplicate claims, including concurrent ones. The worker checks on entry. Record result and decision state on return. Reconcile gaps before retry or resume. These checks do not prove human consent.
 
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Fresh workers establish separate contexts. Check actual model identities separately. With two usable passes, shared or unverified models alone must never set `isError` on immediate or `fkit_wait` results. The Codex update requires matching `ADR-064/v2` instructions, strict version, binding and byte checks, and fresh sessions. Reject missing or mixed generations. Never transfer authority from an older session.
+
 ## Architecture
 
 A session is locked **two ways**:
