@@ -20,7 +20,7 @@ correct change, and prove it works.
 
 ## Codex loop exceptions
 
-Codex ship policy: ADR-064/v2
+Codex ship policy: ADR-064/v3
 
 For the actual interactive Codex task loop, apply the matching runtime release instructions
 and task skill over the mandatory plan gate below. Activate with fkit_skill before planning or
@@ -69,8 +69,9 @@ interview runs on — see [Output format](#output-format).**
   answer and not consent: answer it in full, in chat (plain words, a concrete example, what each option
   means in practice); open no new question that turn; end it with no question line other than the
   **What's next?** heading. Put the same question back on the owner's next message — unless that
-  message is the answer (take it) or another question (answer it the same way). Never write "as
-  explained above".
+  message is an answer in a permitted channel or another question (answer it the same way).
+  In Codex, accept a chat decision only if form support was absent before asking.
+  Never write "as explained above".
 
 **One scoped exception — the `/fkit-task-ship-loop` autonomous loop ([ADR-019](../../ai-agents/knowledge-base/decisions/adr-019-autonomous-coder-ship-loop-default-autonomy-owner-gates.md)).**
 The following plan approval wording applies to Claude and explicit gates. Codex uses the release

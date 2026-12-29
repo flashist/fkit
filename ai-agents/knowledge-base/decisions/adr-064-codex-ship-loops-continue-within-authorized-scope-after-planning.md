@@ -4,6 +4,9 @@
 - **Date:** 2026-12-25
 - **Deciders:** Mark Dolbyrev (owner), recorded by fkit-architect via live Lead relay
 - **Task:** `0563`, plan 12, Git blob `6a85158faf7f359ae5c7b977b65e13f4179eeb9e`
+- **Corrections:** 2026-12-29 — §Decision 2, owner form failures only. ⚠️ marks a fact
+  that drifted. ⛔ marks a decision overturned within the stated scope. All original lines
+  are left byte-identical. Status stays `accepted`.
 
 ## Context
 
@@ -56,6 +59,15 @@ runtime changes. The new rule requires matching instructions throughout the run.
    and ask again next turn. Use live chat only if forms are unavailable before asking. Stop on
    cancellation, refusal, timeout or failed or uncertain delivery at either form step.
    Silence, a question and a scoped answer never supply plan approval.
+
+   > ⛔ **Dated reversal notice 2026-12-29 — only the bar on same-session retry after
+   > form failure is reversed.** The stop on dependent work stands. Under
+   > [ADR-066](adr-066-owner-requested-retry-of-failed-codex-confirmation-forms.md),
+   > the owner may explicitly request the same decision again in the same live session.
+   > Retry grants no consent. Cancellation, decline and refusal still stop the decision.
+   > All other gates stand. The paragraph above is **left byte-identical**.
+   > The prior instruction is verified against live code 2026-12-29 at `b88025c`,
+   > `codex/materialize.mjs` (“Do not re-ask or fall back after a failed form.”).
 
    Keep the two-hop limit. Nested planning returns the full plan, questions, attachments and
    record without writing or asking for final approval. Check each pass's complete pasted UTF-8

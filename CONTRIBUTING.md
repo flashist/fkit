@@ -4,15 +4,19 @@ Issues and PRs welcome; open an issue first for big changes.
 
 ## fkit is developed with fkit
 
-This repo runs fkit on itself. Its `ai-agents/` (briefs, sprints, reviews, decisions, wiki),
-`CLAUDE.md` and `AGENTS.md` are fkit's own working files, not part of the product. Changes go through
-the roles: the producer files a brief, the coder plans it (the owner approves) and builds it, the
-reviewer reviews it, and the producer closes it. [`CLAUDE.md`](CLAUDE.md) holds the rules every role
-follows.
+Run `./bin/fkit lead` from the checkout root to use this working tree. Here,
+`fkit-codex lead` also works when the local wrapper points to this checkout.
+An installed `fkit` can forward to the checkout or use its own resources.
+With the current launcher, append `--preview` to check the runtime or `--runtime codex`
+to select Codex.
 
-Edit the canonical sources in `claude/`, never the copies in `.claude/` — those are gitignored and
-refreshed from `claude/` by `claude/fkit-claude-init.sh .`. Launched inside this checkout, `fkit` runs
-the checkout's own `claude/`, so your edits are what the agents use.
+This repo’s `ai-agents/`, [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md)
+are its working files. The producer files and closes briefs, the coder plans and
+builds, and the reviewer requests an independent second pass.
+
+Edit shared role and procedure sources in `claude/` and Codex-specific resources
+in `codex/`. Setup refreshes managed copies in `.claude/` and generates Codex
+procedures in `.agents/skills/fkit-*/`. Run `./bin/fkit setup` to refresh both.
 
 ## Tests
 
@@ -142,9 +146,15 @@ empty, so this keeps the release notes written as you go.
 install.sh                       curl|sh entry point — installs the global `fkit` command
 VERSION                          fkit's own version (bumped by `npm run release` — see RELEASING.md)
 README.md / CHANGELOG.md / CONTRIBUTING.md / RELEASING.md   front door, changes, this file, release guide
+codex/
+  README.md                      primary launch and runtime guide
+  fkit.mjs                       role selection, settings and CLI launch
+  materialize.mjs                shared setup and generated Codex procedures
+  server.mjs                     role-scoped MCP tools and consults
+  claude.mjs                     Claude adapter for the public launcher
 claude/
-  README.md                      the runtime, in detail (topology + skill lockdown)
-  fkit-claude.sh                 the `fkit` command: role menu, role-locked launch, update notice + `fkit update`
+  README.md                      alternative Claude path and native hooks
+  fkit-claude.sh                 standalone Claude picker and launch, shared setup and updates
   fkit-claude-init.sh            idempotent per-project setup (scaffold + context files + agents/skills)
   skills-for-role.sh             role → skill ownership, declared in exactly one place
   *-hook.sh, carry-check-hook.mjs  the hooks each launch wires in (skill lock, turn completion, …)
@@ -154,7 +164,8 @@ claude/
   skills/                        the /fkit-* procedures
   scaffold/                      starter ai-agents/ tree + CLAUDE.md / AGENTS.md
 board/                           the built-in board, being ported from aiboard to Node (ADR-052); not shipped yet
-bin/                             tools — only fkit-board.mjs ships with the install; the rest are repo-local
+bin/
+  fkit                           public dispatcher, also shipped with the install
   fkit-board.mjs                 read-only web board over ai-agents/ (`fkit board`, `npm run board`)
   board-narrow.mjs               narrow, fixed-width render of a sprint board for the terminal
   release.mjs                    cuts a release (`npm run release`)
@@ -172,6 +183,6 @@ test/                            `npm test` — the default suite (node:test)
 ai-agents/                       fkit's own working structure (it is run on itself)
 ```
 
-More: the runtime in detail — [`claude/README.md`](claude/README.md); the architecture —
+More on [Codex](codex/README.md), [Claude](claude/README.md) and the architecture in
 [`ai-agents/knowledge-base/architecture.md`](ai-agents/knowledge-base/architecture.md); design
 decisions — [`ai-agents/knowledge-base/decisions/`](ai-agents/knowledge-base/decisions/).

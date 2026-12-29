@@ -1,10 +1,16 @@
-# fkit on Claude Code — the runtime, in detail
+# fkit on Claude Code — alternative runtime
 
-This directory **is** fkit's runtime: the seven roles as Claude Code subagents (`agents/`), their
-procedures as skills (`skills/`), the project scaffold (`scaffold/`), and the launcher
-(`fkit-claude.sh`). (An **eighth** role, a sandboxed e2e tester, is authorized in
+Start with the [Codex launch guide](../codex/README.md) for the primary workflow.
+On a current installation, `fkit lead --runtime claude` opens Claude directly
+through the public launcher. That adapter uses the fkit MCP server for skills and
+consults. It skips the role picker.
+
+This guide describes the **standalone Claude launcher** (`claude/fkit-claude.sh`),
+including its native hooks, Agent tool and role picker. Both runtimes share the
+seven role definitions (`agents/`), procedures (`skills/`) and scaffold (`scaffold/`).
+An **eighth** role, a sandboxed e2e tester, is authorized in
 [ADR-028](../ai-agents/knowledge-base/decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md)
-but **not yet built** — seven ship today.) They operate on the `ai-agents/` working structure — tasks, sprints, reviews,
+but **not yet built** — seven ship today. The roles operate on the `ai-agents/` working structure — tasks, sprints, reviews,
 knowledge-base, wiki-vault.
 
 fkit once shipped a second runtime on [Omnigent](https://omnigent.ai). It was **removed** in Sprint 2:
@@ -14,14 +20,13 @@ connections) and it hid Claude Code's native statusbar. See
 
 ## The interaction model — role-locked sessions
 
-There is **no lead session wearing hats** and no team-root agent: Claude Code owns session lifecycle.
-`fkit <role>` opens a session **locked to that role**
-([ADR-010](../ai-agents/knowledge-base/decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)):
+From the fkit checkout, run the standalone script in a terminal. In an initialized
+project, omitting the role opens the picker. A named role opens directly
+([ADR-010](../ai-agents/knowledge-base/decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)).
 
 ```sh
-fkit                # open Lead after any first-run intake
-fkit coder          # open Coder directly
-fkit producer | architect | reviewer | adv | wiki | lead
+./claude/fkit-claude.sh
+./claude/fkit-claude.sh coder
 ```
 
 Each session is locked **two** ways:
@@ -58,7 +63,7 @@ below. That function is the single source of truth.
 | wiki | `wiki-ingest` · `wiki-lint` · `wiki-sync` |
 | lead | `/fkit-sprint-ship-loop` (drives a sprint) — plus the shared skills; it routes and conducts |
 
-A close made by a spawned agent rather than by the owner in a `fkit producer` session carries an
+A close made by a spawned agent rather than by the owner in a standalone Producer session carries an
 `(agent-closed — not owner-verified)` marker.
 
 **The lock is a wall in a session AND in a consult** (`0052` /
@@ -80,7 +85,7 @@ list of skills that must stay reachable from every session; a role simply reache
 ## Consult topology
 
 ```
-Owner ⇄ ROLE-LOCKED SESSION  (fkit <role> — one role, its skills, its tools)
+Owner ⇄ ROLE-LOCKED SESSION  (fkit-claude.sh <role> — one role, its skills, its tools)
           │ Agent tool (synchronous consult)
           ├─→ fkit-architect   ⇄ consults fkit-producer   (product context behind a technical call)
           ├─→ fkit-producer    ⇄ consults fkit-architect  (feasibility behind a product call)
@@ -148,25 +153,20 @@ Codex reads the project's `AGENTS.md` natively, which is why init drops that fil
 
 ## Install & run
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/flashist/fkit/main/install.sh | sh   # once
+Use the [installation instructions](../codex/README.md#project-data-and-installation)
+for the public command. Select a Claude role with `fkit architect --runtime claude`.
+For the standalone picker in another project, run the checkout’s
+`claude/fkit-claude.sh` by its path from that project.
 
-cd /path/to/your/project
-fkit                 # open Lead after any first-run intake
-fkit architect       # open Architect directly
-fkit update          # update fkit itself (it notifies; it never auto-updates)
-```
-
-`fkit` runs `fkit-claude-init.sh`, which idempotently:
+The standalone launcher runs `fkit-claude-init.sh`, which idempotently:
 1. copies the `ai-agents/` scaffold (from `scaffold/` — single source of truth),
 2. drops `CLAUDE.md` (team map) and `AGENTS.md` (codex reads it),
 3. refreshes `.claude/agents/fkit-*.md` and `.claude/skills/fkit-*/` from here,
 4. installs the `.fkit/interview` terminal intake (fresh projects → `.fkit/intake.md`),
 5. gitignores the fkit-managed copies (`.fkit/`, `.claude/agents/fkit-*.md`, `.claude/skills/fkit-*/`).
 
-Bare `fkit` opens Lead directly in an initialized project. In a fresh project it runs intake
-and opens Lead after the producer completes `/fkit-initiate-project`. The separate Claude
-launcher (`claude/fkit-claude.sh`) retains its role menu for initialized projects.
+In a fresh project, the standalone launcher without a role runs intake and starts
+the producer for `/fkit-initiate-project` before opening Lead.
 
 The `.claude/` copies are fkit-managed and refreshed on every init — **edit the canonical sources here
 in `claude/`, never the copies.**

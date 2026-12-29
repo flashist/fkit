@@ -20,7 +20,7 @@ description: >-
 
 ## Interactive Codex Lead release
 
-Codex ship policy: ADR-064/v2
+Codex ship policy: ADR-064/v3
 
 Only in the actual interactive Codex Lead sprint loop use the matching runtime release
 instructions and the following overrides throughout. Keep Claude Lead's existing procedure.
@@ -44,7 +44,13 @@ uses its existing explicit gate throughout.
    checks. Resolve supported changes via plan-only workers and repeat required passes after
    every revision, without a round cap. Ask only unresolved decisions, one at a time, with
    tradeoff and recommendation or recommendation: none. Keep the scoped answer and re-review.
-   Stop on missing passes, refusal, cancellation, timeout or uncertain delivery. Preserve all
+   Stop on missing passes, refusal, decline or cancellation. On failure at either form step
+   (including timeout, uncertain delivery, RPC errors and unusable replies), pause dependent
+   work and immediately offer the owner an explicit retry under ADR-066. Only on a fresh
+   request after the previous form ends, reopen the full identical decision in this live loop
+   with fresh IDs. No chat fallback or implied consent. Require the actual answer. Before retry
+   and again before continuing, recheck scope, task, plan, review, authority, records, status
+   and decisions. Stop on drift, conflict or missing evidence. Preserve all
    banners, partial labels and findings. Present the full final package once. Plan-only ends
    there. Wait for any required explicit approval. Otherwise continue on the original authority
    once all checks pass and no decision remains.
@@ -79,7 +85,7 @@ following additional protocol for Build and Process-review, including explicit r
 At release append one line outside fences to worklog.md, `Authority: <compact JSON>`. Use
 these keys and values. Preserve the exact serialization across the record and prompt.
 
-- policy (ADR-064/v2), root (launch run), task (four-digit string), attempt (positive integer),
+- policy (ADR-064/v3), root (launch run), task (four-digit string), attempt (positive integer),
   folder (canonical project-relative backlog folder), brief (original blob), plan (final blob).
 - review (`plan-review.md#Attempt N` with N the attempt, or `Plan review: off (--no-plan-review)`),
   reviewBlob (whole persisted review file blob when on), outcome (`Reviewed` or
@@ -515,15 +521,18 @@ For a plan-review amendment, use the plan-review routing in §2 first. On a rema
    in its description, and says so in chat — never silently drops an option — and
 2. **blocks on a real owner answer** — **no guess**. Claude has no timer. Codex passes
    `shipLoop: "fkit-sprint-ship-loop"` to each loop form. A five-minute timeout per form step
-   stops the run. A reply that is not a choice — a picked
+   pauses dependent work under ADR-066 above. A reply that is not a choice — a picked
    "Explain more, then ask again", or a typed question or request for more information — is not an
    answer and not approval: the driver answers it in full, in chat, from the worker's context, the brief
    or the plan; if it cannot, it asks a read-only consult of the same role carrying the worker's
    `NEEDS-DECISION` verbatim and the owner's question (no declared-approval marker, never a live plan
-   pointer line). It opens no new question that turn and ends it. Put the same question back on the
-   owner's next message — unless that message is the answer (take it) or another question (answer it
-   the same way). Then
-3. spawns the next worker with the decision folded into its prompt.
+   pointer line). It opens no new question that turn and ends it. Answer further questions
+   the same way. Stop on refusal, decline or cancellation. On the next decision turn put
+   the same question back unless the owner answered in a permitted channel. In Codex,
+   chat can settle the decision only if form support was absent before asking. When a form
+   is required, repeat it and wait for its answer, even after retry or a chat “yes”.
+3. Only after the actual answer and required rechecks, the driver spawns the next worker
+   with the decision folded into its prompt.
 
 **This is the opposite of the declined ADR-024 auto-proceed.** It does not remove the owner via a
 silence-timeout; it **keeps** the owner and merely **consolidates the channel** into this one session.

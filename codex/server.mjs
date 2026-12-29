@@ -7,7 +7,7 @@ import { atomicWrite, contained, effectiveSettings, loadSettings, ROLES } from '
 import { consultChain, adversarialChain, checkCarry } from './consult.mjs';
 import { launchArgs } from './fkit.mjs';
 import { diagnosticBoundary, isolatedRoot, matchesExercise, observeForm } from './owner-form-observer.mjs';
-import { OwnerQuestions, formFields } from './owner-question.mjs';
+import { DeliveryFailed, OwnerQuestions, formFields } from './owner-question.mjs';
 import { canChooseLanguage, LanguageDialogue, languageTool, normalizeLanguage } from './owner-language.mjs';
 import { reviewSettings } from './models.mjs';
 import { KIT, checkShipPolicy, leadHandoff, leadShortcuts, ownership, supportsBoardText } from './materialize.mjs';
@@ -690,6 +690,8 @@ input.on('line', async line => {
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_language') {
       if (!languageEnabled()) throw Error('Only the interactive root Codex Lead can change the project language');
+      // A rejected ask must not supersede a pending language choice.
+      if (request.params.arguments?.operation === 'ask') questions.assertCanAsk();
       result = { content: [{ type: 'text', text: JSON.stringify(await language.dispatch(request.params.arguments, request.id)) }] };
     }
     else if (request.method === 'tools/call' && request.params?.name === 'fkit_skill') {
@@ -726,6 +728,7 @@ input.on('line', async line => {
       if (caller === 'adversarial-reviewer' || mode !== 'interactive' || chain.length !== 1) throw Error('Only the interactive root session may ask the owner. Return NEEDS-DECISION to the caller.');
       const args = request.params.arguments;
       if (args?.shipLoop !== undefined && args.shipLoop !== shipLoop) throw Error('Missing or mismatched ship loop');
+      if (args?.shipLoop) checkShipPolicy(root, launch?.shipPolicy);
       const answer = await questions.ask(args, request.id, args?.shipLoop ? 300000 : undefined, { ownerForm: true, observer });
       result = { content: [{ type: 'text', text: JSON.stringify(answer) }] };
     }
@@ -734,6 +737,12 @@ input.on('line', async line => {
   } catch (error) {
     if (observer) disarm();
     if (!request) send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Invalid JSON request' } });
+    else if (error instanceof DeliveryFailed && request.params?.name === 'fkit_ask_owner') {
+      const instruction = launch?.diagnoseOwnerForm
+        ? 'Stop the private exercise. No retry or chat fallback.'
+        : 'Inform the owner immediately in their language. Offer to reopen the same form here only on explicit request. Retry grants no consent. No chat fallback.';
+      send({ jsonrpc: '2.0', id: request.id, result: { isError: true, content: [{ type: 'text', text: `${error.message} ${instruction}` }] } });
+    }
     else if ('id' in request) send({ jsonrpc: '2.0', id: request.id, result: { isError: true, content: [{ type: 'text', text: `fkit consult failed: ${error.message}` }] } });
   }
 });

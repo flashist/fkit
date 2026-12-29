@@ -1,16 +1,14 @@
 # fkit — Architecture
 
-The current launcher is `bin/fkit`. The [Codex runtime guide](../../codex/README.md) covers
-role setup, fresh worker processes, model selection, and the independent reviewer. The
-Claude-specific topology below describes the original runtime and its shared file contracts.
+[Codex](../../codex/README.md) is the primary runtime. Launch Lead with
+`./bin/fkit lead` from the checkout or `fkit lead --runtime codex` on a current install.
+The public dispatcher also supports Claude through `codex/claude.mjs`. The standalone
+[Claude launcher](../../claude/README.md) has its own role picker and hooks.
 
-**The architecture of the system as it exists today** (last refreshed 2026-07-23; originally
-2026-07-11, post-Omnigent-removal). One runtime, **seven built roles** (an eighth, a sandboxed e2e
-tester, is authorized in [ADR-028](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md)
-but **not yet built**), no orchestrator *daemon* (the `fkit-lead` conductor is an in-session driver, not runtime infrastructure — §5.1), everything coordinated through files in git.
-
-Every claim carries a `path:line` reference. Anything the code could not answer is an open question
-(§11), not a guess.
+The original survey (2026-07-11, refreshed 2026-07-23) describes the standalone Claude
+path. Its line references and dated measurements are historical. Both paths share
+seven roles and the project files. [ADR-028](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md)
+authorizes an eighth role, a sandboxed e2e tester, still unbuilt.
 
 ---
 
@@ -28,10 +26,10 @@ This repository **is the framework**. Its "source" is:
 - **agent definitions** — markdown + YAML frontmatter (`claude/agents/fkit-*.md`, 7 files)
 - **skill playbooks** — markdown procedures (`claude/skills/fkit-*/SKILL.md`, 29 dirs)
 - **POSIX shell** — the installer, the launcher, the per-project setup
-- **one small Node script** — `bin/release.mjs`, to cut a release
+- **Node.js** — the public CLI and role server (`codex/`), board reader and release tooling (`bin/`)
 - **a scaffold** — `claude/scaffold/`, the `ai-agents/` tree a consuming project receives
 
-There is no build step, no server, no database, and no runtime state outside files. There **is** a
+There is no build step or database. There **is** a
 zero-dependency test suite (`node --test` + a hand-rolled mutation gate), and since task 0256 it runs
 **automatically** — GitHub Actions on every push to `main` and every pull request, plus a gate inside
 `npm run release` that refuses to release a red tree — see §9.1. **Both halves have now been exercised.**
@@ -58,17 +56,16 @@ over **files in git** rather than shared runtime state.
 
 | Dependency | How it's used | Where |
 |---|---|---|
-| **Claude Code CLI (`claude`)** | **The runtime.** Every role session is `claude --agent fkit-<role> --settings <role>.json`. Hard requirement — the launcher exits **127** without it. | `claude/fkit-claude.sh`, the `command -v claude` preflight that ends `exit 127` |
-| **Codex CLI (`codex`)** | The adversarial second opinion, in a fresh read-only session: `codex exec --sandbox read-only --cd "$PWD" -`. **Optional but recommended — warned, never walled** (owner rulings 2026-07-11, Sprint 2 task 3, and 2026-10-02, [ADR-054](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md)): a Codex outage must not lock the owner out of their own team; without Codex the second opinion falls back to Claude only, loudly flagged NOT model-diverse. | `claude/fkit-claude.sh:433-446` (*"Codex preflight: optional but recommended — a WARNING, never a wall"*; `codex_preflight()`); `claude/skills/fkit-review/SKILL.md:57` |
+| **Claude Code CLI (`claude`)** | Required for Claude roles. The standalone script runs `claude --agent fkit-<role> --settings <role>.json`. That script exits **127** without it. | `claude/fkit-claude.sh`, the `command -v claude` preflight that ends `exit 127` |
+| **Codex CLI (`codex`)** | Required for Codex roles. On standalone Claude, used for the adversarial second opinion in a fresh read-only session, `codex exec --sandbox read-only --cd "$PWD" -`. **Optional but recommended — warned, never walled** (owner rulings 2026-07-11, Sprint 2 task 3, and 2026-10-02, [ADR-054](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md)): a Codex outage must not lock the owner out of their own team; without Codex the second opinion falls back to Claude only, loudly flagged NOT model-diverse. | `claude/fkit-claude.sh:433-446` (*"Codex preflight: optional but recommended — a WARNING, never a wall"*; `codex_preflight()`); `claude/skills/fkit-review/SKILL.md:57` |
 | **git** | The substrate every agent reads. Agents are barred from committing/pushing unprompted — a **prompt rule, not a sandbox** (`CLAUDE.md` §"Universal hard rules", *"Never commit or push unless the owner explicitly asks."*). | — |
 | **GitHub, over the network** | (a) install: tarball from `codeload.github.com`; (b) self-update **check**: throttled `git ls-remote` or the commits API; (c) the version string: raw `VERSION`. All silent on failure. **Each check call is time-boxed at `FKIT_NET_TIMEOUT` (5 s)**: curl by `--max-time`, `git ls-remote` by the `_fkit_deadline` watchdog (+1 s for a git that ignores TERM), so a whole check takes about 10 s at worst. `fkit update`'s `install.sh` download gets `--max-time 60`; `install.sh`'s own downloads are unbounded. | `install.sh:32,55-62`; `claude/fkit-claude.sh`, `FKIT_NET_TIMEOUT` + `_fkit_deadline()` + `_fkit_remote_sha()` |
-| **Node (ESM)** | Only to cut a release (`npm run release`). **Zero npm dependencies.** | `package.json:3-9`, `bin/release.mjs` |
+| **Node (ESM)** | Public role launcher, MCP server, board and release tooling. | `bin/fkit`, `codex/`, `bin/fkit-board.mjs`, `bin/release.mjs` |
 
-**fkit opens no ports, exposes no API, and stores no data outside the project's own files.**
-
-The single-vendor coupling (Claude Code + Codex, no fallback runtime) is a **decision, taken
-knowingly** — [ADR-009](decisions/adr-009-claude-code-native-is-the-only-runtime.md)
-§Consequences. See §9.2.
+The [board reader](../../docs/board.md) uses a local loopback port for manual and
+eligible automatic sessions. The single-runtime decision in
+[ADR-009](decisions/adr-009-claude-code-native-is-the-only-runtime.md) describes
+the Omnigent retirement (§8).
 
 ---
 
@@ -76,17 +73,19 @@ knowingly** — [ADR-009](decisions/adr-009-claude-code-native-is-the-only-runti
 
 ```
 fkit/
-├── claude/                        THE RUNTIME
+├── codex/                         public CLI, role server, adapters and Codex-specific procedures
+├── claude/                        shared definitions, scaffold and standalone Claude runtime
 │   ├── agents/fkit-*.md             7 Claude Code subagent definitions (frontmatter + system prompt)
 │   ├── skills/fkit-*/SKILL.md       29 /fkit-* skills — the role procedures
 │   ├── scaffold/                    what a consuming project gets: ai-agents/, CLAUDE.md, AGENTS.md
 │   ├── structure-spec.md            what should exist in a consuming project + what each path means (0243)
 │   ├── structure-manifest.tsv       every shipped blob per path — the touched-or-not layer (0244)
-│   ├── fkit-claude.sh               the `fkit` command: self-update, preflight, role menu, launch
+│   ├── fkit-claude.sh               shared management and standalone Claude role menu and launch
 │   ├── fkit-claude-init.sh          idempotent per-project setup (scaffold + .claude/ refresh + intake)
 │   └── README.md                    the flavor write-up
-├── install.sh                     curl|sh entry point — installs claude/ + the `fkit` launcher
-├── bin/                           release.mjs (bump VERSION+package.json → commit → tag v<x.y.z> → push, ADR-011)
+├── install.sh                     installs the wrapper, runtime resources, dispatcher and board
+├── bin/                           fkit (public dispatcher), fkit-board.mjs (reader)
+│                                  release.mjs (bump VERSION+package.json → commit → tag v<x.y.z> → push, ADR-011)
 │                                  + generate-structure-manifest.mjs (regenerates structure-manifest.tsv)
 ├── VERSION / package.json         version single source of truth + release scripts
 ├── ai-agents/                     fkit's OWN working structure (dogfooded — see §6)
@@ -94,7 +93,7 @@ fkit/
 ```
 
 Local, gitignored, not part of the design surface: `.fkit/` (per-project generated state), the
-fkit-managed `.claude/agents/fkit-*.md` + `.claude/skills/fkit-*/` copies, `.codex-tmp/`
+generated `.agents/skills/fkit-*/` procedures, fkit-managed `.claude/agents/fkit-*.md` + `.claude/skills/fkit-*/` copies, `.codex-tmp/`
 (`.gitignore:1-20`).
 
 ---
@@ -107,7 +106,7 @@ Each role is **one file**: `claude/agents/fkit-<role>.md` — YAML frontmatter (
 `color`, `initialPrompt`, and — only for the adversarial reviewer — `tools`) plus a system prompt in
 the body. There is no shared base class; each prompt restates its own boundaries.
 
-Per [**ADR-022**](decisions/adr-022-tools-unrestricted-except-adversarial-reviewer.md) (2026-07-18),
+For standalone Claude, per [**ADR-022**](decisions/adr-022-tools-unrestricted-except-adversarial-reviewer.md) (2026-07-18),
 **the six Claude-side roles carry no `tools:` line at all** — a subagent with no `tools:` field
 inherits the full Claude Code tool set. Only the adversarial reviewer keeps an explicit allowlist.
 
@@ -168,9 +167,9 @@ universal skills — `fkit-query` and `fkit-team` — carry no banner; both are 
 | everyone | `team` (the roster/signpost), `query` (read-only wiki reads — ADR-005) |
 | the six Claude-side roles *(all but `adversarial-reviewer`)* | `open-questions-interview` (ask the owner what this session left unanswered), `dumb-down` (re-explain the last answer simply). Excluded from the adversarial reviewer: it reviews on Codex under a restricted allowlist (ADR-022) and has no owner channel. |
 
-**Ownership is declared in exactly one place: `skills_for_role()` at
-`claude/skills-for-role.sh:26` — `skills_for_role() {`.** That shell function is the **single source of truth** (ADR-012
-§1) and the only place role→skill ownership is expressed anywhere in the codebase.
+Both runtimes read `skills_for_role()` in `claude/skills-for-role.sh`.
+`codex/materialize.mjs` also supplies interactive Codex Lead’s `fkit-language`
+and delegation shortcuts for Producer status and Wiki sync.
 
 ---
 
@@ -178,17 +177,26 @@ universal skills — `fkit-query` and `fkit-team` — carry no banner; both are 
 
 ### 5.1 One process. One role. No orchestrator *daemon*.
 
+`bin/fkit` forwards to a local fkit checkout when detected in the working directory
+unless `FKIT_NO_SELF_HOST=1`. It routes board and update commands to the shared
+shell script. For roles it runs the management check and starts `codex/fkit.mjs`.
+
+`codex/settings.mjs` resolves project defaults and role overrides. Without settings,
+every role uses Codex. A launch-time `--runtime` selects the root session only.
+`codex/materialize.mjs` runs shared setup and generates Codex skills.
+`codex/server.mjs` checks skill ownership and starts fresh consult workers.
+The public Claude adapter also uses this server and disables native Agent, Task and Skill.
+
+**Standalone Claude path through §5.3.** The following process diagram, hook
+details and Agent consults describe direct use of `claude/fkit-claude.sh`.
+
 There is no fkit daemon, no root agent, no session broker, no message bus. **Claude Code owns the
 session lifecycle**; fkit is a launcher and a set of prompts. *(The `fkit-lead` **conductor** (ADR-031,
 §4.1) is not a counter-example: it is an ordinary in-session agent that drives peers via the Agent
 tool — a role that orchestrates, introducing no daemon, broker, or bus.)*
 
 ```
-install.sh   (curl | sh — once)
-   └─► ~/.local/share/fkit/{claude/, .version}   +   ~/.local/bin/fkit  (thin launcher)
-
-fkit                                    (run in any project directory)
-   ├─ self-host re-exec into ./claude/fkit-claude.sh if this IS an fkit checkout   :16-23 (the FKIT_NO_SELF_HOST guard)
+claude/fkit-claude.sh                   (standalone, from the project directory)
    ├─ `fkit update` → re-run install.sh                                            :108-147 (the update|--update|upgrade case)
    ├─ else: throttled update CHECK → prints "run fkit update" (never auto-execs)   :149-180 ("Automatic: a throttled check that only ever PRINTS")
    ├─ fkit-claude-init.sh <proj>  (idempotent: scaffold, .claude/ refresh, intake) :294-298 ("$here/fkit-claude-init.sh" "$proj")
@@ -336,7 +344,8 @@ contract every role shares (`ai-agents/README.md`).
    "a record of a moment". Records are never *superseded*, so they are never relocated once filed —
    only designs go stale.
 
-**Generated, gitignored, per project:** `.fkit/settings/<role>.json` (the skill lockdown),
+**Generated, gitignored, per project:** `.agents/skills/fkit-*/` (Codex),
+`.fkit/model-settings.json` (saved choices), `.fkit/settings/<role>.json` (standalone Claude hooks),
 `.fkit/interview` + `.fkit/intake.md` (terminal intake), `.fkit/tmp/adversarial-prompt.md` (the
 Codex prompt), and the fkit-managed `.claude/agents/fkit-*.md` + `.claude/skills/fkit-*/` copies —
 **edit `claude/`, never these** (`claude/fkit-claude-init.sh` step 3, *"refresh the fkit-managed agents + skills"*).
@@ -348,19 +357,18 @@ Codex prompt), and the fkit-managed `.claude/agents/fkit-*.md` + `.claude/skills
 
 ## 7. Key flows
 
-**1 — Install.** `curl … install.sh | sh` → fetch the tarball → **sanity-gate the fetch** on
-`claude/fkit-claude.sh`, the one file the installer cannot work without (`install.sh:34-37`) → copy
-**only `claude/`** into `~/.local/share/fkit/` (`:42-43`) → `rm -rf "$SHARE/omnigent"`, which is what
-makes an upgrade from an older fkit clean rather than leaving a dead runtime on disk (`:49`) → write
-`.version` (`:55-77`) → generate `~/.local/bin/fkit`.
+**1 — Install.** `install.sh` fetches a remote ref or reads a checkout with `--local`.
+It validates the package and copies `claude/`, `codex/`, `bin/fkit` and board resources
+into the install share. It removes retired Omnigent resources and records the source
+and paths in `.version`. The generated `fkit` wrapper executes the installed `bin/fkit`
+with a Claude script fallback for older packages. It rejects the retired subcommands
+`omnigent`, `claude`, `reconnect` and `restart-team`.
 
-That generated launcher is a **direct `exec`** of `$SHARE/claude/fkit-claude.sh` (`install.sh:109`) —
-there is no flavor dispatch and `update` is **not** intercepted; it falls through to the launcher,
-which owns self-update. Four subcommands are **retired and fail loudly** rather than being passed
-through to `claude` as a stray argument: `omnigent`, `claude`, `reconnect`, `restart-team`
-(`install.sh:94-103`).
+**2 — Public onboarding.** On a fresh project, bare interactive `fkit` runs intake
+and starts Producer. After successful initialization it opens Lead. Initialized
+projects open Lead directly. Naming a role bypasses intake (`codex/fkit.mjs`).
 
-**2 — Fresh-project onboarding.** `fkit` → init scaffolds `ai-agents/` + `CLAUDE.md` + `AGENTS.md`,
+**Standalone Claude onboarding.** `claude/fkit-claude.sh` → init scaffolds `ai-agents/` + `CLAUDE.md` + `AGENTS.md`,
 **never clobbering** an existing one (`claude/fkit-claude-init.sh:189-211`, the §1 `aa_state` preflight through its `converge_ai_agents` call) → `.fkit/interview` asks 6
 questions **on the terminal, before any LLM starts**, writing `.fkit/intake.md`; it is tty-safe and
 skips cleanly when headless (`claude/fkit-claude-init.sh`, the `.fkit/interview` intake install) → the launcher detects the uninitialized `PROJECT.md`
@@ -368,7 +376,7 @@ skips cleanly when headless (`claude/fkit-claude-init.sh`, the `.fkit/interview`
 `/fkit-initiate-project` (`claude/fkit-claude.sh`, the fresh-project `seed=` text) → the producer interviews the owner, **spawns the architect to
 run `fkit-survey-project`**, and writes `PROJECT.md`.
 
-**3 — Task flow.** producer `/fkit-task-brief` (decompose to the **smallest independently shippable**
+**3 — Standalone Claude task flow.** producer `/fkit-task-brief` (decompose to the **smallest independently shippable**
 units, with dependencies recorded) → coder `/fkit-plan-task` (**Claude Code plan mode** — an owner
 approval gate) → implement → reviewer `/fkit-review` or `/fkit-stateful-review` → coder
 `/fkit-process-stateful-review` (verify each finding; **defect vs frontier-move**; fixes gated on
@@ -411,7 +419,7 @@ updating. Apply the [2026-12-28 ruling](../../codex/README.md#model-selection) p
 on authorized resumption. Keep every independent gate.
 
 **5 — Self-update** ([ADR-009](decisions/adr-009-claude-code-native-is-the-only-runtime.md) §3).
-Two paths, and the split is the design:
+Local installs refresh from the recorded checkout. For remote installs there are two paths.
 
 - **`fkit update`** — an **explicit verb**. Re-runs the canonical `install.sh` for `$repo@$ref`, with the
   recorded source and paths (`claude/fkit-claude.sh:86-147` `_fkit_reinstall()` and the `update|--update|upgrade` case). Refuses to run in a source checkout ("update it with `git
@@ -441,7 +449,7 @@ Two paths, and the split is the design:
   installed `VERSION` whose content is literally `?` still renders verbatim, on either side and in
   either rendering (version validation was declined for 0257).
 
-**It never auto-updates and never re-execs itself** — deliberately unlike the Omnigent launcher it
+**The update check never auto-updates or restarts the launcher** — deliberately unlike the Omnigent launcher it
 replaces, which had no timeout and no `GIT_TERMINAL_PROMPT` guard (a credential-prompting repo would
 hang the launcher indefinitely). Source checkouts are excluded entirely
 (`_fkit_is_source_checkout` in `claude/fkit-claude.sh`), keyed only on markers `install.sh` never copies (`.git`, the
@@ -592,14 +600,13 @@ highest-blast-radius file (`install.sh`) is still unverified by anything, and au
 never touches it does not change that. A `shellcheck` pass and a smoke install into a temp `$HOME`
 are what would close most of the rest, cheaply; both are now in CI's reach and neither is wired up.
 
-### 9.2 Single-vendor concentration — accepted, not a defect
+### 9.2 CLI compatibility
 
-fkit runs on Claude Code + Codex with **no fallback runtime**. If Claude Code makes a breaking
-change, fkit has no second leg to stand on. **ADR-009 §Consequences takes this knowingly**, and it is
-the main thing the decision buys its simplicity with. **A finding of the form "fkit only runs on one
-vendor's CLI" is this decision, not a bug.**
+ADR-009 accepted dependence on Claude Code after Omnigent’s removal. Today each
+selected runtime depends on its own CLI. Changing the root runtime leaves workers
+on their saved settings.
 
-### 9.3 The consult-path skill boundary is structural — closed by ADR-018
+### 9.3 Standalone Claude — the consult-path skill boundary is structural — closed by ADR-018
 
 **Formerly a live risk; now closed, and recorded here so it is not re-raised.** ADR-012 §2 had this
 boundary as *advisory*, and ADR-012 §4 flagged the deciding open question — *does the `PreToolUse`
@@ -642,14 +649,14 @@ is the test.
 - **Secrets.** No credential is read, written, or stored by any part of fkit. No agent may put a
   secret in any artifact. `GIT_TERMINAL_PROMPT=0` on the update check
   (`claude/fkit-claude.sh`, the `GIT_TERMINAL_PROMPT=0` line in `_fkit_remote_sha()`) exists so a credential-prompting remote can never hang the launcher.
-- **Network.** Every network call is optional and silent on failure. Every update-check call is
+- **Update checks.** Network lookups during the automatic check are optional and silent on failure. Every update-check call is
   time-boxed at 5 s — curl by `--max-time`; `git ls-remote` by `_fkit_deadline`, a watchdog that kills
   git and its direct children (+1 s if git ignores TERM). `fkit update`'s `install.sh` download is
   bounded at 60 s; `install.sh`'s own downloads are not. Offline
   `fkit` must cost nothing and print nothing (`claude/fkit-claude.sh`, *"offline / proxied / captive-portal must cost nothing and print nothing"*).
 - **Idempotence.** Both the installer and the per-project init are safe to re-run; init never
   clobbers an existing `ai-agents/`, `CLAUDE.md`, or `AGENTS.md`.
-- **Determinism where it matters.** Role routing is an `if/else` (`claude/fkit-claude.sh`, *"picking a role is an if/else, not a judgment call"*).
+- **Determinism where it matters.** The public CLI defaults to Lead. Standalone Claude role routing is an `if/else` (`claude/fkit-claude.sh`, *"picking a role is an if/else, not a judgment call"*).
   **No LLM sits in the path that decides which role you get.**
 - **Git authority.** No agent commits or pushes unprompted. This is a prompt rule in every agent
   definition — not a sandbox — and it is the one place fkit's boundaries depend entirely on

@@ -40,7 +40,7 @@ pause or additional approval. Preserve required passes, normal gates and separat
 
 ## Nested Codex loop planning
 
-Codex ship policy: ADR-064/v2
+Codex ship policy: ADR-064/v3
 
 Only for the actual direct Codex task loop or its Lead sprint counterpart's Plan worker, apply
 the matching runtime release instructions here. Require the live driver context, root and policy,

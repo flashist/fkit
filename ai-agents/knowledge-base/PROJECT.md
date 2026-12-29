@@ -9,7 +9,7 @@ fkit is a **team of seven role-scoped AI agents for software development** — a
 reviewer (with an adversarial second opinion), an architect, a wiki librarian, and an orchestrating lead —
 operating on a shared `ai-agents/` working structure inside a consuming project. An **eighth** role, a
 sandboxed e2e tester, is authorized ([ADR-028](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md))
-but **not yet built** — the team is seven today. The public `bin/fkit` launcher runs them in Codex.
+but **not yet built** — the team is seven today. The public `bin/fkit` launcher defaults to Codex.
 Both runtime adapters draw on the canonical roles and procedures under `claude/`.
 See the [Codex runtime guide](../../codex/README.md). This repository *is* the framework: it dogfoods itself (its own
 `ai-agents/` tree is the one you're reading right now). It's built for software developers, vibe
@@ -44,7 +44,10 @@ git rather than a shared runtime state:
   does no diagnosis — a code-level 'why' goes to a spawned coder.
 
 **Sessions are role-locked** ([`ADR-010`](decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)):
-`fkit <role>` pins a session to that role's prompt and only its own skills — every other `/fkit-*`
+Codex exposes the selected role’s procedures via the `$` picker. The `fkit_roles` MCP
+server checks ownership and launches fresh workers for consults.
+
+**Standalone Claude** pins a session to that role's prompt and only its own skills — every other `/fkit-*`
 skill stays technically enabled but is denied on invocation: visible in the `/` menu, unrunnable
 (ADR-018 §Decision 5). (The per-role *tool* allowlist was relaxed for every role except the adversarial
 reviewer — [`ADR-022`](decisions/adr-022-tools-unrestricted-except-adversarial-reviewer.md); the skill
@@ -62,17 +65,18 @@ a repeatable, role-separated workflow they can drop into any project.
 
 ## Architecture
 
-Not a running application — no build step, no server, no database. The "codebase" is agent
-definitions, skills, POSIX shell scaffolding, and Markdown. The team lives in `claude/`: subagent
-definitions (`claude/agents/fkit-*.md`) + `/fkit-*` skills (`claude/skills/`), copied into a consuming
-project's `.claude/` by `claude/fkit-claude-init.sh`. The launcher `claude/fkit-claude.sh` is the
-`fkit` command — it scaffolds the project, writes the per-role settings that wire the `PreToolUse`
-skill-ownership hook that makes the lockdown real (ADR-018), and execs `claude --agent fkit-<role>`.
+The public launcher `bin/fkit` dispatches role launches to `codex/fkit.mjs`.
+Node.js selects the runtime from project and role settings. Use `./bin/fkit lead`
+in a checkout or `fkit lead --runtime codex` to select Codex on a current install.
+Setup runs the shared initializer and generates Codex procedures in `.agents/skills/`.
+The standalone Claude script uses native agent definitions and hooks.
+
 The reviewer requires two usable passes on the current changes. Shared or unverified
 models require a prominent partial warning only. Authorized Producer delegation continues.
 Missing or unusable passes still block delegated closure.
-A consuming project gets fkit via `install.sh` → `fkit` → the
-`initiate-project` onboarding turns the placeholder `PROJECT.md` into a real brief.
+`install.sh` installs the `fkit` wrapper, dispatcher, Codex and Claude resources and
+board reader. Bare interactive `fkit` opens Lead after any required first-run intake
+and successful Producer initialization. An explicit role bypasses intake.
 
 Full technical detail — component map, runtime topology, data model, build/run/test, cross-cutting
 concerns, and identified risks — is in
@@ -86,14 +90,13 @@ concerns, and identified risks — is in
   longer breadth-constrained** — it grows when a capability gap justifies a new role, and the eighth (a
   sandboxed e2e tester) is authorized in
   [`ADR-028`](decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md) but not yet built.
-- **Single runtime: Claude Code native + Codex** (per
-  [`ADR-009`](decisions/adr-009-claude-code-native-is-the-only-runtime.md), which **removed** the
-  Omnigent flavor and supersedes ADR-008's dual-runtime decision). No second runtime is maintained and
-  no third is targeted. **Codex is optional but recommended** on the Claude
+- **Codex is primary.** Claude Code remains an alternative.
+  [ADR-009](decisions/adr-009-claude-code-native-is-the-only-runtime.md) records the
+  removal of Omnigent and supersedes ADR-008. **Codex is optional but recommended** on the Claude
   path. A separate usable Claude fallback counts with its disclosure. A single pass remains
   degraded ([`ADR-054`](decisions/adr-054-codex-is-optional-but-recommended-the-claude-only-second-opinion-is-a-flagged-mode.md), amending ADR-009 §2).
-- **Role boundaries: structural in a session and in a consult; the rest is prompt-enforced.** Per
-  [`ADR-010`](decisions/adr-010-role-locked-sessions-and-skill-lockdown.md), a `fkit <role>` session
+- **Standalone Claude role boundaries.** Per
+  [`ADR-010`](decisions/adr-010-role-locked-sessions-and-skill-lockdown.md), a `claude/fkit-claude.sh <role>` session
   is locked by the harness — a `PreToolUse` skill-ownership hook that denies every non-owned `/fkit-*`
   skill on invocation, visible in the menu but unrunnable (plus, for the adversarial reviewer alone, a `tools:` wall — the per-role tool allowlist
   was otherwise relaxed,
@@ -111,10 +114,10 @@ concerns, and identified risks — is in
   `done/`, `cancelled/` only via the `task-done`/`task-cancelled` skills — which, since ADR-033
   (reversing ADR-025), **only the producer may invoke**. Every other role routes its closes through a
   spawned producer, whose close is marked `(agent-closed — not owner-verified)`. This one **is**
-  structural: the ADR-018 hook denies a mover call from any non-producer identity at any spawn depth.
+  structural. Codex checks ownership on the server. Standalone Claude uses the ADR-018 hook.
   It restores separation of the closing *identity*, **not** prevention — a determined doer can still
   spawn a producer to close (ADR-033 §The limit), and the marker still carries the only signal.
-- **Consult-chain envelope (corrected during initiation)**: the onboarding/startup sequence is
+- **Standalone Claude consult-chain envelope (corrected during initiation)**: the onboarding/startup sequence is
   **interactive**, not headless — `-p` only seeds the first message, the session stays live for the
   owner to answer questions — and initiation only uses **one-hop** consults (producer→architect,
   producer→wiki), which are verified working. Deep **multi-hop** consultation under a fully headless
@@ -133,6 +136,7 @@ concerns, and identified risks — is in
 
 - Repo: https://github.com/flashist/fkit
 - Architecture detail: [`ai-agents/knowledge-base/architecture.md`](./architecture.md)
-- The runtime, in detail (topology + skill lockdown): [`claude/README.md`](../../claude/README.md)
+- [Codex launch and runtime](../../codex/README.md)
+- Standalone Claude topology and skill lockdown in [`claude/README.md`](../../claude/README.md)
 - Historical design research (superseded, kept as record):
   [`ai-agents/knowledge-base/history/`](./history/README.md)

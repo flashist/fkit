@@ -47,7 +47,7 @@ description: >-
 
 ## Direct interactive Codex release
 
-Codex ship policy: ADR-064/v2
+Codex ship policy: ADR-064/v3
 
 On either entry route, including direct selection, first call
 `fkit_skill({name: "fkit-task-ship-loop"})` to activate the loop before planning or asking.
@@ -62,8 +62,18 @@ Invocation --no-plan-review overrides a valid default-on session. Session off st
    the relevant brief, board row, dependencies and records before release, writes, dispatch and
    resume. Stop on changes, conflict, competing ownership or missing evidence. Only the driver
    asks unresolved decisions. Pass `shipLoop: "fkit-task-ship-loop"` to each loop form.
-   A missing pass, cancellation, refusal, timeout or failed delivery
-   stops. Keep the full plan package, exact bytes and review checks. Repeat required reviews on
+   Stop on missing passes, refusal, decline or cancellation. On failure at either form step
+   (including the five-minute timeout per step, uncertain delivery, RPC errors and unusable
+   replies), pause dependent work and immediately offer the owner an explicit retry under
+   ADR-066. Only on a fresh request after the previous form ends, reopen the full identical
+   decision in this live loop with fresh IDs. No chat fallback or implied consent. Require the
+   actual answer. For explanation requests or typed questions, explain in chat and end the
+   turn. Answer further questions the same way. On the next decision turn repeat the same
+   form and wait for its answer, even after retry or a chat “yes”. Only if form support was
+   absent before asking may chat settle the decision.
+   Before retry and again before continuing, recheck scope, task, plan, review,
+   authority, records, status and decisions. Stop on drift, conflict or missing evidence.
+   Keep the full plan package, exact bytes and review checks. Repeat required reviews on
    every revision. Preserve each fkit-plan-task round and its exact pass blobs, findings and banners.
    Keep the review partial if any round was partial. Preserve the board drift report and the owner's placement decisions.
 2. Step 3 presents the complete final package once. Plan-only stops there. If manual confirmation

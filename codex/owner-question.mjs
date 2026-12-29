@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 export class FormUnavailable extends Error {}
 export class DeliveryFailed extends Error {}
 
-const failed = () => new DeliveryFailed('Owner question delivery failed or is unverified. Stop without re-asking or using chat fallback. No answer or approval was received.');
+const failed = (reason = 'delivery failed or is unverified') =>
+  new DeliveryFailed(`Owner question ${reason}. No answer or approval was received. Pause dependent work.`);
 
 const builtins = new Map([
   ['en', { answer: 'Your answer', custom: 'Write another answer', text: 'Write your answer', explanation: 'Explain more, then ask again' }],
@@ -30,7 +31,8 @@ function formLabels(locale, supplied) {
   return labels ?? supplied;
 }
 
-const cancelled = () => Error('Owner question canceled. No answer or approval was received.');
+const cancelled = () => Error('Owner question canceled. No answer or approval was received. Stop the decision.');
+const invalidResponse = () => Error('Invalid owner response. No answer or approval may be inferred.');
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function terminalReply(message) {
@@ -70,12 +72,23 @@ export class OwnerQuestions {
       }
       return reply && (typeof message.method !== 'string' || !message.method);
     }
-    if (!waiting.ownerForm && (!reply || message.method)) return false;
     waiting.respond(message);
     return true;
   }
+  assertCanAsk({ ownerForm = false } = {}) {
+    if (this.active.size && (ownerForm || [...this.active.values()].some(state => state.ownerForm))) {
+      throw Error('An owner question is still active. Wait for it to end.');
+    }
+  }
   async ask(args, requestId, timeoutMs, { ownerForm = false, observer } = {}) {
-    if (this.supported) this.invoked();
+    this.assertCanAsk({ ownerForm });
+    if (this.supported) {
+      try { this.invoked(); }
+      catch (error) {
+        if (ownerForm) throw failed();
+        throw error;
+      }
+    }
     if (!args || typeof args.question !== 'string' || !args.question.trim() || args.question.length > 8000) throw Error('Expected a concise owner question');
     const options = args.options ?? [];
     if (!Array.isArray(options) || options.length > 4 || options.some(x => typeof x !== 'string' || !x.trim() || x.length > 1000) ||
@@ -89,7 +102,7 @@ export class OwnerQuestions {
     if (options.some(x => x.trim().normalize() === labels.custom.trim().normalize())) throw Error('The custom answer option is reserved');
     const answer = { type: 'string', title: labels.answer };
     if (options.length) answer.enum = [...options, labels.custom];
-    const state = { cancelled: false, observer };
+    const state = { cancelled: false, ownerForm, observer };
     this.active.set(requestId, state);
     const request = async (field, step) => {
       if (observer) state.step = step;
@@ -103,7 +116,7 @@ export class OwnerQuestions {
           if (ownerForm) this.settledOwnerForms.add(id);
           clearTimeout(timer);
           observer?.event(step, 'removed');
-          if (ownerForm && withdraw) {
+          if (withdraw) {
             try {
               observer?.event(step, 'withdraw');
               const written = this.send({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: id } });
@@ -115,22 +128,23 @@ export class OwnerQuestions {
         };
         const timer = timeoutMs && setTimeout(() => {
           observer?.event(step, 'timer');
-          settle(reject, failed(), true);
+          settle(reject, failed('timed out'), true);
         }, timeoutMs);
         this.pending.set(id, {
-          ownerForm,
           cancel: withdraw => settle(reject, cancelled(), withdraw),
           respond: message => {
+            const terminal = terminalReply(message);
             if (ownerForm) {
               const expired = deadline && performance.now() >= deadline;
-              const terminal = terminalReply(message);
               observer?.event(step, 'ingress');
               observer?.event(step, 'matched');
               observer?.event(step, terminal ? 'valid-envelope' : 'invalid-envelope');
               if (expired) observer?.event(step, 'deadline');
               if (terminal && 'error' in message) observer?.event(step, 'rpc-error');
-              if (expired || !terminal || 'error' in message) return settle(reject, failed(), expired && !terminal);
+              if (expired && terminal && ['cancel', 'decline'].includes(message.result?.action)) return settle(reject, cancelled());
+              if (expired) return settle(reject, failed('timed out'), !terminal);
             }
+            if (!terminal) return settle(reject, ownerForm ? failed() : invalidResponse(), true);
             if (message.error) settle(reject, failed());
             else settle(resolve, message.result);
           },
@@ -148,7 +162,8 @@ export class OwnerQuestions {
       if (state.cancelled) throw cancelled();
       if (!['accept', 'cancel', 'decline'].includes(result?.action)) {
         observer?.event(step, 'invalid-action');
-        throw Error('Invalid owner response. No answer or approval may be inferred.');
+        if (ownerForm) throw failed('response was unusable');
+        throw invalidResponse();
       }
       observer?.event(step, 'valid-action');
       return result;
@@ -160,6 +175,7 @@ export class OwnerQuestions {
       const choice = result.content?.answer;
       if (typeof choice !== 'string' || !choice.trim() || (answer.enum && !answer.enum.includes(choice))) {
         observer?.event('menu', 'invalid-answer');
+        if (ownerForm) throw failed('response was unusable');
         throw Error('Invalid owner response. No approval may be inferred.');
       }
       observer?.event('menu', 'valid-answer');
@@ -175,14 +191,18 @@ export class OwnerQuestions {
         if (text.action !== 'accept') return { action: text.action, answered: false, instruction: 'No custom answer or approval received. Keep dependent work stopped.' };
         if (typeof text.content?.answer !== 'string' || !text.content.answer.trim()) {
           observer?.event('text', 'invalid-answer');
+          if (ownerForm) throw failed('response was unusable');
           return { action: 'accept', answered: false, instruction: 'No custom answer received. Keep dependent work stopped.' };
         }
         observer?.event('text', 'valid-answer');
         comment = text.content.answer;
       }
       return { action: 'accept', answered: true, answer: choice, comment, kind, instruction: 'Relay exactly. For kind=custom use comment verbatim as the typed response. A custom option alone, question, request for explanation, or alternative is not approval of a plan.' };
+    } catch (error) {
+      if (ownerForm && state.cancelled) throw cancelled();
+      throw error;
     } finally {
-      this.active.delete(requestId);
+      if (this.active.get(requestId) === state) this.active.delete(requestId);
       observer?.event(state.step, 'cleanup');
       observer?.event(state.step, 'complete');
     }

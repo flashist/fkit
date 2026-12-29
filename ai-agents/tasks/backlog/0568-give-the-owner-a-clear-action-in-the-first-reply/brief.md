@@ -80,3 +80,12 @@ why and what follows, or why no action is possible.
 
 ⚠️ Priority 1 is append rank, NOT a merit ranking — flagged for owner confirmation.
 **On merit this belongs first**, because it directly serves the sprint goal and is the only task.
+
+### Sprint 19 order confirmed (2026-12-29)
+
+- **On merit:** as ranked
+- The [owner’s Sprint 19 decision](../../../sprints/sprint-19.md) confirms P1
+  ahead of 0410 and supersedes the single-task note above. The owner had to
+  ask twice for a usable action. They should know from the first reply what
+  to do, where, why and what follows, or that nothing is needed. This can
+  proceed independently of the broader investigation into status replies.

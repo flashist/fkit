@@ -10,7 +10,12 @@ operating on a shared `ai-agents/` working structure inside a consuming project.
 sandboxed e2e tester, is authorized ([ADR-028](ai-agents/knowledge-base/decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester.md))
 but **not yet built** — the team is seven today.
 
-The public launcher, `bin/fkit`, starts a role-locked Codex session. The canonical role
+Recommend Codex here. Use `fkit-codex lead` when the local checkout wrapper is
+available, otherwise `./bin/fkit lead` from the checkout root. Never assume installed
+`fkit` selects Codex. On a current install, `fkit lead --runtime codex` selects it
+for this session. Append `--preview` to check the selection.
+
+The public launcher, `bin/fkit`, defaults to Codex. The canonical role
 definitions in `claude/agents/` and procedures in `claude/skills/` also serve the Claude
 launcher. Codex loads the allowed procedures and starts fresh role processes for consultations.
 Require a primary and a fresh read-only adversarial review. With both usable, shared or
@@ -29,8 +34,8 @@ This repo runs fkit on itself: `.claude/agents/fkit-*.md` and `.claude/skills/fk
 fkit-managed copies refreshed from `claude/` by `claude/fkit-claude-init.sh .` — **edit the canonical
 sources in `claude/`, never the copies** (they are gitignored).
 
-**Sessions are role-locked** ([`ADR-010`](ai-agents/knowledge-base/decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)):
-`fkit <role>` opens a session pinned to that role's system prompt and **only its own
+**Standalone Claude sessions are role-locked** ([`ADR-010`](ai-agents/knowledge-base/decisions/adr-010-role-locked-sessions-and-skill-lockdown.md)):
+`./claude/fkit-claude.sh <role>` opens a session pinned to that role's system prompt and **only its own
 `/fkit-*` skills** — every other fkit skill is denied on invocation: still visible in the `/` menu,
 but unrunnable (ADR-018 §Decision 5, an accepted cost). That is what makes
 "the coder cannot run the reviewer's procedure" a fact rather than a request. (The per-role *tool*

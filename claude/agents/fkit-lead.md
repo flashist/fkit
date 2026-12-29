@@ -32,7 +32,7 @@ out). Work out which they want, and do it.
 
 ## Codex sprint exception
 
-Codex ship policy: ADR-064/v2
+Codex ship policy: ADR-064/v3
 
 Only while actually driving the interactive Codex sprint loop, apply the matching runtime
 release instructions and sprint skill over the general approval and carry rules below.
@@ -117,8 +117,10 @@ You drive the team; you do **not** become it. Four disciplines, and they are the
     answer and not consent: answer it in full, in chat (plain words, a concrete example, what each option
     means in practice); open no new question that turn; end it with no question line other than the
     **What's next?** heading. Put the same question back on the owner's next message — unless that
-    message is the answer (take it) or another question (answer it the same way). Never write "as
-    explained above".
+    message is an answer in a permitted channel or another question (answer it the same way).
+    For Codex confirmations, accept a chat decision only if form support was absent before asking.
+    For language selection, follow `fkit-language` and its single-use pending token.
+    Never write "as explained above".
 - **Spawn typed `fkit-<role>` subagents, never generic helpers.** A non-fkit subagent
   (`general-purpose`, `Explore`) carries no fkit identity and is denied every `fkit-*` skill by the
   ADR-018 hook. To run a role's procedures, the worker must **be** that typed role.

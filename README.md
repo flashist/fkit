@@ -4,11 +4,10 @@
 
 ![fkit teaser: in a coder session, /fkit-review is denied, because your coder can't review its own code](docs/media/fkit-teaser.gif)
 
-**An agent team for software projects, with one front door.** Run `fkit` to talk directly
-to the **lead**. It routes you to the right role, answers questions from the project wiki, or
-drives the team itself — up to shipping a sprint's tasks from brief to closed — and brings each
-decision to you as it comes up. Behind it, seven roles: a **producer**, a **coder**, a **reviewer**,
-an **adversarial reviewer**, an **architect**, a **wiki librarian**, and the **lead**.
+**Seven roles for software development on [Codex](codex/README.md).** Start with
+**Lead** to ask about a project, plan a feature or ship a sprint. Lead brings in
+the producer, coder, reviewer, adversarial reviewer, architect and wiki librarian
+as needed. [Claude Code](claude/README.md) is an alternative.
 
 ## Why fkit
 
@@ -21,27 +20,27 @@ and a wiki, all in an `ai-agents/` folder inside your project.
 
 ## Install & run
 
-From this checkout, start the team with an authenticated Codex CLI, Node.js and Bash.
+Use Node.js, Bash and an authenticated Codex CLI (`npm install -g @openai/codex`,
+then `codex login`). See the [Codex launch guide](codex/README.md) for runtime selection.
 
-```sh
-./bin/fkit                          # open Lead in this project
-./bin/fkit lead --root /path/to/project
-./bin/fkit settings                 # see the model selected for each role
-```
+**From the fkit checkout** run `./bin/fkit lead`. If you have a local `fkit-codex`
+wrapper pointing to this checkout, you can use `fkit-codex lead` instead.
+To work in another project without installing, use `./bin/fkit --root /path/to/project`.
 
-To use the command in other projects, install this checkout once.
+**For other projects** install the current checkout once. This provides the `fkit` command.
 
 ```sh
 ./install.sh --local
 cd /path/to/project
-fkit                                # open Lead after any first-run intake
-fkit coder                          # open the coder directly
+fkit                                # first-run intake, then Lead
+fkit lead --runtime codex           # select Codex for this Lead session
+fkit settings                       # check effective choices for each role
 fkit board                          # view tasks and sprints
 ```
 
-On a machine with Node.js, install the CLI with `npm install -g @openai/codex` and
-authenticate with `codex login`. All seven roles can run on Codex. Existing projects
-reuse their briefs, sprint boards, review ledgers and wiki. [Codex runtime details](codex/README.md).
+With no saved settings, all seven roles use Codex. Project and role settings can
+select Claude. Older installations may use a different launcher. Check with
+`fkit lead --preview` on a current install.
 
 ## A first session
 
@@ -55,9 +54,11 @@ Bare `fkit` in a brand-new project follows these steps.
 4. opens the **lead** in the same tab once you exit the finished producer session.
 5. Give the lead a goal (*"add CSV export to the reports page"*); it has the producer file a **brief**
    under `ai-agents/tasks/backlog/`.
-6. Build it: `fkit coder`, then `$fkit-task-ship-loop <path-to-brief>`. You approve the plan once; the
-   coder builds and tests, the **reviewer** (own pass + Codex) records findings in the task's
-   `review.md`, and the **producer** closes the task into `ai-agents/tasks/done/`.
+6. To ship the brief, run `fkit coder` and enter `$fkit-task-ship-loop <path-to-brief>`.
+   The coder presents the plan and resolves open decisions with you. Within the scope
+   you authorized, the Codex loop can continue unless you requested a manual gate.
+   The coder builds and tests, the reviewer records both passes in `review.md`, and
+   the producer handles authorized closure.
 
 With two usable reviews, a shared or unverified model gets a prominent partial-review warning.
 Work continues, including authorized Producer closure. A missing or unusable review still
@@ -95,7 +96,7 @@ Only the producer closes work, with the existing agent-closed marker. [Role and 
 - **Sprint** — a board of tasks in `ai-agents/sprints/`; unsprinted tasks sit on the Backlog board.
 - **Review ledger** — the task's `review.md`: findings, responses and accepted trade-offs, kept across
   rounds so settled points stay settled.
-- **Consult** — `@fkit-<role> <question>` inside a session; the answer comes back to you.
+- **Consult** — ask your role to consult another by name. A fresh worker returns its answer.
 - **Role-locked session** — `fkit <role>`: a session that can run only that role's skills.
 - **Lead** — the front door: routes you, or drives the other roles toward your goal.
 - **Producer** — plans sprints, writes briefs, and is the only role that closes tasks.
@@ -106,11 +107,11 @@ Only the producer closes work, with the existing agent-closed marker. [Role and 
 
 | Situation | What happens |
 |---|---|
-| Normal `fkit` launch | A throttled check (hourly by default) **tells** you when a newer version is out; it never updates itself |
-| `fkit update` | Updates the installed fkit only, not your projects |
+| Remote install launch | A throttled check (hourly by default) **tells** you when a newer version is out; it never updates itself |
+| `fkit update` | Refreshes the install from its recorded checkout or remote ref. Projects refresh on next launch. |
 | Next `fkit` launch in a project | Refreshes the managed Claude resources and Codex procedures under `.agents/skills/fkit-*/` |
 | Project not re-launched since the update | Keeps its old agents and skills, and nothing tells you. Run `FKIT_SETUP_ONLY=1 fkit` there |
-| Inside a checkout of the fkit repo | No update check; `fkit update` refuses (use `git pull`); runs the checkout's own `claude/` |
+| Running `./bin/fkit` in the fkit checkout | Uses the checkout’s `bin/fkit`, `codex/` and `claude/`. Update the checkout through Git. Run installed `fkit update` outside it |
 
 A launch prints one warning line when your `ai-agents/` tree or root `CLAUDE.md` / `AGENTS.md`
 differs from what your fkit version ships. `$fkit-heal` in a producer session shows each file and
@@ -127,7 +128,7 @@ repairs only what you approve, diffs in view, deleting nothing. Changed one on p
 | `FKIT_NO_UPDATE_CHECK=1` | off | Never check for updates |
 | `FKIT_UPDATE_INTERVAL_MIN` | `60` | Minutes between update checks (`0` = every launch) |
 | `FKIT_SETUP_ONLY=1` | off | Set the project up, then exit (non-zero if setup failed) |
-| `FKIT_NO_SELF_HOST=1` | off | In a checkout of this repo, use the installed fkit, not the checkout's `claude/` |
+| `FKIT_NO_SELF_HOST=1` | off | Disable automatic forwarding from the installed dispatcher to the checkout |
 | `FKIT_CLEANUP_DRY_RUN=1` | off | List the old-runtime files fkit would delete from a project; delete nothing |
 | `FKIT_AIBOARD` | — | `fkit board`: serve this aiboard `index.html` instead of fkit's copy |
 
@@ -152,7 +153,7 @@ like; fkit never removes it. Drop the `~/.local/bin` `PATH` line if you added it
 
 ## Setting up a project by hand
 
-`fkit` does this for you. Manually: copy `ai-agents/`, `CLAUDE.md` and `AGENTS.md` from
+Run `fkit setup` for the shared scaffold and generated skills. For the scaffold alone, copy `ai-agents/`, `CLAUDE.md` and `AGENTS.md` from
 [`claude/scaffold/`](claude/scaffold/) into your project and fill in the placeholders (a project that
 already has them needs nothing). The role lock comes from the `fkit` launcher — a session opened with
 plain `codex` or `claude` uses its ordinary session settings.

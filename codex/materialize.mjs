@@ -8,7 +8,7 @@ import { atomicWrite, contained, localSettings, physicalRoot, ROLES } from './se
 export const KIT = dirname(dirname(fileURLToPath(import.meta.url)));
 const marker = '<!-- fkit-codex-generated -->';
 const resources = join(KIT, 'claude');
-export const shipPolicy = 'ADR-064/v2';
+export const shipPolicy = 'ADR-064/v3';
 const shipSkills = ['fkit-sprint-ship-loop', 'fkit-task-ship-loop', 'fkit-plan-task'];
 
 export function checkShipPolicy(root, version) {
@@ -204,15 +204,41 @@ ask again" label and its description. Include it once,
 last among decision options. Pass its exact label as explanation and leave the custom option
 to the form. For any language other than en or ru supply labels with short localized strings
 answer (choice title), custom (write another answer) and text (text field title) on every form.
-Only absent form support before asking permits the same localized choices in chat. For owner
-decisions stop on cancel, decline, timeout, RPC error or uncertain delivery at either form step.
-Do not re-ask or fall back after a failed form. Headless workers return choices without the standing option.
+For owner confirmations, only absent form support before asking permits the same localized
+decision choices in chat.
+Headless workers return NEEDS-DECISION with choices without the standing option.
+
+For fkit_ask_owner (ADR-066), cancellation, decline or explicit refusal stops the decision
+without a retry offer. On failed or uncertain delivery, timeout, RPC error or unusable response
+at either the menu or custom-text step, pause dependent work. Immediately explain the failure,
+what is paused and the next action in the active owner language. Omit raw errors and owner data.
+Example: “The confirmation form failed. I received no answer or approval, so implementation
+is paused. Reply ‘Retry’ here and I’ll reopen the same form. You can stay in this session.”
+End the turn. Wait for a fresh explicit retry request after each failure. Retry authorizes
+only another form. Never infer consent, accept a chat decision after failure, replay an
+answer, retry automatically or overlap an unresolved request. Only the interactive root
+in this same live session may reopen the decision once the previous request has ended.
+Reissue the full original question from the start with identical options, labels and loop
+arguments, using fresh request IDs even after a text failure. Wait for the actual answer.
+Before retry and again before continuing, verify live scope, task, plan, review, authority,
+records, status and decisions as applicable. Stop on drift, conflicts or missing evidence.
+Keep required explicit approval of the exact plan, including ordinary Lead delegation.
+Never offer or perform a retry for private diagnostics.
+
 Relay raw answers exactly. For kind=custom, use comment verbatim as the typed response for
 relay and any answer or approval record. The answer field holds the menu label. For other
 answers use answer. Neither kind=explain nor the custom option itself grants approval.
-For the standing option or a typed question, explain fully in chat with a concrete example and
-each option's effect. End the turn without another form or question. On the next owner message
-repeat the same choices unless it settles the choice or asks another question.
+For fkit_ask_owner confirmations, respond to the standing option or a typed question by
+explaining each option's effect in chat with a concrete example. End the turn without
+another form or question. Handle further questions
+the same way. On the next message, respect any refusal or cancellation. Otherwise repeat the
+same decision in fkit_ask_owner and wait for its answer, even after retry or a chat “yes”.
+For these confirmations this overrides any instruction to take a chat answer or dispatch on it.
+Only if form support was absent before asking may a chat answer settle the decision.
+
+Language selection follows fkit-language separately. With a current fkit_language pending
+token, including after an explanation or typed question, use a fresh, clear chat choice
+once for language only. Do not open a confirmation form. This grants no other authority.
 
 In English keep the literal What's next? footer. Otherwise put the exact standalone marker
 <!-- fkit-next -->
@@ -248,8 +274,9 @@ Resolve supported changes using the brief, records and findings. Driver alone as
 choices one at a time, with tradeoffs and a recommendation or recommendation: none. Wait for the
 actual scoped answer. For each loop form pass shipLoop with the active skill name to
 fkit_ask_owner. The five-minute limit applies per form step. Omit shipLoop outside the loop.
-Explain non-answers and re-ask next turn. Stop on refusal, cancellation,
-timeout or uncertain delivery. Recheck scope and repeat required reviews after every revision.
+Explain non-answers and re-ask next turn. Stop on refusal, decline or cancellation.
+Pause on form failure or timeout. Apply ADR-066 below within the same live loop and
+repeat resume checks before retry and continuation. Recheck scope and repeat required reviews after every revision.
 Hash exact UTF-8 bytes with git hash-object --stdin. Check each full pasted draft against its
 blob. Use fkit-plan-task’s per-round fields for each pass and outcome. Preserve all rounds,
 findings and banners. Any partial round leaves the review partial. Freeze even an opted-out draft. Compare the returned,
@@ -304,7 +331,7 @@ call fkit_wait({run_id}) repeatedly until the final response arrives. Keep the s
 verbatim. A worker cannot invoke a session-only ship loop. Only the producer invokes movers.
 Use the helper scripts under ${join(root, '.agents/skills')} with bash or node as indicated.
 
-${session.interactive ? `The owner is present. Ask one decision at a time with ${ownerTool} and wait for the actual selection. Explain first and include the standing explanation option. If forms are unavailable, show the exact choices in chat and wait. An explanation, cancellation or missing answer grants no approval.` : 'Headless worker: return questions and options to the caller as NEEDS-DECISION. The owner is absent.'}
+${session.interactive ? `The owner is present. Ask one decision at a time with ${ownerTool} and wait for the actual selection. Explain first and include the standing explanation option. If forms are unavailable${runtime === 'codex' ? ' before asking' : ''}, show the exact choices in chat and wait. An explanation, cancellation or missing answer grants no approval.` : 'Headless worker: return questions and options to the caller as NEEDS-DECISION. The owner is absent.'}
 In Codex, EnterPlanMode/ExitPlanMode mean plan without source writes, present the complete
 plan and await owner approval outside the ADR-064 exception. The planning write restriction and wiki ownership are instructions.
 Record actual authority, channel, answer and time in each plan record. In a Codex session

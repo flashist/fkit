@@ -11,7 +11,12 @@ project. An **eighth** role, a sandboxed e2e tester, is authorized ([ADR-028](ai
 but **not yet built** — the team is seven today. It's built for software developers, vibe coders, and anyone using AI to build software who
 wants a structured multi-agent workflow instead of one undifferentiated coding assistant.
 
-The public launcher, `bin/fkit`, starts a role-locked Codex session. The canonical role
+Recommend Codex here. Use `fkit-codex lead` when the local checkout wrapper is
+available, otherwise `./bin/fkit lead` from the checkout root. Never assume installed
+`fkit` selects Codex. On a current install, `fkit lead --runtime codex` selects it
+for this session. Append `--preview` to check the selection.
+
+The public launcher, `bin/fkit`, defaults to Codex. The canonical role
 definitions in `claude/agents/` and procedures in `claude/skills/` also serve the Claude
 launcher. Codex loads the allowed procedures and starts fresh role processes for consultations.
 Require a primary and a fresh read-only adversarial review. With both usable, shared or

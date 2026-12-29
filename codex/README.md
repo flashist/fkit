@@ -1,10 +1,34 @@
 # Fkit on Codex
 
-From the checkout, run `./bin/fkit` or `./bin/fkit lead --root /path/to/project`.
-The CLI uses your Codex login. Bare `fkit` opens Lead directly in an initialized
-project. In a new project it runs intake first and opens Lead after the producer
-successfully initializes the project. `fkit <role>` opens that role directly.
-`fkit coder --no-plan-review` opts out of the additional plan review for that session.
+## Start Lead
+
+Codex is the primary runtime. Use Node.js, Bash and a signed-in Codex CLI
+(stable 0.165.0 or newer). Choose the command that matches your setup.
+
+| Where you run fkit | Command | What it selects |
+|---|---|---|
+| This checkout with its local wrapper | `fkit-codex lead` | Runs the checkout’s launcher with the project’s role settings. |
+| Root of an fkit checkout | `./bin/fkit lead` | Runs that checkout directly, regardless of what’s on your PATH. |
+| Project using a current installation | `fkit lead --runtime codex` | Selects Codex for this Lead session only. |
+
+`./install.sh --local` installs `fkit`. The separate `fkit-codex` name is a local
+convenience. Older wrappers can forward to the checkout when run here and behave
+differently elsewhere. Check support with `fkit --help` in the target project.
+
+Without saved settings, every role uses Codex. Otherwise `fkit lead` follows the
+project default and any Lead override. Append `--preview` to a launch command to
+check the selected role and runtime without opening a session. Bare `fkit --preview`
+shows Lead even in a new project, where Producer runs first and may use a different
+runtime. Add `--runtime codex`
+on a direct role launch to select Codex explicitly. This leaves saved settings and worker choices unchanged.
+See [model selection](#model-selection) and the [Claude alternative](../claude/README.md).
+
+Examples below use the current installed `fkit`. Substitute `./bin/fkit` in a checkout.
+To target another project, use `./bin/fkit lead --root /path/to/project`.
+Bare interactive `fkit` opens Lead without a role picker in an initialized project.
+In a new project it runs intake and opens Lead after successful Producer initialization.
+An explicit role skips intake. `fkit coder --no-plan-review` opts out of the additional
+plan review for that session.
 
 ## Roles and procedures
 
@@ -105,10 +129,40 @@ a read-only sandbox, with external MCP servers and plugins disabled. A reviewer 
 write its ledger. Wiki ownership and the coder's planning write restriction are
 enforced by the role instructions. The dispatcher checks plan carry before delegation.
 
-An interactive root can ask owner questions through MCP forms. If the client
-cannot show a form, the role lists the choices in chat and waits. Workers return
-questions to their caller. In Codex CLI, `/hooks` shows the optional role and turn
+An interactive root can request owner confirmations through MCP forms. Only if form support
+is absent before asking may the role list the decision choices in chat and wait for
+an answer there. Workers return questions to their caller as `NEEDS-DECISION`.
+In Codex CLI, `/hooks` shows the optional role and turn
 reminders that require local hook trust. The dispatcher checks skills independently.
+
+### Recovering a failed confirmation
+
+If delivery fails or is uncertain, a form times out, an RPC fails or the reply is
+unusable, the role pauses dependent work. It immediately explains in your active
+language what failed and what is paused, without copying raw errors or owner data.
+
+> The confirmation form failed. I received no answer or approval, so implementation
+> is paused. Reply “Retry” here and I’ll reopen the same form. You can stay in this session.
+
+Under [ADR-066](../ai-agents/knowledge-base/decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms.md),
+each failure needs a new explicit retry request. Once the previous request ends, the
+interactive root reopens the full original question with identical choices and fresh
+IDs, even if custom text failed. Answer the new form. Retry grants no consent.
+There is no automatic retry, replay or chat approval after failure. The role checks
+live scope, task, plan, review, authority, records, status and decisions as applicable
+before retry and again before continuing. Drift, conflicts or missing evidence stop work.
+
+Cancellation, decline and refusal end the decision without a retry offer. For an explanation
+request or typed question, the role explains in chat and ends the turn. It answers further
+questions the same way. Even after a retry, a chat “yes” on the next turn means the role
+must repeat the same form and wait for its answer before dispatch. Only if form support
+was absent before asking can chat settle the decision. Selecting custom
+text alone grants nothing. The typed answer is used verbatim. Required exact-plan
+approvals still apply. Standalone forms stay untimed by the server. Language selection
+keeps its separate single-use pending chat token. After a language explanation, a clear
+chat choice with that token sets only the language. No confirmation form is needed.
+Private diagnostics never allow retry.
+This recovery leaves the underlying cause of intermittent failures unresolved.
 
 ### Private owner form diagnostics (offline prototype)
 
@@ -191,9 +245,8 @@ conflict before future single-task delegation.
 Activate the loop with `fkit_skill` before planning or forms, even after direct selection.
 The driver asks unresolved choices one at a time. For loop forms use the active skill name
 as `shipLoop` in `fkit_ask_owner`. The five-minute limit applies per form step.
-Only absent form support before asking
-allows chat fallback. A cancellation, refusal, timeout or uncertain delivery at either form
-step stops the run. Scope expansion, special permissions, Git and owner-only closure need
+Apply the confirmation recovery rules above only within the same live loop. Repeat all
+resume checks before retry and continuation. Scope expansion, special permissions, Git and owner-only closure need
 separate authority.
 
 The sprint driver checks eligibility, skips vault deliverables and stops on Architect or
@@ -318,7 +371,8 @@ direct Producer session. Otherwise authorized Producer closes continue with the 
 `(agent-closed — not owner-verified)` marker. A separate usable fallback counts with its label.
 Missing or unusable reviews still block delegation, as do other unmet gates.
 
-**After updating, start fresh sessions.** Ship policy `ADR-064/v2` rejects mixed generations.
+**Start a fresh session once to load updated instructions.** Ship policy `ADR-064/v3`
+rejects mixed generations. Subsequent form failures require no restart.
 Never migrate earlier authority. On separately authorized resumption cite the [2026-12-28
 owner ruling](../ai-agents/knowledge-base/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking.md)
 and the specific conflicting clause. For 0557 this includes “owner-only close decision”

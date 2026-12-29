@@ -4,10 +4,10 @@
 0410
 
 ## Sprint
-Backlog
+Sprint 19
 
 ## Priority
-Unscheduled
+2
 
 ## Status
 🔲 Backlog
@@ -210,4 +210,15 @@ boards."* ⛔ **This task touches none of them.** ⚠️ **If it ever proposes t
   the act that created this brief**, and nothing was written to `ai-agents/wiki-vault/`.
 - **Citations here are durable anchors** — heading plus quoted fragment, never `path:NNN` — per
   [`durable-citation-anchors.md`](../../../knowledge-base/conventions/durable-citation-anchors.md).
+
+### Sprint 19 pull from Backlog (2026-12-29)
+
+- **On merit:** as ranked
+- The [owner’s Sprint 19 decision](../../../sprints/sprint-19.md) places this
+  investigation second, after 0568. The first-reply problem has a concrete
+  example. Whether existing rules suffice for longer status replies still
+  needs evidence. This order creates no dependency. Sprint 11 ranks are history.
+- Report what real replies show or why the sample is insufficient. Only if
+  compliant replies still read poorly, put one proposal to the owner with
+  failures and caveats visible. The pull authorizes no style change.
 </content>

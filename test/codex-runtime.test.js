@@ -71,17 +71,27 @@ test('Lead binds a writing intent in project state once through the dispatcher',
   const { root } = project;
   const runId = randomUUID();
   const args = [join(KIT, 'codex/server.mjs'), root, 'lead', '["lead"]', 'interactive', runId,
-    JSON.stringify({ runtime: 'codex', shipPolicy: 'ADR-064/v2' }), JSON.stringify({ kind: 'session', id: runId })];
+    JSON.stringify({ runtime: 'codex', shipPolicy: 'ADR-064/v3' }), JSON.stringify({ kind: 'session', id: runId })];
+  const loop = 'fkit-sprint-ship-loop';
+  for (const shipPolicy of [undefined, 'ADR-064/v2']) {
+    const stale = await ownerSession(t, project, { args: [...args.slice(0, 5), randomUUID(), JSON.stringify({ runtime: 'codex', shipPolicy })] });
+    await stale.finish(stale.start({ name: loop }, 'fkit_skill'), /Missing or mixed/);
+  }
   const session = await ownerSession(t, project, { args });
   const call = (name, body) => session.result(session.start(body, name));
-  assert.ok(!(await call('fkit_skill', { name: 'fkit-sprint-ship-loop' })).isError);
+  assert.ok(!(await call('fkit_skill', { name: loop })).isError);
+  const skill = join(root, '.agents/skills/fkit-plan-task/SKILL.md');
+  const current = readFileSync(skill, 'utf8');
+  writeFileSync(skill, current.replace('ADR-064/v3', 'ADR-064/v2'));
+  await session.finish(session.start({ ...ordinary, shipLoop: loop }, 'fkit_ask_owner'), /Missing or mixed/);
+  writeFileSync(skill, current);
   const task = '9101';
   const folder = 'ai-agents/tasks/backlog/9101-fixture';
   const plan = 'Write a summary.\n';
   const brief = '## ID\n9101\n## Status\n🔄 In progress\n';
   const hash = text => createHash('sha1').update('blob ' + Buffer.byteLength(text) + '\0').update(text).digest('hex');
   const review = 'Plan review: off (--no-plan-review)';
-  const authority = { root: runId, task, attempt: 1, policy: 'ADR-064/v2', folder, plan: hash(plan),
+  const authority = { root: runId, task, attempt: 1, policy: 'ADR-064/v3', folder, plan: hash(plan),
     brief: hash(brief.replace('🔄 In progress', '🔲 Backlog')), review, outcome: review,
     execution: 'Run fixture', channel: 'fixture', utc: '2026-12-25T12:00:00Z', presented: '2026-12-25T12:01:00Z',
     answers: [], basis: 'ADR-064' };
@@ -1246,7 +1256,7 @@ async function ownerSession(t, { root, env }, {
     const { method, id, params } = await next();
     assert.equal(method, 'elicitation/create', JSON.stringify(params));
     assert.equal(params.mode, 'form');
-    return { id, ...params.requestedSchema.properties.answer };
+    return { id, message: params.message, ...params.requestedSchema.properties.answer };
   }
   const accept = (field, answer) => ({ id: field.id, result: { action: 'accept', content: { answer } } });
   const cancel = requestId => ({ method: 'notifications/cancelled', params: { requestId } });
@@ -1259,8 +1269,93 @@ async function ownerSession(t, { root, env }, {
   }
   await result(request('initialize', { capabilities: forms ? { elicitation: { form: {} } } : { elicitation: { url: {} } } }));
   const tools = (await result(request('tools/list'))).tools.map(tool => tool.name);
-  return { server, request, tools, start, send, form, finish, result, accept, cancel, choose, language, runId: args[5] };
+  return { server, request, tools, start, send, next, form, finish, result, accept, cancel, choose, language, runId: args[5] };
 }
+
+test('owner confirmations recover only on a fresh call and isolate stale replies at both steps', { timeout: 10000 }, async t => {
+  const project = fixture(t);
+  const { start, form, send, finish, result, accept, cancel, next, language } = await ownerSession(t, project);
+  const decision = { ...ordinary, options: ['Yes', 'No', ordinary.explanation] };
+  const ask = () => start(decision, 'fkit_ask_owner');
+  const ids = new Set();
+  async function field(menu) {
+    const item = await form();
+    assert.equal(item.message, decision.question);
+    assert.equal(ids.has(item.id), false);
+    ids.add(item.id);
+    assert.deepEqual(item.enum, menu ? [...decision.options, 'Write another answer'] : undefined);
+    return item;
+  }
+  async function open(custom) {
+    const id = ask();
+    const menu = await field(true);
+    if (!custom) return [id, menu];
+    send(accept(menu, menu.enum.at(-1)));
+    return [id, await field(false)];
+  }
+  for (const custom of [false, true]) {
+    for (const failure of ['rpc', 'envelope', 'action', 'answer']) {
+      const [id, step] = await open(custom);
+      await finish(ask(), /still active/);
+      await language(formChoice, /still active/);
+      const reply = {
+        rpc: { error: { code: -32603, message: 'private fixture' } },
+        envelope: { jsonrpc: 'invalid', result: { action: 'accept', content: { answer: 'Yes' } } },
+        action: { result: { action: 'private fixture' } },
+        answer: accept(step, custom ? '   ' : 'private fixture'),
+      }[failure];
+      send({ id: step.id, ...reply });
+      if (failure === 'envelope') assert.deepEqual(await next(), { jsonrpc: '2.0', ...cancel(step.id) });
+      const response = await result(id);
+      assert.equal(response.isError, true);
+      const text = response.content[0].text;
+      assert.match(text, /No answer or approval/);
+      assert.match(text, /explicit request/);
+      assert.doesNotMatch(text, /private fixture|Proceed\?|pending|receipt/);
+    }
+    const stale = [...ids].map(id => accept({ id }, 'Yes'));
+    const [id, step] = await open(custom);
+    const answer = custom ? '  Exact answer\n' : 'No';
+    send(...stale, accept(step, answer));
+    const actual = await finish(id);
+    assert.equal(actual.answered, true);
+    assert.equal(custom ? actual.comment : actual.answer, answer);
+    if (custom) assert.equal(actual.kind, 'custom');
+    await language({ operation: 'save', pending: step.id, language: 'ru' }, /No matching/);
+    for (const action of ['cancel', 'decline']) {
+      const [call, item] = await open(custom);
+      send({ id: item.id, result: { action } });
+      const stopped = await finish(call);
+      assert.equal(stopped.action, action);
+      assert.equal(stopped.answered, false);
+      assert.doesNotMatch(stopped.instruction, /retry|reopen/i);
+    }
+    const [call, item] = await open(custom);
+    send(cancel(call));
+    assert.deepEqual(await next(), { jsonrpc: '2.0', ...cancel(item.id) });
+    await finish(call, /canceled/);
+  }
+  const languageId = start(formChoice);
+  const first = await form();
+  await finish(ask(), /still active/);
+  send(accept(first, first.enum.at(-1)));
+  const second = await form();
+  await finish(ask(), /still active/);
+  send({ id: second.id, error: { code: -32603, message: 'fixture failure' } });
+  const { pending } = await finish(languageId);
+  assert.ok(pending);
+  const [id, menu] = await open(false);
+  await language(formChoice, /still active/);
+  send(accept(menu, ordinary.explanation));
+  const explanation = await finish(id);
+  assert.equal(explanation.kind, 'explain');
+  assert.equal(explanation.answered, false);
+  const save = { operation: 'save', pending, language: 'ru' };
+  assert.equal((await language(save)).language, 'ru');
+  await language(save, /No matching/);
+  const unsupported = await ownerSession(t, project, { forms: false });
+  await unsupported.finish(unsupported.start(decision, 'fkit_ask_owner'), /does not advertise MCP form support/);
+});
 
 function languageContracts() {
   test('Codex setup preserves owner records, installs every registered procedure, and selects scoped roles', checkSetup);
@@ -1593,7 +1688,7 @@ if (args[0] !== '--version') require('node:fs').appendFileSync('calls.jsonl', JS
 
   test('language cancellation and supersession cannot create form or chat authority', { timeout: 10000 }, async t => {
     const project = fixture(t);
-    const { start, form, send, finish, accept, cancel, language, choose } = await ownerSession(t, project);
+    const { start, form, send, finish, accept, cancel, next, language, choose } = await ownerSession(t, project);
     const selected = await choose(formChoice.russian);
     await language({ operation: 'save', receipt: selected.receipt });
     const pending = (await choose(ruChoice.explanation, undefined, ruChoice)).pending;
@@ -1626,15 +1721,38 @@ if (args[0] !== '--version') require('node:fs').appendFileSync('calls.jsonl', JS
       }
       await finish(id, /cancel/);
     }
-    const older = start(ruChoice);
-    const original = await form();
-    const newer = start(ruChoice);
-    const latest = await form();
-    send(cancel(newer), accept(original, ruChoice.english), accept(latest, ruChoice.english));
-    await finish(older, /superseded/);
-    await finish(newer, /cancel/);
-    await language({ operation: 'save', receipt: original.id }, /No matching/);
-    await language({ operation: 'save', pending: latest.id, language: 'en' }, /No matching/);
+    for (const custom of [false, true]) {
+      async function step() {
+        const menu = await form();
+        if (!custom) return menu;
+        send(accept(menu, menu.enum.at(-1)));
+        return form();
+      }
+      const older = start(ruChoice);
+      const original = await step();
+      const newer = start(ruChoice);
+      assert.deepEqual(await next(), { jsonrpc: '2.0', ...cancel(original.id) });
+      const menu = await form();
+      await finish(older, /superseded/);
+      if (custom) send(accept(menu, menu.enum.at(-1)));
+      const latest = custom ? await form() : menu;
+      await finish(start(ordinary, 'fkit_ask_owner'), /still active/);
+      send(cancel(newer), accept(original, ruChoice.english), accept(latest, ruChoice.english));
+      assert.deepEqual(await next(), { jsonrpc: '2.0', ...cancel(latest.id) });
+      await finish(newer, /cancel/);
+      await language({ operation: 'save', receipt: original.id }, /No matching/);
+      await language({ operation: 'save', pending: latest.id, language: 'en' }, /No matching/);
+
+      const malformed = start(ruChoice);
+      const invalid = await step();
+      send({ ...accept(invalid, ruChoice.english), jsonrpc: 'invalid' });
+      assert.deepEqual(await next(), { jsonrpc: '2.0', ...cancel(invalid.id) });
+      await finish(malformed, /Invalid owner response/);
+      const confirmation = start(ordinary, 'fkit_ask_owner');
+      const fresh = await form();
+      send(accept(invalid, ruChoice.english), accept(fresh, 'Yes'));
+      assert.equal((await finish(confirmation)).answer, 'Yes');
+    }
     assert.equal((await language({ operation: 'read' })).active, 'ru');
     assert.deepEqual(savedLanguage(project.root), record('ru'));
   });
