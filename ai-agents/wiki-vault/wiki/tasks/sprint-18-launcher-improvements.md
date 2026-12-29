@@ -1,8 +1,8 @@
 # Sprint 18 — Launcher improvements
 
-**Source**: `ai-agents/sprints/sprint-18.md`
-**Status**: in-progress
-**Sprint/Tag**: Sprint 18 · opened 2026-12-25
+**Source**: `ai-agents/sprints/done/sprint-18.md`
+**Status**: done
+**Sprint/Tag**: Sprint 18 · opened 2026-12-25 · closed 2026-12-29
 
 ## Goal
 
@@ -16,10 +16,18 @@ On 2026-12-26 the owner requeued `0555` and `0382`, retaining prior work, first 
 
 ## Outcome
 
-The board remains in progress with one task done, `0564` (agent-closed — not owner-verified). The four backlog tasks are ordered by dependency first, then rank — `0565`, `0555`, `0382`, `0144`. Earlier verification permissions do not cover `0565`. Sprint 19 records the Sprint 18 loop as stopped.
+**Closed 2026-12-29 by `/fkit-sprint-done`. All five tasks and the sprint are Done (agent-closed — not owner-verified).** No sprint is active as of closure. Sprint 19 remains in Backlog. Its earlier stop note records the planning context. No approval, verification permission or authority for live diagnostics carries over.
+
+🟡 Partial review ⚠️ [NOT model-diverse — INCOMPLETE] Lead reported shared `gpt-6.3-astra` on `0144`, `0382`, `0555` and `0565`. Both code review passes for each of `0144` and `0382` were usable, reasoning only, clean and closed out. Under ADR-065 shared models alone require a warning. All other gates stand. The owner separately authorized agent closure of `0564` with its historical partial review.
+
+The fixture repair cleared the earlier stop. Bare interactive Codex launches now default to Lead. The two regression checks cover explicit Coder and rejected team arguments. Lead reported `0144` default `npm test` at 1,060 passed, 0 failed and 1 optional skip in 136.93 seconds under load. That exceeds 120 seconds. The idle-Mac budget and CI remain unverified. The original Claude coverage gaps remain open.
 
 ## Related
 
+- [[tasks/launch-lead-directly-with-bare-fkit]]
+- [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
 - [[tasks/investigate-lead-board-response-order]]
+- [[tasks/stabilize-the-lead-board-lookup-timing-fixture]]
 - [[tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
 - [[tasks/sprint-19-clear-instructions-for-the-owner]]

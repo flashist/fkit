@@ -1,10 +1,13 @@
 # Install, Launcher & Self-Update
 
 **Layer**: shared
-**Key files**: `install.sh`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `bin/release.mjs`, `VERSION`, `package.json`, `RELEASING.md` *(added 2026-08-13 by the `0258` resync — the maintainer-facing release procedure, which did not exist when this line was last written)*
+**Key files**: `bin/fkit`, `codex/fkit.mjs`, `install.sh`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `bin/release.mjs`, `VERSION`, `package.json`, `RELEASING.md` *(added 2026-08-13 by the `0258` resync — the maintainer-facing release procedure, which did not exist when this line was last written)*
 
 ## Summary
-How fkit gets onto a machine and stays current. `curl … install.sh | sh` installs **only `claude/`** into `~/.local/share/fkit/` plus a thin `~/.local/bin/fkit` launcher. Running `fkit` in any project scaffolds that project, runs preflight, and execs a role-locked Claude Code session.
+
+**Public Codex path, 2026-12-29.** `bin/fkit` uses `codex/fkit.mjs`. Bare interactive launch opens Lead without a picker after any required intake and successful initialization. Explicit roles skip intake. A wrapper such as `fkit-codex` inherits this behavior when it forwards to that revision. Sprint 18 established no machine-wide installation or update guarantee.
+
+**Claude installation and menu history.** How fkit gets onto a machine and stays current. `curl … install.sh | sh` installs **only `claude/`** into `~/.local/share/fkit/` plus a thin `~/.local/bin/fkit` launcher. Running `fkit` in any project scaffolds that project, runs preflight, and execs a role-locked Claude Code session.
 
 **fkit opens no ports, exposes no API, and stores no data outside the project's own files.** Every network call is optional, time-boxed to 5 s, and silent on failure — offline `fkit` must cost nothing and print nothing.
 
@@ -241,6 +244,8 @@ When setup fails, the launcher refuses (exit 1) unless a **readable regular** `f
 - **The exec bit does not survive install for anything but two hardcoded filenames.** Any *other* shipped script rides a tarball + `cp -R` chain that does not guarantee the bit — an **umask-dependent break that reproduces on nobody's dev machine**. Hence [[decisions/adr-017-skills-may-ship-executables-invoked-via-bash-not-the-exec-bit]]: shipped skill executables are invoked `bash <path>`, **never `./<path>`**, and the installer is not touched.
 
 ## Related
+
+- [[tasks/launch-lead-directly-with-bare-fkit]]
 - [[systems/fkit]]
 - [[systems/role-locked-sessions]]
 - [[systems/launch-convergence-and-init]]

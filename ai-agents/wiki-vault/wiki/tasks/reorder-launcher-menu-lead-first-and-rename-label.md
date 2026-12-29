@@ -35,7 +35,12 @@ As written, the brief required the `team` / `"team room"` word aliases be **kept
 
 ⚠️ **A residual of this task later proved false.** Its accepted-residual text claims `team`/`team room` still work as menu picks *"exactly as before this task"* — but the menu arm is `1|lead)`, and the launcher's own comment agrees with the code. The owner ruled 2026-07-26: **the text is wrong, the code is right — no launcher change**; the correction is docs-only, still-open work.
 
+**Sprint 18 follow-up, 2026-12-29.** The Lead-first menu describes Claude. Bare Codex now opens Lead without a menu. Its retired-command checks expect exit 1 and no session. Claude exit-2 coverage remains open.
+
 ## Related
+
+- [[tasks/launch-lead-directly-with-bare-fkit]]
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
 - [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]] — why lead belongs first
 - [[tasks/retire-team-room-in-docs-and-agent-definitions]] — the prose half, shipped alongside
 - [[tasks/update-launcher-menu-help-for-conductor]] — the earlier description-only pass

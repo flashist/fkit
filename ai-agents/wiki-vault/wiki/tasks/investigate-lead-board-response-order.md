@@ -16,8 +16,13 @@ The investigation called for comparing the waiting signal, ping dispatch, expiry
 
 ## Outcome
 
-Done (agent-closed — not owner-verified). The brief leaves the suite cause open and gives no final diagnosis. The board assigns fixture repair to `0565`, which still blocks `0555`, `0382` and `0144`.
+Done (agent-closed — not owner-verified). The brief leaves the suite cause open and gives no final diagnosis. The owner explicitly authorized agent closure with a partial review. The subsequent trace and test-only repair belong to `0565`. All three dependent launcher tasks have since closed.
 
 ## Related
 
+- [[tasks/stabilize-the-lead-board-lookup-timing-fixture]]
+- [[tasks/launch-lead-directly-with-bare-fkit]]
+- [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
+- [[systems/testing-and-verification]]
 - [[tasks/sprint-18-launcher-improvements]]

@@ -17,7 +17,7 @@ fkit-coder
 
 ## Context
 
-The [0555 worklog](../../backlog/0555-launch-lead-directly-with-bare-fkit/worklog.md) records two
+The [0555 worklog](../../done/0555-launch-lead-directly-with-bare-fkit/worklog.md) records two
 suite failures and an isolated pass for “Lead board lookup is scoped, disposable and
 single-use across MCP calls”. The owner retained the offline Claude launch check (R1).
 
@@ -55,8 +55,8 @@ expansion. Keep R1 and the existing assertions intact.
 ## Notes
 
 - **Depends on:** nothing
-- **Blocks:** [0555](../../backlog/0555-launch-lead-directly-with-bare-fkit/brief.md), [0382](../../backlog/0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md), [0144](../../backlog/0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md)
-- [Sprint 18 ruling](../../../sprints/sprint-18.md) places this investigation first.
+- **Blocks:** [0555](../../done/0555-launch-lead-directly-with-bare-fkit/brief.md), [0382](../../done/0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md), [0144](../../done/0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md)
+- [Sprint 18 ruling](../../../sprints/done/sprint-18.md) places this investigation first.
   Review findings with the owner before scoping any repair.
 - [ADR-057](../../../knowledge-base/decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only.md)
   governs test scope and timing.

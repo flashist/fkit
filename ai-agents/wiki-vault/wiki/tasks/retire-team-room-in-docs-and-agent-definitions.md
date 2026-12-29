@@ -33,7 +33,11 @@ Carry the owner's project-wide "team room" retirement everywhere outside the lau
 
 ⚠️ **The wiki vault still carried the retired phrasing until this sync** — [[systems/fkit]] described *"a 'team room' lead"* and *"The **team room** (menu 7). Routes; **does no work**"*, the latter also asserting a stance ADR-031 reversed. **Corrected in this ingest.** Two historical task pages retain "team room" as point-in-time description of past launcher behaviour, which is correct and left intact.
 
+**Sprint 18 follow-up, 2026-12-29.** Follow-up `0144` closed for Codex only. The original Claude rejection check remains uncovered.
+
 ## Related
+
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
 - [[tasks/reorder-launcher-menu-lead-first-and-rename-label]] — the launcher half; soft dependency, shipped together
 - [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]] — the stance behind the rename
 - [[decisions/adr-010-role-locked-sessions-and-skill-lockdown]] — deliberately untouched; awaiting an owner-ruled dated correction note

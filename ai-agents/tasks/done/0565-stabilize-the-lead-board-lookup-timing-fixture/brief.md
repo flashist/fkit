@@ -10,7 +10,7 @@ Sprint 18
 5
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -59,8 +59,8 @@ prove-red cases, permanent diagnostics or unrelated repairs.
 ## Notes
 
 - **Depends on:** nothing
-- **Blocks:** [0555](../0555-launch-lead-directly-with-bare-fkit/brief.md), [0382](../0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md), [0144](../0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md)
-- [Sprint 18 ruling](../../../sprints/sprint-18.md) puts this repair first.
+- **Blocks:** [0555](../../done/0555-launch-lead-directly-with-bare-fkit/brief.md), [0382](../../done/0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md), [0144](../../done/0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md)
+- [Sprint 18 ruling](../../../sprints/done/sprint-18.md) puts this repair first.
   Earlier listener and terminal permission covered 0555, 0382 and 0144 only.
   Temporary tracing was specific to 0555. Neither permission carries over to 0565.
 - [ADR-057 §§D2–D3, D10](../../../knowledge-base/decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only.md)

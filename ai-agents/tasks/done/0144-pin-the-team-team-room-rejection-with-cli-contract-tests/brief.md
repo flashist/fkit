@@ -10,7 +10,7 @@ Sprint 18
 3
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -48,15 +48,15 @@ for each invocation. Pass `team` and `room` as separate arguments in the second 
 
 ## Notes
 
-- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
+- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../../done/0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
 - **Blocks:** nothing
 - On 2026-08-03 the owner ruled via `AskUserQuestion` in a Lead session to keep
   [0146](../../done/0146-correct-the-false-menu-pick-claim-in-0139s-accepted-residual/brief.md)
   separate. [Sprint 2](../../../sprints/done/sprint-2.md) moved the two briefs to Backlog
   separately. The historical record correction stays outside this task.
-- [0145](../0145-pty-driven-menu-pick-coverage-for-the-launcher/brief.md) covers the Claude
+- [0145](../../backlog/0145-pty-driven-menu-pick-coverage-for-the-launcher/brief.md) covers the Claude
   menu separately and stays unscheduled. Its reference to 0144 predates the Codex decision.
-- The [Sprint 18 planning decision](../../../sprints/sprint-18.md) of 2026-12-25 retargets
+- The [Sprint 18 planning decision](../../../sprints/done/sprint-18.md) of 2026-12-25 retargets
   this task to Codex only. Keep both launchers unchanged.
 - [ADR-057 §§D2–D3, D10](../../../knowledge-base/decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only.md)
   applies. No new test files, prove-red cases or mutations. Default `npm test` must pass

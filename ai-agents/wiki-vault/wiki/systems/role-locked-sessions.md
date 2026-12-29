@@ -4,7 +4,10 @@
 **Key files**: `codex/server.mjs`, `codex/fkit.mjs`, `claude/skills-for-role.sh` (`skills_for_role()` — the single source of truth), `claude/fkit-claude.sh` (`build_settings()`), `claude/skill-ownership-hook.sh` (the `PreToolUse` skill-ownership gate), `claude/agents/fkit-*.md`, `.fkit/settings/<role>.json`
 
 ## Summary
-Every fkit session is pinned to exactly one role. `fkit <role>` launches `claude --agent fkit-<role>` with generated `--settings`, so the session gets that role's system prompt and **only its own `/fkit-*` skills** — every other fkit skill is denied. *(Until 2026-07-18 the lock also carried a per-role **tool allowlist**; ADR-022 relaxed that half — see below.)*
+
+**Codex role selection, 2026-12-29.** Bare interactive launch defaults to Lead. An explicit `fkit coder` on a fresh project bypasses intake and opens one Coder session. The Codex check observes the role, its chain and its instructions.
+
+**Claude role lock.** Every fkit session is pinned to exactly one role. `fkit <role>` launches `claude --agent fkit-<role>` with generated `--settings`, so the session gets that role's system prompt and **only its own `/fkit-*` skills** — every other fkit skill is denied. *(Until 2026-07-18 the lock also carried a per-role **tool allowlist**; ADR-022 relaxed that half — see below.)*
 
 This is what makes *"the coder cannot run the reviewer's procedure"* a **fact rather than a request**. It replaced an earlier model where a single lead session "wore hats" — which was prompt-enforced, and therefore exactly as strong as the model's willingness to comply.
 
@@ -108,6 +111,8 @@ The ADR's own honesty clause is the thing to read: **prevention is gone, and the
 - **`disableAllHooks` is a single point of failure** for the whole gate now that enforcement is entirely hook-based — accepted, because it needs the operator's own settings (the same actor the hook serves).
 
 ## Related
+
+- [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
 - [[systems/fkit]]
 - [[decisions/adr-010-role-locked-sessions-and-skill-lockdown]]
 - [[decisions/adr-012-skill-lockdown-is-session-scoped-frontmatter-dropped]]

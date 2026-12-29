@@ -14,7 +14,7 @@ The owner requested placement in the next sprint. Its only row, `0568`, belongs 
 
 ## Outcome
 
-Planning only. No other task waits on this placement. The Sprint 18 loop stays stopped, and no approval or verification permission carries over.
+Planning only. No other task waits on this placement. The 2026-12-27 instruction to keep the stopped Sprint 18 loop separate predates its 2026-12-29 closure. Sprint 19 remains in Backlog. No approval or verification permission carries over.
 
 ## Related
 

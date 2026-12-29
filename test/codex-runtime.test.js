@@ -1303,6 +1303,32 @@ exec /bin/bash "$@"
     assert.match(args.find(arg => arg.startsWith('developer_instructions=')), /The fixed role is coder, running on codex\./);
   });
 
+  test('Codex rejects retired team commands without opening a session', async t => {
+    const { root, open } = interactiveFixture(t);
+    const log = join(root, 'sessions.log');
+    writeFileSync(workerExecutable(root), `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args.length === 2 && args[0] === 'login' && args[1] === 'status') process.exit(0);
+if (args.length === 1 && args[0] === '--version') console.log('codex-cli 0.175.0');
+else require('node:fs').appendFileSync(${JSON.stringify(log)}, 'session');
+`);
+
+    const control = await open('coder');
+    assert.equal(control.status, 0, control.stderr);
+    assert.equal(readFileSync(log, 'utf8'), 'session');
+    writeFileSync(join(root, 'ai-agents/knowledge-base/PROJECT.md'), '# Initialized');
+
+    for (const argv of [['team'], ['team', 'room']]) {
+      await t.test(`fkit ${argv.join(' ')}`, async () => {
+        writeFileSync(log, '');
+        const result = await open(...argv);
+        assert.equal(readFileSync(log).length, 0);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /^fkit-codex: Unknown role or command: team$/m);
+      });
+    }
+  });
+
   test('local installation includes language storage and procedure and rejects incomplete packages', t => {
     const { root, env } = fixture(t);
     const share = join(realpathSync(root), 'share');

@@ -1,0 +1,11 @@
+# 0565 — Validate existing Lead board lookup isolation, attempt 4
+
+1. Build rechecks the ADR-064/v2 binding, release, Sprint 18 row, brief and dependencies. Preserve earlier work and records. No source edits. Stop on drift. Require test/codex-runtime.test.js blob 8a9753fb0ab92cc99221f35b890a95d1de492a59 before and after Verify.
+2. Check one file-scope registration immediately after Codex role sessions. In memory only, replace the span from the Lead writing-intent test through the last shared.content assertion with its c393891 counterpart. Require attempt 2 blob 2b3b634419a384b344cd9697526727a6d176dd71. Move only the registration back to the end of Board settings with original spacing. Require starting blob 84d5e74be78af7120819de93a66b32acd07339b0. Check scoped whitespace. Preserve policy tests, R1, 0382, name, 30000 ms timeout, boardLinkTransport, deadlines and strict assertions.
+3. Confirm serial top-level scheduling. Synchronous launches and Stop hooks in the concurrent suite finish before lookup. Later cases wait. OS delays can still leave a stale marker. Order alone cannot prove exact ping timing.
+4. Require fresh owner permission for Verify alone to run each command once outside the sandbox for local loopback listeners only, separately and untraced. No inherited or extra terminal rights, live diagnostics, retries, new tests, mutations or unrelated repairs.
+   - `node --test --test-name-pattern='Lead board lookup' test/codex-runtime.test.js`
+   - `node --test test/codex-runtime.test.js`
+   - `npm test`
+5. Require all three to pass with lookup once each and R1 and 0382 passing in both full runs. Check scoped, disposable, single-use access. After the waiting marker require ping 4 as next reply ahead of lookup 3 in cancel, kill and timeout. Kill the server after 4 in kill mode. Only cancel and natural timeout require empty 3 then successful ping 5. Require child and supervisor exits in all modes.
+6. Record exit, pass/fail/skip counts, wall time, machine and load per run. Flag failures, skips, access limits, overruns and unverified checks including CI. Serialization may cost time. Assess the 120 s npm test budget separately on an idle Mac or mark it unverified. Skip unrelated release and prove-red lanes per CONTRIBUTING and ADR-057. Require fresh independent two-pass code review of the isolated move even with a clean file.

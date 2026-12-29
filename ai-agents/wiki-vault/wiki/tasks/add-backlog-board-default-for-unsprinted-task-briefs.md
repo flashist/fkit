@@ -37,13 +37,17 @@ The board records [[tasks/delta-ingest-the-closed-task-backlog-bounded-out-of-sw
 
 ### Backlog board update, 2026-12-17
 
-Ten moved rows now point to `ai-agents/sprints/done/sprint-12.md`. The board also gained `0555`, an unranked proposal for bare `fkit` to launch Lead directly. The row is still in Backlog.
+Ten moved rows now point to `ai-agents/sprints/done/sprint-12.md`. The board also gained `0555`, an unranked proposal for bare `fkit` to launch Lead directly. At that date the row was still in Backlog.
 
 ### Backlog board update, 2026-12-28
 
-The move markers for `0555`, `0382` and `0144` now point to [[tasks/sprint-18-launcher-improvements]]. Its addenda give the current dependencies. The markers preserve the original placement.
+The move markers for `0555`, `0382` and `0144` now point to [[tasks/sprint-18-launcher-improvements]]. Its addenda record the dependencies at the time. The markers preserve the original placement.
 
 Of five new unranked rows, [[tasks/add-private-live-diagnostics-for-codex-owner-forms]] (`0569`) closed in place (agent-closed — not owner-verified). Delivery investigation `0566`, stale replies `0567`, safe activation `0570` and review warnings `0571` remain in Backlog. ADR-065 records the policy decision for `0571` without closing that task.
+
+### Backlog board update, 2026-12-29
+
+The three move markers now point to `ai-agents/sprints/done/sprint-18.md` and the done briefs for `0555` (P1), `0382` (P2) and `0144` (P3). Their original dependency text reflects placement. The archived board records the later investigation and repair. Sprint 18 closed 5/5 (agent-closed — not owner-verified). No sprint is active. Sprint 19 remains in Backlog.
 
 ## Related
 - [[tasks/report-backlog-board-in-fkit-status-on-request-only]] — task 68, the status read-side; depends on this board's format

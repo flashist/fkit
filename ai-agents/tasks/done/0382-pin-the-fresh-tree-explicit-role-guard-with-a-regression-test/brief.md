@@ -10,7 +10,7 @@ Sprint 18
 2
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -19,7 +19,7 @@ fkit-coder
 
 On a fresh project, an explicit `fkit coder` must honor the requested role. Only a bare
 interactive launch should trigger fresh-project intake. Changing the default launch in
-[0555](../0555-launch-lead-directly-with-bare-fkit/brief.md) must preserve that distinction.
+[0555](../../done/0555-launch-lead-directly-with-bare-fkit/brief.md) must preserve that distinction.
 
 **Origin.** [0379's review](../../done/0379-start-the-lead-session-not-the-producer-after-a-fresh-projects-cold-start/review.md)
 found the pre-existing Claude coverage gap in round 1 (R3). The explicit-role path was
@@ -51,9 +51,9 @@ Codex runtime and successful setup and preflight.
 
 ## Notes
 
-- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
+- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../../done/0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
 - **Blocks:** nothing
-- The [Sprint 18 planning decision](../../../sprints/sprint-18.md) of 2026-12-25 retargets
+- The [Sprint 18 planning decision](../../../sprints/done/sprint-18.md) of 2026-12-25 retargets
   this task to Codex only. Keep both launchers unchanged.
 - [ADR-057 §§D2–D3, D10](../../../knowledge-base/decisions/adr-057-fkits-tests-cover-shipped-script-behaviour-only.md)
   applies. No new test files, prove-red cases or mutations. Default `npm test` must pass

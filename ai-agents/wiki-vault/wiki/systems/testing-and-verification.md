@@ -18,6 +18,10 @@
 
 ## Summary
 
+**Sprint 18 · 2026-12-29.** In `test/codex-runtime.test.js`, a fresh explicit Coder launch must open one Coder session without intake. Both retired team commands must exit 1 with zero sessions. Neither check covers the original Claude path. The Lead board lookup case now runs outside the concurrent group so sibling work cannot delay its ping past expiry. The strict response order still applies.
+
+Lead reported the default suite for `0144` at 1,060 passes, zero failures and one optional skip in 136.93 seconds under load. This exceeded the 120-second target. Idle-Mac timing and CI remain unverified. The code reviews for `0144` and `0382` were reasoning only.
+
 How fkit checks itself. For most of its life the answer was **nothing** — no CI, no test suite, no `.github/`. The only automated check was `omnigent/validate-bundles.sh`, which validated *Omnigent bundle structure* and correctly died with the runtime it checked ([[decisions/adr-003-ci-runs-validate-bundles]]).
 
 Sprint 2 closed the largest part of that gap with a **launcher-contract suite** ([[tasks/add-launcher-contract-smoke-script]]), governed by [[decisions/adr-014-how-fkit-tests-itself]]. It is deliberately small, deliberately black-box, and deliberately incapable of reaching a consuming project.
@@ -229,6 +233,11 @@ closing.**
   > ⚠️ **And this page is where the tester's own limit is recorded:** per [[decisions/adr-012-skill-lockdown-is-session-scoped-frontmatter-dropped]] a tester **subagent cannot verify fkit's session lockdown** — it inherits the caller's overrides and would green the caller's settings. **On fkit's single most important invariant, an agent is strictly worse than a script.**
 
 ## Related
+
+- [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
+- [[tasks/investigate-lead-board-response-order]]
+- [[tasks/stabilize-the-lead-board-lookup-timing-fixture]]
 - [[tasks/build-deterministic-dashboard-script-for-fkit-status]]
 - [[tasks/implement-pretooluse-skill-ownership-hook]]
 - [[decisions/adr-014-how-fkit-tests-itself]]

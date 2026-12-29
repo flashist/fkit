@@ -5011,3 +5011,21 @@ Task 0380: partial — not ready to close
   - `ai-agents/tasks/done/0563-proceed-after-planning-unless-the-owner-must-decide/brief.md`
 - Targeted lint: 4 pages created, 4 updated. Each indexed once. All 310 distinct outgoing links across those pages resolve to 243 indexed targets with backlinks. Incoming links checked too.
 - Evidence limits: The 0564 brief leaves the suite cause open. The 0569 brief gives no final test results or live authority. ADR-065 preserves independent limits. Runtime adoption and deployment were not tested.
+
+## 2026-12-29 — ingest
+- Committed sync: e507b0fd171b90d92501984f647a67576faa2ca2 → HEAD (ac56f51c53552a9e29dc7535a4eaaede32472580). No changed non-vault sources. Watermark unchanged.
+- Separate working-tree ingest: 9 sources, 4 pages created and 13 updated. The Sprint 18 archive supersedes the open path recorded on 2026-12-28. No sprint active. Sprint 19 remains in Backlog.
+- Ingested: `ai-agents/sprints/done/sprint-18.md` → updated [[wiki/tasks/sprint-18-launcher-improvements]]
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
+- Ingested: `ai-agents/sprints/done/sprint-2.md` → updated [[wiki/tasks/sprint-2-remove-omnigent]]
+- Ingested: `ai-agents/sprints/sprint-19.md` → updated [[wiki/tasks/sprint-19-clear-instructions-for-the-owner]]
+- Ingested: `ai-agents/tasks/done/0555-launch-lead-directly-with-bare-fkit/brief.md` → created [[wiki/tasks/launch-lead-directly-with-bare-fkit]]
+- Ingested: `ai-agents/tasks/done/0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md` → created [[wiki/tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
+- Ingested: `ai-agents/tasks/done/0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md` → created [[wiki/tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
+- Ingested: `ai-agents/tasks/done/0564-investigate-lead-board-response-order/brief.md` → updated [[wiki/tasks/investigate-lead-board-response-order]]
+- Ingested: `ai-agents/tasks/done/0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md` → created [[wiki/tasks/stabilize-the-lead-board-lookup-timing-fixture]]
+- Launcher and testing context: updated [[wiki/systems/fkit]], [[wiki/systems/install-and-self-update]], [[wiki/systems/role-locked-sessions]], [[wiki/systems/testing-and-verification]].
+- Historical scope and backlinks: updated [[wiki/tasks/reorder-launcher-menu-lead-first-and-rename-label]], [[wiki/tasks/retire-team-room-in-docs-and-agent-definitions]], [[wiki/tasks/pressing-enter-at-the-role-menu-should-open-the-lead]], [[wiki/tasks/start-the-lead-session-not-the-producer-after-a-fresh-projects-cold-start]].
+- Sprint and all five tasks (agent-closed — not owner-verified). 🟡 Partial review ⚠️ [NOT model-diverse — INCOMPLETE] Lead reported shared `gpt-6.3-astra` on 0144, 0382, 0555 and 0565. ADR-065 warning only. Historical partial review on 0564 with explicit owner authority for agent closure.
+- Lead reported 0144 default tests at 1,060 passed, 0 failed, 1 optional skip in 136.93 seconds under load. Idle-Mac budget, CI and original Claude coverage remain open. No live-use authority or installation verification.
+- Targeted checks: all 17 pages indexed once. 762 outgoing links resolve to 333 indexed pages. Incoming and outgoing links reciprocal. Board and brief references checked for the closure.

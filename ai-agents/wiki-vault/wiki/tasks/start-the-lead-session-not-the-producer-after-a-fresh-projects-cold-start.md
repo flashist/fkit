@@ -48,7 +48,11 @@ the initiation runs.
 
 - **Depends on:** nothing.
 
+**Sprint 18 follow-up, 2026-12-29.** Follow-up `0382` closed for explicit Codex Coder only. The original Claude guard still lacks regression coverage.
+
 ## Related
+
+- [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
 - [[tasks/sprint-7-stop-manufacturing-record-repair-rows]] — the board this row sits on
 - [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]] — the authority for the change,
   and the source of the legal spawn shape

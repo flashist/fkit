@@ -10,7 +10,7 @@ Sprint 18
 1
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-coder
@@ -52,6 +52,6 @@ legacy `fkit` command and local wrapper files are outside this task.
 
 ## Notes
 
-- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
+- **Depends on:** [0564](../../done/0564-investigate-lead-board-response-order/brief.md), [0565](../../done/0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md)
 - **Blocks:** nothing
 - Only the default role choice changes. Keep explicit role selection available.

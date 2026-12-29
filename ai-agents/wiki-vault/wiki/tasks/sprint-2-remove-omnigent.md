@@ -104,6 +104,8 @@ The owner reverted the `full` switch — *"there should be 1 version of the outp
 - **The `.fkit/` orphan-cleanup consent model → announce-only** (2026-07-17), unblocking task 36.
 
 ## Outcome
+
+**2026-12-29 link update.** Both references to `0144` now point to its done brief. The P134 move to Backlog records the original Claude request. Sprint 18 closed the retargeted Codex check only. The Claude exit-2 and zero-session gap remains open.
 > ✅ **CURRENT COUNT — 2026-08-06: `138 done · 1 backlog · 5 cancelled · 45 moved — of 189`.** Re-derived from `bash claude/skills/fkit-status/dashboard.sh ai-agents/sprints/sprint-2.md`, **zero drift records**. The 2026-08-03 reading below is left byte-identical as the record of that day. *(Dated note 2026-08-07: this was the last pre-rollover reading — the same day the board was archived and its `1 backlog` row, `0222`, moved to Sprint 3. The closure banner at the top of this page carries the final disposition; the path in the command above is the pre-archival one.)*
 >
 > **The 2026-08-04/05 `/fkit-sprint-ship-loop` run shipped SIX rows** — `0167`, `0190`, `0191`, `0200`, `0203`, `0208` — and **filed eleven new briefs** (`0218`–`0228`), of which **one** (`0222`, the ADR-038 record) took a Sprint 2 row and the rest went to the Backlog board. **Total grew 188 → 189; done grew 132 → 138.**
@@ -221,6 +223,8 @@ Six rows, one theme: **what the driver does when the thing it spawned does not c
 Its sibling: **a count of a *semantic* rule cannot be established by grepping one of its phrasings.** Both are now standing rules in `conventions/evidence-before-assertion.md` ([[tasks/stop-agents-asserting-unchecked-repo-state]]).
 
 ## Related
+
+- [[tasks/pin-the-team-team-room-rejection-with-cli-contract-tests]]
 - [[tasks/sprint-3-close-the-rank-integrity-loop]] — the successor board, opened by the 2026-08-06 rollover
 - [[tasks/decide-whether-sprint-2-rolls-over-to-a-fresh-board]] — task `0185`, the rollover decision and its execution
 - [[tasks/sprint-1-ship-the-onboarding-sequence]]

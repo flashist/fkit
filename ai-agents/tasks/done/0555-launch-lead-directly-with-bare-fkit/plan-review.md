@@ -168,3 +168,89 @@ Review outcome: Reviewed (partial)
 Final pass: architect 0b539cb45833aafa3629341ff017417ae872a3b3 APPROVE
 Final pass: producer 0b539cb45833aafa3629341ff017417ae872a3b3 APPROVE
 Final pass: adversarial-reviewer 0b539cb45833aafa3629341ff017417ae872a3b3 completed
+
+## Attempt 2 — 2026-12-28
+
+===PLAN-REVIEW RECORD BEGIN===
+Switch line: Plan review: on — the default for fkit-sprint-ship-loop runs (owner ruling 2026-10-24, ADR-059), run ai-agents/sprints/sprint-18.md started 2026-12-28T12:56:23Z
+Times (UTC): plan drafted 2026-12-28T19:05:29Z · round 1 architect asked 2026-12-28T19:05:41Z returned 2026-12-28T19:07:31Z · producer asked 2026-12-28T19:05:41Z returned 2026-12-28T19:07:31Z · Codex start 2026-12-28T19:07:34Z end 2026-12-28T19:09:13Z · draft 2 2026-12-28T19:09:29Z · round 2 architect asked 2026-12-28T19:09:29Z returned 2026-12-28T19:11:10Z · producer asked 2026-12-28T19:09:29Z returned 2026-12-28T19:11:10Z · Codex start 2026-12-28T19:11:15Z end 2026-12-28T19:12:47Z · draft 3 2026-12-28T19:13:01Z · round 3 architect asked 2026-12-28T19:13:01Z returned 2026-12-28T19:14:49Z · producer asked 2026-12-28T19:13:01Z returned 2026-12-28T19:14:49Z · Codex start 2026-12-28T19:14:53Z end 2026-12-28T19:16:15Z · record returned 2026-12-28T19:16:20Z
+
+Round 1 blob: 7d5ff05eea1b950796baaca0630ad20db119bbe8
+Classification: product change — bare public launcher behavior changes
+Round 1: architect — APPROVE — 7d5ff05eea1b950796baaca0630ad20db119bbe8 — 3871 bytes acknowledged. Intake, explicit roles, source and fixture hashes, retained work, permissions and ADR-065 boundaries correct.
+Round 1: producer — APPROVE — 7d5ff05eea1b950796baaca0630ad20db119bbe8 — 3871 bytes acknowledged. Requirements covered, closed dependencies verified, scope and gates preserved.
+Codex: [codex] 7d5ff05eea1b950796baaca0630ad20db119bbe8 completed (partial) — 🟡 Partial review
+⚠️ [NOT model-diverse — INCOMPLETE] All three enclosing runtime headers confirm gpt-6.3-astra. The leaf lacked exact identity evidence. No fallback.
+Pass evidence — architect c811e68c-5692-40ea-9c12-1b4389aff9bc, producer 620d3721-bceb-459a-93da-a604286571ec, adversarial-reviewer ae6dc0da-f76f-490b-8ac5-d7cb00953dcb. All acknowledged the 3871-byte blob. Static checks only.
+
+Adversarial findings verbatim
+
+- **X1 · Step 4 · `codex/fkit.mjs:99–100,589,614,653` · medium · correctness** — The blanket rejection requirement exceeds retained behavior. `--root '' --exec hello` bypasses invalid-value rejection and launches headless Lead in the current directory. Limit the claim to implicit interactive launches and disclose preserved headless behavior.
+- **X2 · Step 5 · `intake.py:13–16,42,72` · low · correctness** — The required fixture logs Node invocations to `TRACE`. An entirely untraced run conflicts with the pinned script. Clarify whether the permission excludes only additional tracing.
+- **X3 · Step 4 · `check.py:80–82,129–131,148–151` · low · missing-test (suggestion)** — The implicit `--root` preview uses the existing working directory and checks only exit status and session count. Ignoring `--root` would pass. Inspect the retained output and disclose this coverage limit.
+
+**Coverage** [codex] · Requested model selector unknown, actual model GPT-6 family per runtime instructions, exact ID unverified. `git hash-object --stdin` matched `7d5ff05eea1b950796baaca0630ad20db119bbe8`, `wc -c` matched 3871 UTF-8 bytes including one final LF. All five pinned blobs matched. Read and reasoned through the brief, launcher, fixtures, R1 and dependencies. No behavioral execution.
+
+Coder check: X1 — confirmed — `codex/fkit.mjs:99–102,614,622–624` limits rejection and resolves empty headless root to cwd. Accepted.
+Coder check: X2 — confirmed — `intake.py:13–16,42` records Node paths. Accepted existing fixture logging only.
+Coder check: X3 — confirmed — `check.py:80,129` uses the same project. The retained implicitRoot.txt shows that project and Lead. Accepted disclosure.
+Changes, round 1: revised §§4–5 for X1–X3, preserving behavior and verification scope.
+Disagreement: none
+
+Round 2 blob: 283403449b78ca89da0595422623fd4e6b694abc
+Classification: product change — bare public launcher behavior changes
+Round 2: architect — APPROVE — 283403449b78ca89da0595422623fd4e6b694abc — 4194 bytes acknowledged. All three revisions match inspected inputs. Independent verification and ADR-065 gates preserved.
+Round 2: producer — APPROVE — 283403449b78ca89da0595422623fd4e6b694abc — 4194 bytes acknowledged. Prior findings addressed, R1 and separate tasks retained, no new product scope.
+Codex: [codex] 283403449b78ca89da0595422623fd4e6b694abc completed (partial) — 🟡 Partial review
+⚠️ [NOT model-diverse — INCOMPLETE] All three enclosing runtime headers confirm gpt-6.3-astra. The leaf lacked exact identity evidence. No fallback.
+Pass evidence — architect 9da5920d-5b8b-46bb-81c7-872964240a3e, producer ae1fff6c-094b-4000-8b7e-29770e2eeade, adversarial-reviewer 5a9ba29d-2a52-4b4e-8a06-f99a89ff484d. All acknowledged the 4194-byte blob. Static checks only.
+
+Adversarial findings verbatim
+
+**X1 · Draft §4 · `test/codex-runtime.test.js:33,1720–1728` · low · missing-test (suggestion)** — The distinct-root Coder check can pass if `--root` is ignored. The previous consult already recorded the expected language, and the misdirected call would supply the expected English result in the other project. Disclose that redirection remains unproven.
+
+**X2 · Draft §4 · `check.py:97–99`, `codex/fkit.mjs:364–399,481–485` · low · concurrency** — Exact argument equality can fail when only one launch obtains its optional board pin before the lookup cutoff. The runtime suite synchronizes this race (`test/codex-runtime.test.js:2122–2141`), but the retained PTYs do not. Distinguish a timing mismatch from a launcher regression.
+
+**Coverage [codex]** — Requested model unknown. Actual model GPT-6 per session identity, exact variant unverified. `git hash-object --stdin` matched `283403449b78ca89da0595422623fd4e6b694abc`, `wc -c` matched 4194 bytes including final LF. All five pinned blobs matched. Read-only inspection and reasoning for behavioral findings. Round 1 X1/X2 addressed, X3 partially addressed. No tests or live workflows.
+
+Coder check: X1 — confirmed — `test/codex-runtime.test.js:33,1718–1728` reads existing last and first records without asserting a new correctly rooted call. Accepted explicit limitation and static routing check.
+Coder check: X2 — confirmed — `codex/fkit.mjs:383–399,481–485` makes board controls depend on timely stat completion. `test/codex-runtime.test.js:2122–2141,2162–2178` synchronizes success and tests stalled delivery. Accepted diagnosis and stop without retry.
+Changes, round 2: tightened §4 evidence limits for X1 and X2. Retained exact comparison.
+Disagreement: approvers considered earlier X3 resolved. Adversarial evidence demonstrated the remaining stale-log risk. Accepted and resubmitted to both.
+
+Round 3 blob: a5a210caca984b0f044f05d508c8a4b1b1727e56
+Classification: product change — bare public launcher behavior changes
+Round 3: architect — APPROVE — a5a210caca984b0f044f05d508c8a4b1b1727e56 — 4516 bytes acknowledged. All five pinned blobs match. Root and timing limits accurate, stop retained, independent gates intact.
+Round 3: producer — APPROVE — a5a210caca984b0f044f05d508c8a4b1b1727e56 — 4516 bytes acknowledged. Requirements and prior decisions preserved, findings resolved, no expansion.
+Codex: [codex] a5a210caca984b0f044f05d508c8a4b1b1727e56 completed (partial) — 🟡 Partial review
+⚠️ [NOT model-diverse — INCOMPLETE] All three enclosing runtime headers confirm gpt-6.3-astra. The leaf lacked exact identity evidence. No fallback.
+Pass evidence — architect 32174f23-e697-4dde-babe-b3dbbfbfcdb8, producer 72e48bd7-f80c-4372-ae25-ea48fe41f9df, adversarial-reviewer 29f29f89-0c0a-4868-b401-711fb57c923f. All acknowledged the 4516-byte blob. Static checks only.
+
+Adversarial findings verbatim
+
+No significant issues found in 0555 attempt 2, draft 3. Both round-2 findings addressed. Root redirection remains behaviorally unproven. Board timing uncertainty and stop conditions are explicit.
+
+**Identity verified** — `git hash-object --stdin` returned `a5a210caca984b0f044f05d508c8a4b1b1727e56`. `wc -c` returned 4516 bytes, including one final LF. All five source and fixture blobs match.
+
+**Coverage** — [codex] Requested selector unknown. Actual model ID unverified. Read-only inspection of brief, runtime, fixtures, tests and prior evidence. Hash and byte-count commands only for verification. No behavioral tests or live workflows.
+
+**What's next?** Return this pass to Coder for the plan-review record.
+
+Coder check: no significant finding — confirmed — current launcher, runtime test, three fixture hashes and prior dispositions rechecked. No behavioral claim added.
+Changes, round 3: none — final draft frozen.
+Disagreement: none
+
+Common pass evidence — All nine consultations used Codex 0.180.0, runtime-default selectors, actual gpt-6.3-astra, exit 0, cancelled false, truncated false. Each draft independently hashed before every dispatch and again on return. All nine recorded prompt extracts matched their round's Git blob and UTF-8 byte count using `git hash-object --stdin` and `wc -c`, including exactly one final LF. No fallback or behavioral execution. The Plan worker's exact model is unverified here. The enclosing headers independently establish shared reviewer models.
+
+Coverage note — Reviewed (partial) throughout. Preserve attempt 1 history. Mark's 2026-12-28 ruling ADR-065 §6 supersedes only diversity withholding in 0555 review.md:6 and worklog.md round 1 “Withhold agent closure.” Historical failed tests, verification, fresh review, permission and Producer-only closure gates remain.
+
+Authority note — Plan worker ad16aca1-68db-4d77-96a8-6e727c6c9e8f, matching server parent 61532c69-0018-4e8f-ad87-1bd9f5958e53, ADR-064/v2, task 0555 attempt 2. Driver relays “Recover 0565 and continue Sprint 18.” via live Codex Lead chat 2026-12-28T12:56:23Z and same-loop resumption 2026-12-28T18:46:06Z. Planning only. No new owner answers, permissions or approval granted.
+
+Input check — Unique Backlog brief c3417f8b0a5848926246af4823db20308c07fa1b, Sprint 18 board 856b0f6588a09754107189fb9cf7601f6e50ba54, P1 Coder-owned. Both dependencies closed. Prior plan 0b539cb45833aafa3629341ff017417ae872a3b3 retained. Scope, records, dependencies, source, fixtures and loaded policy rechecked unchanged through return.
+Problems: none
+===PLAN-REVIEW RECORD END===
+Plan blob: a5a210caca984b0f044f05d508c8a4b1b1727e56
+Review outcome: Reviewed (partial)
+Final pass: architect a5a210caca984b0f044f05d508c8a4b1b1727e56 APPROVE
+Final pass: producer a5a210caca984b0f044f05d508c8a4b1b1727e56 APPROVE
+Final pass: adversarial-reviewer a5a210caca984b0f044f05d508c8a4b1b1727e56 completed
