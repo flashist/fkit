@@ -19,7 +19,9 @@ Plan-only stays read-only. Wait for real confirmation in manual mode. Claude, st
 
 **2. Complete review and resolve decisions.** Keep each path’s review default. Missing or conflicting switch lines stop the run. `--no-plan-review` can override a valid session-on line for one invocation. Session off stays off and `--plan-review` does nothing. Opting out skips only plan review. Preserve independent passes, findings, banners and partial-coverage notices. A missing required pass blocks continuation.
 
-Use the brief, records and findings to resolve supported changes. Only the driver asks unresolved questions, one at a time, with a tradeoff and recommendation or `recommendation: none`. Wait for a real answer scoped to that question. Explain a non-answer and ask again next turn. Use chat only if forms were unavailable before asking. Cancellation, refusal, timeout or failed or uncertain delivery at either step stops the run. Silence, questions and scoped answers grant no plan approval.
+Use the brief, records and findings to resolve supported changes. Only the driver asks unresolved questions, one at a time, with a tradeoff and recommendation or `recommendation: none`. Wait for a real answer scoped to that question. Explain a non-answer and ask again next turn. Use chat only if forms were unavailable before asking. Cancellation, decline or refusal ends the decision. Timeout or failed or uncertain delivery at either step pauses dependent work. Silence, questions and scoped answers grant no plan approval.
+
+**2026-12-29 · D2 only.** ADR-066 reverses the bar on same-session retry after a failed Codex confirmation. The interactive root must wait for an explicit retry request after the previous request ends. Recheck evidence before retry and again before continuing. Reopen the full decision with fresh IDs. Only a valid answer supplies consent. All other gates stand.
 
 Keep the two-hop limit. Nested planning returns the complete plan, questions, attachments and record without writing or asking for approval. Check each full UTF-8 paste against its Git blob and record the result. After every revision, including owner changes, recheck scope and repeat required reviews. Freeze the final draft even on opt-out.
 
@@ -45,6 +47,7 @@ The explicit approval requirement in `0562` remains unresolved for future Lead d
 
 ## Related
 
+- [[decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms]]
 - [[tasks/sprint-17-planning-improvements]]
 - [[tasks/proceed-after-planning-unless-the-owner-must-decide]]
 - [[systems/fkit]]

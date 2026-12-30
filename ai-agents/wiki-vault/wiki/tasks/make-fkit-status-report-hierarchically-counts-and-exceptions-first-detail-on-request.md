@@ -35,12 +35,14 @@ reports quote → report it, change nothing.
 
 ## Outcome
 - Shipped; `0405`'s comparison step was no longer confounded by it. `0410` (the same complaint, about agent
-  **prose** rather than `/fkit-status`) stays open on the Backlog board.
+  **prose** rather than `/fkit-status`) later closed in Sprint 19 (agent-closed — not owner-verified). The audit found no complete comparable replies. The scripted measurements here cannot establish how agents introduced a board in chat.
 - ⚠️ Under [[decisions/adr-052-aiboard-merges-into-fkit-as-its-built-in-board-the-single-store-for-tasks-and-sprints]]
   phase 5, `/fkit-status` and `dashboard.sh` are to be **rewritten over `fkit board --json`** (task
   `0451`) — this fix holds until then, and in every unconverted project.
 
 ## Related
+
+- [[tasks/investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him]]
 - [[tasks/sprint-11-fkit-aiboard-convergence]] — `P1` on that board
 - [[tasks/make-the-read-only-aiboard-reader-the-board-the-owner-actually-reads]] — the web half of the same readability complaint
 - [[tasks/add-status-skill-to-producer]] — the skill whose output this reshaped

@@ -7,6 +7,10 @@
 
 **Public Codex path, 2026-12-29.** `bin/fkit` uses `codex/fkit.mjs`. Bare interactive launch opens Lead without a picker after any required intake and successful initialization. Explicit roles skip intake. A wrapper such as `fkit-codex` inherits this behavior when it forwards to that revision. Sprint 18 established no machine-wide installation or update guarantee.
 
+**Installation at `118d3c0`.** `install.sh` validates a remote ref or a local checkout and installs `claude/`, `codex/`, `bin/fkit` and board resources. It records source and paths in `.version`. Local installs refresh from the recorded checkout. The wrapper runs the installed dispatcher with a Claude script fallback for older packages. A checkout can take precedence unless `FKIT_NO_SELF_HOST=1`.
+
+Board and update commands use shared shell management. Role launches go through Node. Automatic remote checks are advisory and never restart the launcher. Their per-call deadlines do not cover installer downloads. The board reader uses a local port in manual and eligible automatic sessions. The older no-port claim below predates the board.
+
 **Claude installation and menu history.** How fkit gets onto a machine and stays current. `curl … install.sh | sh` installs **only `claude/`** into `~/.local/share/fkit/` plus a thin `~/.local/bin/fkit` launcher. Running `fkit` in any project scaffolds that project, runs preflight, and execs a role-locked Claude Code session.
 
 **fkit opens no ports, exposes no API, and stores no data outside the project's own files.** Every network call is optional, time-boxed to 5 s, and silent on failure — offline `fkit` must cost nothing and print nothing.
@@ -17,7 +21,7 @@
 
 ## Architecture
 
-### Install
+### Install (historical Claude package)
 Fetch the tarball → **sanity-gate the fetch** on `claude/fkit-claude.sh`, the one file the installer cannot work without → copy **only `claude/`** into `~/.local/share/fkit/` → `rm -rf "$SHARE/omnigent"`, which is what makes an upgrade from an older fkit clean rather than leaving a dead runtime on disk → write `.version` → generate `~/.local/bin/fkit`.
 
 That generated launcher is a **direct `exec`** of `$SHARE/claude/fkit-claude.sh` — there is no flavor dispatch, and `update` is **not** intercepted; it falls through to the launcher, which owns self-update.

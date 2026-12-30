@@ -5029,3 +5029,33 @@ Task 0380: partial — not ready to close
 - Sprint and all five tasks (agent-closed — not owner-verified). 🟡 Partial review ⚠️ [NOT model-diverse — INCOMPLETE] Lead reported shared `gpt-6.3-astra` on 0144, 0382, 0555 and 0565. ADR-065 warning only. Historical partial review on 0564 with explicit owner authority for agent closure.
 - Lead reported 0144 default tests at 1,060 passed, 0 failed, 1 optional skip in 136.93 seconds under load. Idle-Mac budget, CI and original Claude coverage remain open. No live-use authority or installation verification.
 - Targeted checks: all 17 pages indexed once. 762 outgoing links resolve to 333 indexed pages. Incoming and outgoing links reciprocal. Board and brief references checked for the closure.
+
+## 2026-12-30 — ingest
+- Sync window: e507b0fd171b90d92501984f647a67576faa2ca2 → HEAD (118d3c0dfd2b0da6eb10103b9c2010122f35c801)
+- Changed source files detected: 20 eligible from 54 distinct non-vault paths. 13 ingested, 7 already covered. 5 pages created, 10 updated.
+- Ingested: `ai-agents/knowledge-base/PROJECT.md` → updated [[wiki/systems/fkit]]
+- Ingested: `ai-agents/knowledge-base/architecture.md` → updated [[wiki/systems/fkit]], updated [[wiki/systems/role-locked-sessions]], updated [[wiki/systems/install-and-self-update]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning.md` → updated [[wiki/decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]
+- Ingested: `ai-agents/knowledge-base/decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms.md` → created [[wiki/decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms]]
+- Ingested: `ai-agents/sprints/backlog.md` → updated [[wiki/tasks/add-backlog-board-default-for-unsprinted-task-briefs]]
+- Ingested: `ai-agents/sprints/done/sprint-11.md` → updated [[wiki/tasks/sprint-11-fkit-aiboard-convergence]]
+- Ingested: `ai-agents/sprints/sprint-19.md` → updated [[wiki/tasks/sprint-19-clear-instructions-for-the-owner]], updated [[wiki/tasks/sprint-18-launcher-improvements]]
+- Ingested: `ai-agents/tasks/done/0409-make-fkit-status-report-hierarchically-counts-and-exceptions-first-detail-on-request/brief.md` → updated [[wiki/tasks/make-fkit-status-report-hierarchically-counts-and-exceptions-first-detail-on-request]]
+- Ingested: `ai-agents/tasks/done/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md` → created [[wiki/tasks/investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him]]
+- Ingested: `ai-agents/tasks/done/0568-give-the-owner-a-clear-action-in-the-first-reply/brief.md` → created [[wiki/tasks/give-the-owner-a-clear-action-in-the-first-reply]]
+- Ingested: `ai-agents/tasks/done/0572-retry-failed-confirmation-forms-in-the-same-session/brief.md` → created [[wiki/tasks/retry-failed-confirmation-forms-in-the-same-session]]
+- Ingested: `ai-agents/tasks/done/0573-turn-the-latest-report-into-an-html-infographic/brief.md` → created [[wiki/tasks/turn-the-latest-report-into-an-html-infographic]]
+- Ingested: `ai-agents/knowledge-base/reports/2026-12-29-0410-status-prose-audit.md` → updated [[wiki/tasks/investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him]]
+- Updated [[wiki/decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]] for the ADR-066 backlink and the later policy generation in 0572.
+- Skipped (already covered): The 2026-12-29 working-tree ingest covered these seven sources, unchanged since `b88025c`. Sprint 18’s page now dates Sprint 19 activation separately.
+  - `ai-agents/sprints/done/sprint-18.md`
+  - `ai-agents/sprints/done/sprint-2.md`
+  - `ai-agents/tasks/done/0144-pin-the-team-team-room-rejection-with-cli-contract-tests/brief.md`
+  - `ai-agents/tasks/done/0382-pin-the-fresh-tree-explicit-role-guard-with-a-regression-test/brief.md`
+  - `ai-agents/tasks/done/0555-launch-lead-directly-with-bare-fkit/brief.md`
+  - `ai-agents/tasks/done/0564-investigate-lead-board-response-order/brief.md`
+  - `ai-agents/tasks/done/0565-stabilize-the-lead-board-lookup-timing-fixture/brief.md`
+- Excluded: 31 task artifacts and three Backlog brief paths (0405 open, 0410 and 0568 covered by done briefs). No pure renames.
+- Targeted lint: all 15 touched pages indexed once. All 492 outgoing links across 299 indexed targets resolve and have backlinks. Incoming links checked. Existing grouped entries and duplicate Sprint 8 and 9 listings left intact.
+- Sprint 19 remains In progress with 4/4 tasks Done (agent-closed — not owner-verified). P4 retains an append-rank confirmation note. ADR-066 governs the conflicting retry clause in 0568. The 0410 audit found insufficient evidence. The 0568, 0572 and 0573 briefs do not establish final verification.
+- 🟡 Partial review ⚠️ [NOT model-diverse — INCOMPLETE] The initial 0572 review used `gpt-6.3-astra` for both measured passes. No runtime or live checks during sync.

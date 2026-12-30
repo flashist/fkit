@@ -1,13 +1,15 @@
 # fkit
 
 **Layer**: shared
-**Key files**: `ai-agents/knowledge-base/architecture.md`, `ai-agents/sprints/backlog.md`, `bin/fkit`, `codex/README.md`, `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
+**Key files**: `ai-agents/knowledge-base/PROJECT.md`, `codex/fkit.mjs`, `codex/server.mjs`, `ai-agents/knowledge-base/architecture.md`, `ai-agents/sprints/backlog.md`, `bin/fkit`, `codex/README.md`, `claude/agents/fkit-*.md`, `claude/skills/fkit-*/SKILL.md`, `claude/fkit-claude.sh`, `claude/fkit-claude-init.sh`, `install.sh`, `bin/release.mjs`
 
 ## Summary
 
+**Public launcher at `118d3c0`.** From a checkout use `./bin/fkit lead`. On a current install use `fkit lead --runtime codex` to select Codex for this session. Node runs the dispatcher and role server. Codex is the default. The public Claude adapter shares the server. Each runtime requires its own CLI. The standalone Claude script has its own picker and hooks. The older single-runtime and serverless descriptions below record the earlier design.
+
 **Codex launch, 2026-12-29.** Bare interactive `fkit` opens Lead directly in an initialized project. Fresh projects go through intake and successful Producer initialization first. Explicit roles bypass intake. The menu history below describes Claude.
 
-fkit is a **team of seven role-scoped AI agents for software development** — producer, coder, reviewer, adversarial reviewer, architect, wiki librarian, and an **orchestrating lead** — that a developer installs once and then runs inside their own project. It is **not an application**: no build step, no server, no database, no runtime state outside files, and no test suite.
+fkit is a **team of seven role-scoped AI agents for software development** — producer, coder, reviewer, adversarial reviewer, architect, wiki librarian, and an **orchestrating lead** — that a developer installs once and then runs inside their own project. The original survey described it this way (historical) — “It is **not an application**: no build step, no server, no database, no runtime state outside files, and no test suite.”
 
 > ⚠️ **LINT 2026-08-13 — the trailing clause is FALSE and the sentence is left byte-identical.** ***"no test suite" has not been true since Sprint 2.*** Measured on disk this run: **20 `test/*.test.js` files plus `test/prove-red.sh`**, run by `npm test` — and since 2026-08-12 **run automatically by `.github/workflows/test.yml`** on every push to `main` and every pull request ([[tasks/gate-releases-so-an-untested-tree-cannot-ship]]). ✅ **The rest of the sentence is correct and unaffected** — no build step, no server, no database, no runtime state outside files. *(This claim predates the 2026-08-13 sync; it was not introduced by it.)*
 
@@ -17,7 +19,7 @@ fkit is a **team of seven role-scoped AI agents for software development** — p
 
 The product thesis: AI coding assistants collapse product decisions, implementation, and review into one undifferentiated chat loop with **no separation of authority** — the same agent proposes a design, writes the code, and approves it. fkit's answer is a small team with **distinct authority**, coordinating over **files in git** rather than shared runtime state. This repository *is* the framework, and it dogfoods itself.
 
-> **One runtime: Claude Code native + Codex** ([[decisions/adr-009-claude-code-native-is-the-only-runtime]]). fkit formerly shipped on Omnigent; that runtime was **deleted in Sprint 2** — see [History](#history--fkit-formerly-ran-on-omnigent).
+> **Historical runtime decision · Claude Code native + Codex** ([[decisions/adr-009-claude-code-native-is-the-only-runtime]]). fkit formerly shipped on Omnigent; that runtime was **deleted in Sprint 2** — see [History](#history--fkit-formerly-ran-on-omnigent).
 
 **2026-12-12 update.** The public `bin/fkit` launcher runs Codex role sessions as documented in `ai-agents/knowledge-base/PROJECT.md`, `ai-agents/knowledge-base/architecture.md` and `codex/README.md`. The system material below describes the earlier Claude topology and its shared file contracts. Canonical role and procedure sources still live under `claude/`.
 
@@ -37,7 +39,7 @@ Each role is one file — `claude/agents/fkit-<role>.md`: YAML frontmatter (`nam
 | `fkit-producer` | Product & sprint planning, task briefs. **No source writes.** **The only role that moves task files** — sole owner of `/fkit-task-done` and `/fkit-task-cancelled` since [[decisions/adr-033-task-movers-are-producer-only-reversing-adr-025]]. |
 | `fkit-coder` | **Sole source-write authority.** Plan-gated (`EnterPlanMode` / `ExitPlanMode`). |
 | `fkit-architect` | Design specs, ADRs, surveys. **Never implements; never writes the wiki.** |
-| `fkit-reviewer` | Review-only; writes **only** the `review.md` ledger inside a task folder (formerly `ai-agents/reviews/`, absorbed by ADR-029). |
+| `fkit-reviewer` | Review ledgers in task folders or `ai-agents/sprints/reviews/`, scratch prompts and explicit interactive HTML exports. No source edits. |
 | `fkit-adversarial-reviewer` | Fresh read-only second opinion. Record actual model evidence and behavioral checks for each pass. A separate usable Claude fallback counts with its disclosure. |
 | `fkit-wiki` | **Exclusive write gateway** for `ai-agents/wiki-vault/`. A leaf. |
 | `fkit-lead` | The **lead + orchestrating conductor** — **Codex default, Claude menu option 1**. **Routes** ("who do I need?") **and drives**: spawns and sequences typed peers, holds the owner channel, relays owner decisions live. Owns `sprint-ship-loop`. **Writes no source, never reviews** — each role's work runs in its own fresh spawned context, so separation of authority holds. ⚠️ *This reverses the old "routes; does no work" contract* — [[decisions/adr-031-fkit-lead-becomes-the-orchestrating-front-door]]. |
@@ -46,9 +48,15 @@ Each role is one file — `claude/agents/fkit-<role>.md`: YAML frontmatter (`nam
 
 ⚠️ **A tension worth naming, because the next ADR walks into it.** The one surviving tool wall exists because unrestricted tools were judged **unacceptable for one role** — yet [[decisions/adr-028-fkit-gains-an-eighth-role-a-sandboxed-e2e-tester]] authorizes a tester whose entire justification is a **deliberately unhardened, network- and write-enabled envelope**, and declines to bound it. ADR-028 records this tension against itself rather than resolving it.
 
+### Skill inventory at `118d3c0`
+
+Architecture §§1, 3 and 4.2 list **30** shared procedure directories. The new `fkit-html-info` exports one private offline report under `.fkit/` on explicit request in six interactive roles. It grants no project or vault edits. The adversarial reviewer is excluded. Codex Lead also receives language selection and delegation shortcuts for Producer status and Wiki sync.
+
+Sprint 19 separates three needs. Give the owner a usable first action, offer a same-session retry after a failed Codex confirmation under ADR-066, and export a clear report only on request. The status prose investigation found insufficient evidence to propose a wider change.
+
 ### Skill inventory at `df30d27`
 
-The Claude procedure inventory now totals **29**. Architecture §§1, 3 and 4.2 agree, resolving the earlier 26/28 discrepancy recorded below. The coder row now includes `reduce-comments` alongside planning, both review-processing procedures and the single-task loop. The producer row includes both sprint movers. The dated counts and older table below document earlier inventories.
+At that revision the Claude procedure inventory totaled **29**. Architecture §§1, 3 and 4.2 agree, resolving the earlier 26/28 discrepancy recorded below. The coder row now includes `reduce-comments` alongside planning, both review-processing procedures and the single-task loop. The producer row includes both sprint movers. The dated counts and older table below document earlier inventories.
 
 ### The 25 skills
 
@@ -207,6 +215,9 @@ This is recorded because it explains things that would otherwise look arbitrary:
 
 ## Related
 
+- [[tasks/turn-the-latest-report-into-an-html-infographic]]
+- [[tasks/give-the-owner-a-clear-action-in-the-first-reply]]
+- [[decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms]]
 - [[tasks/launch-lead-directly-with-bare-fkit]]
 - *Added 2026-09-30 (sync `a351cb6`→`3915417`):* [[decisions/adr-052-aiboard-merges-into-fkit-as-its-built-in-board-the-single-store-for-tasks-and-sprints]] — the decided replacement for the markdown store (not built) · [[decisions/adr-049-owner-verified-close-requires-a-verified-human-principal-no-channel-supplies-one]] · [[decisions/adr-050-prose-is-not-a-transaction-how-the-four-movers-are-executed]] · [[decisions/adr-051-one-store-for-tasks-aiboard-is-the-gated-destination-the-reader-is-the-interim]] · [[tasks/sprint-11-fkit-aiboard-convergence]] · [[tasks/make-the-read-only-aiboard-reader-the-board-the-owner-actually-reads]]
 - [[systems/role-locked-sessions]]

@@ -25,12 +25,15 @@ Source — `ai-agents/knowledge-base/decisions/adr-065-shared-or-unverified-revi
 
 Two reviewers may share blind spots. Keep the limitation visible at each handoff. Model selection remains with `0557`.
 
-**Adoption requirement.** Codex must move the materializer, Lead, Coder, planning, both ship loops, sprint state instructions and fixtures together to `ADR-064/v2`. Matching skill bytes alone could leave an old server enforcing the prior rule. Keep strict version, binding and byte checks. Reject missing or mixed generations. Start fresh sessions after updating. Never migrate authority. Acceptance of this decision does not verify deployment.
+**Adoption requirement on 2026-12-28.** Codex had to move the materializer, Lead, Coder, planning, both ship loops, sprint state instructions and fixtures together to `ADR-064/v2`. Matching skill bytes alone could leave an old server enforcing the prior rule. Keep strict version, binding and byte checks. Reject missing or mixed generations. Start fresh sessions after updating. Never migrate authority. Acceptance of this decision does not verify deployment.
+
+**2026-12-29.** ADR-066 retains the coordinated generation check. Task `0572` advances the matching policy to `ADR-064/v3`. The review and diversity rules above still apply.
 
 On separately authorized resumption of older work, including `0557`, `0567`, `0569` and `0570`, cite the conflicting clause and this dated ruling. Recheck current evidence and record only diversity-based withholding as superseded. Preserve historical instructions, approvals, evidence and every independent restriction, including live-use limits.
 
 ## Related
 
+- [[decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms]]
 - [[tasks/add-private-live-diagnostics-for-codex-owner-forms]] — The historical review prompted this ruling. The archived brief records closure and retains the live-use limits.
 - [[systems/review-and-model-diversity]]
 - [[systems/fkit]]

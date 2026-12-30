@@ -16,7 +16,7 @@ On 2026-12-26 the owner requeued `0555` and `0382`, retaining prior work, first 
 
 ## Outcome
 
-**Closed 2026-12-29 by `/fkit-sprint-done`. All five tasks and the sprint are Done (agent-closed — not owner-verified).** No sprint is active as of closure. Sprint 19 remains in Backlog. Its earlier stop note records the planning context. No approval, verification permission or authority for live diagnostics carries over.
+**Closed 2026-12-29 by `/fkit-sprint-done`. All five tasks and the sprint are Done (agent-closed — not owner-verified).** At closure no sprint was active. The owner subsequently activated Sprint 19 on 2026-12-29. Its earlier stop note records the planning context. No approval, verification permission or authority for live diagnostics carries over.
 
 🟡 Partial review ⚠️ [NOT model-diverse — INCOMPLETE] Lead reported shared `gpt-6.3-astra` on `0144`, `0382`, `0555` and `0565`. Both code review passes for each of `0144` and `0382` were usable, reasoning only, clean and closed out. Under ADR-065 shared models alone require a warning. All other gates stand. The owner separately authorized agent closure of `0564` with its historical partial review.
 

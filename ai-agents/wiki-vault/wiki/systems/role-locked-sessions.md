@@ -1,13 +1,13 @@
 # Role-Locked Sessions & the Skill Lockdown
 
 **Layer**: shared
-**Key files**: `codex/server.mjs`, `codex/fkit.mjs`, `claude/skills-for-role.sh` (`skills_for_role()` — the single source of truth), `claude/fkit-claude.sh` (`build_settings()`), `claude/skill-ownership-hook.sh` (the `PreToolUse` skill-ownership gate), `claude/agents/fkit-*.md`, `.fkit/settings/<role>.json`
+**Key files**: `codex/server.mjs`, `codex/fkit.mjs`, `claude/skills-for-role.sh` (`skills_for_role()` — shared ownership map), `codex/materialize.mjs`, `codex/settings.mjs`, `claude/fkit-claude.sh` (`build_settings()`), `claude/skill-ownership-hook.sh` (the `PreToolUse` skill-ownership gate), `claude/agents/fkit-*.md`, `.fkit/settings/<role>.json`
 
 ## Summary
 
 **Codex role selection, 2026-12-29.** Bare interactive launch defaults to Lead. An explicit `fkit coder` on a fresh project bypasses intake and opens one Coder session. The Codex check observes the role, its chain and its instructions.
 
-**Claude role lock.** Every fkit session is pinned to exactly one role. `fkit <role>` launches `claude --agent fkit-<role>` with generated `--settings`, so the session gets that role's system prompt and **only its own `/fkit-*` skills** — every other fkit skill is denied. *(Until 2026-07-18 the lock also carried a per-role **tool allowlist**; ADR-022 relaxed that half — see below.)*
+**Standalone Claude role lock.** Each session is pinned to one role. `claude/fkit-claude.sh <role>` launches `claude --agent fkit-<role>` with generated `--settings`, so the session gets that role's system prompt and **only its own `/fkit-*` skills** — every other fkit skill is denied. *(Until 2026-07-18 the lock also carried a per-role **tool allowlist**; ADR-022 relaxed that half — see below.)*
 
 This is what makes *"the coder cannot run the reviewer's procedure"* a **fact rather than a request**. It replaced an earlier model where a single lead session "wore hats" — which was prompt-enforced, and therefore exactly as strong as the model's willingness to comply.
 
@@ -15,7 +15,11 @@ This is what makes *"the coder cannot run the reviewer's procedure"* a **fact ra
 
 > **2026-12-25 · Codex ship loops · [[decisions/adr-064-codex-ship-loops-continue-within-authorized-scope-after-planning]]** — For automatic Codex sprint Build and Process-review the live Lead server checks runtime and supplies parent run and policy separately from worker ID. Record a unique writing intent in per-attempt `.fkit/state` outside the task. Before spawn, bind the sole matching intent for the attempt, role and phase once to the generated worker ID. Reject duplicate claims, including concurrent ones. The worker checks on entry. Record result and decision state on return. Reconcile gaps before retry or resume. These checks do not prove human consent.
 
-> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Fresh workers establish separate contexts. Check actual model identities separately. With two usable passes, shared or unverified models alone must never set `isError` on immediate or `fkit_wait` results. The Codex update requires matching `ADR-064/v2` instructions, strict version, binding and byte checks, and fresh sessions. Reject missing or mixed generations. Never transfer authority from an older session.
+> **2026-12-28 · [[decisions/adr-065-shared-or-unverified-review-models-warn-without-blocking]]** — Fresh workers establish separate contexts. Check actual model identities separately. With two usable passes, shared or unverified models alone must never set `isError` on immediate or `fkit_wait` results. The 2026-12-28 update required matching `ADR-064/v2` instructions, strict version, binding and byte checks, and fresh sessions. Reject missing or mixed generations. Never transfer authority from an older session.
+
+**Public runtime at `118d3c0`.** Project and role settings select the runtime. A launch override affects only the root. Workers retain their saved settings. Both runtimes read `skills_for_role()`. Codex exposes generated procedures in the `$` picker. Interactive Codex Lead has extra language and delegation shortcuts. The public Claude adapter uses the role server and disables native Agent, Task and Skill.
+
+**Owner channel.** Task `0572` advances the matching policy to `ADR-064/v3`. ADR-066 permits only the live interactive root to reopen an ended, failed confirmation after a fresh owner request. Workers return `NEEDS-DECISION`. For `fkit-html-info`, role checks govern loading and instructions prohibit worker exports. Only explicit interactive use permits the private file.
 
 ## Architecture
 
@@ -112,6 +116,8 @@ The ADR's own honesty clause is the thing to read: **prevention is gone, and the
 
 ## Related
 
+- [[tasks/turn-the-latest-report-into-an-html-infographic]]
+- [[decisions/adr-066-owner-requested-retry-of-failed-codex-confirmation-forms]]
 - [[tasks/pin-the-fresh-tree-explicit-role-guard-with-a-regression-test]]
 - [[systems/fkit]]
 - [[decisions/adr-010-role-locked-sessions-and-skill-lockdown]]

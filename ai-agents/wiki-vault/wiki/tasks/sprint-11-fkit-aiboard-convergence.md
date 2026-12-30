@@ -55,6 +55,8 @@ The board is a **1,413-line** record of one very long day (2026-09-18) plus foll
 - The pre-close line-3 banner is preserved verbatim under the Done banner, with its `## ` stripped so it
   no longer reads as a status.
 
+**Later disposition, 2026-12-29.** The archived P5 row still records the move to Backlog. Both references now reach the done brief for `0410`. Its Sprint 19 P2 investigation found insufficient evidence for a prose change.
+
 ### Gotchas
 - ⚠️ **"Sprint 10" was deliberately left empty.** It was already earmarked by earlier owner rulings for
   fkit's **own** backlog work (`0301`'s note, `0189`'s deferral on Sprint 9), so the producer took `11`
@@ -72,6 +74,8 @@ The board is a **1,413-line** record of one very long day (2026-09-18) plus foll
 > absolute machine path was replaced by *"the sibling aiboard repo"* — the only change to this archived board.
 
 ## Related
+
+- [[tasks/investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him]]
 - [[decisions/adr-052-aiboard-merges-into-fkit-as-its-built-in-board-the-single-store-for-tasks-and-sprints]] — the decision that concluded this sprint
 - [[decisions/adr-051-one-store-for-tasks-aiboard-is-the-gated-destination-the-reader-is-the-interim]] — the ruling this board first carried
 - [[decisions/adr-049-owner-verified-close-requires-a-verified-human-principal-no-channel-supplies-one]] · [[decisions/adr-050-prose-is-not-a-transaction-how-the-four-movers-are-executed]] — the two same-day ADRs on what a close claims and how it executes

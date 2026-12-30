@@ -47,9 +47,12 @@ Of five new unranked rows, [[tasks/add-private-live-diagnostics-for-codex-owner-
 
 ### Backlog board update, 2026-12-29
 
-The three move markers now point to `ai-agents/sprints/done/sprint-18.md` and the done briefs for `0555` (P1), `0382` (P2) and `0144` (P3). Their original dependency text reflects placement. The archived board records the later investigation and repair. Sprint 18 closed 5/5 (agent-closed — not owner-verified). No sprint is active. Sprint 19 remains in Backlog.
+The three move markers now point to `ai-agents/sprints/done/sprint-18.md` and the done briefs for `0555` (P1), `0382` (P2) and `0144` (P3). Their original dependency text reflects placement. The archived board records the later investigation and repair. Sprint 18 closed 5/5 (agent-closed — not owner-verified). At that point no sprint was active and Sprint 19 was in Backlog. Later on 2026-12-29 the owner activated Sprint 19. The Backlog marker for `0410` now points to Sprint 19 P2 and its done brief. The Sprint 11 relocation remains historical.
 
 ## Related
+
+- [[tasks/investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him]]
+- [[tasks/sprint-19-clear-instructions-for-the-owner]]
 - [[tasks/report-backlog-board-in-fkit-status-on-request-only]] — task 68, the status read-side; depends on this board's format
 - [[tasks/filter-fkit-status-board-to-open-tasks]] — task 65; its open-work filter applies to the backlog board too, with no special-casing
 - [[tasks/rename-task-plan-skill-to-task-brief]] — the skill this task edits, under its current name
