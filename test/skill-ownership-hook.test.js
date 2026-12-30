@@ -246,7 +246,7 @@ const UNIVERSE = [
   'fkit-adversarial-review', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-heal',
   'fkit-initiate-project',
   'fkit-inspect', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review',
-  'fkit-dumb-down', 'fkit-open-questions-interview',
+  'fkit-dumb-down', 'fkit-html-info', 'fkit-open-questions-interview',
   'fkit-query', 'fkit-record-decision', 'fkit-reduce-comments', 'fkit-review', 'fkit-stateful-review', 'fkit-status',
   'fkit-sprint-cancelled', 'fkit-sprint-done',
   'fkit-survey-project', 'fkit-task-cancelled', 'fkit-task-done', 'fkit-task-brief',
@@ -273,20 +273,20 @@ const OWNED = {
   // No movers: the sprint ship-loop's driver spawns @fkit-producer per shipped task (ADR-033 §4).
   // (`fkit-sprint-ship-loop` itself is absent from UNIVERSE above, so it is not mirrored here either
   // — pre-existing gap, not this task's to close; the two spot tests above cover that pair.)
-  lead: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down'],
+  lead: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info'],
   // fkit-heal: the read-only structure check (task 0245) — producer-owned per the owner's 2026-08-06
   // Q4 ruling ("Yes, producer"); the same custodianship as the task lifecycle and board hygiene.
-  producer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-initiate-project', 'fkit-task-brief', ...MOVERS, 'fkit-status', 'fkit-heal'],
+  producer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info', 'fkit-initiate-project', 'fkit-task-brief', ...MOVERS, 'fkit-status', 'fkit-heal'],
   // No movers: the coder ship-loop's terminal act is a producer route, not a self-close (ADR-033 §3).
-  coder: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review', 'fkit-task-ship-loop', 'fkit-reduce-comments'],
-  architect: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-survey-project', 'fkit-inspect', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-record-decision'],
-  reviewer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-review', 'fkit-stateful-review'],
+  coder: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info', 'fkit-plan-task', 'fkit-process-review', 'fkit-process-stateful-review', 'fkit-task-ship-loop', 'fkit-reduce-comments'],
+  architect: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info', 'fkit-survey-project', 'fkit-inspect', 'fkit-design-spec', 'fkit-evaluate-approach', 'fkit-record-decision'],
+  reviewer: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info', 'fkit-review', 'fkit-stateful-review'],
   // NOT the movers — deliberate owner ruling (2026-07-19), not an omission. Findings-only contract,
   // restricted Codex allowlist (ADR-022).
 
   'adversarial-reviewer': ['fkit-team', 'fkit-query', 'fkit-adversarial-review'],
-  // No movers: the wiki stays wiki-only and FLAGS completion for the producer to close (ADR-033 §2).
-  wiki: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-wiki-ingest', 'fkit-wiki-lint', 'fkit-wiki-sync'],
+  // No movers: the wiki leaves task moves to Producer and FLAGS completion for the producer to close (ADR-033 §2).
+  wiki: ['fkit-team', 'fkit-query', 'fkit-open-questions-interview', 'fkit-dumb-down', 'fkit-html-info', 'fkit-wiki-ingest', 'fkit-wiki-lint', 'fkit-wiki-sync'],
 };
 
 for (const role of Object.keys(OWNED)) {

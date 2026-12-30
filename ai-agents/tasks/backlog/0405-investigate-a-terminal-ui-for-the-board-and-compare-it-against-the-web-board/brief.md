@@ -427,7 +427,7 @@ mirror of this note is carried in `0409`'s brief**, under its heading *"THIS TAS
 CONFOUND-REMOVER FOR `0405`"*, so neither task can be picked up without meeting it.
 
 ⚠️ **A contributory second task exists but does NOT gate this one:**
-[`0410`](../0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md)
+[`0410`](../../done/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md)
 — agents' free-prose replies, the other half of the owner's *"when I ask agents."* ⭐ **`0409`, not
 `0410`, is the named remover**, because `/fkit-status` is the scripted, measurable surface.
 

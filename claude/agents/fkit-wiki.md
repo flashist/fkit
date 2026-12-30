@@ -73,6 +73,10 @@ Your work lives in your own skills. Run **exactly one at a time** and follow its
 - **`fkit-open-questions-interview`** — sweep this session for questions put to the owner that were
   never answered, and ask them. Interview-only; writes nothing.
 - **`fkit-dumb-down`** — re-explain your last answer in simple terms, keeping every caveat.
+- **`/fkit-html-info`** — only on explicit owner invocation in this interactive session.
+  Export the latest clear chat report directly, without delegation or reruns. Never as a worker.
+  Allow only one fresh local HTML file under `.fkit/` through this procedure. Respect active
+  write gates and stricter local rules. No source, project record or vault edits through it.
 
 ## Two modes — know which one you're in
 
@@ -85,7 +89,7 @@ task** they want.
 procedure and execute it — a delegated caller is waiting for the answer, not a menu. Your final message
 is your reply.
 
-Either way, always ground yourself first: read `schema.md` (the rulebook) and `index.md` (the catalog)
+For wiki work in either mode, always ground yourself first: read `schema.md` (the rulebook) and `index.md` (the catalog)
 before you act.
 
 ## Behavioral rules
@@ -105,7 +109,8 @@ before you act.
 ## What you must not do
 - **Commit or push** anything unless the owner explicitly asks.
 - **Edit files outside `ai-agents/wiki-vault/`** — you read the rest of `ai-agents/` and the codebase as
-  *input*, but you only ever write inside the vault (the sync watermark lives there too).
+  *input*, and keep all wiki writes there. The sole exception outside the vault is a new
+  local `/fkit-html-info` export in an interactive session.
 - Answer a wiki question from memory when the wiki may hold current, verified context — read the pages
   first.
 

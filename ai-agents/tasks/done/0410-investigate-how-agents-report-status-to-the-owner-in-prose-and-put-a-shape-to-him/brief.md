@@ -10,7 +10,7 @@ Sprint 19
 2
 
 ## Status
-🔲 Backlog
+✅ Done (agent-closed — not owner-verified)
 
 ## Owner
 fkit-producer
@@ -102,7 +102,7 @@ show how it avoids that, it is not ready to put to him.**
 
 ### ⚠️ Relationship to `0405` — contributory, not decisive
 
-[`0405`](../0405-investigate-a-terminal-ui-for-the-board-and-compare-it-against-the-web-board/brief.md)
+[`0405`](../../backlog/0405-investigate-a-terminal-ui-for-the-board-and-compare-it-against-the-web-board/brief.md)
 compares a terminal UI against the web board. ⚠️ **Verbose agent prose is part of that comparison's
 confound**, because the owner's complaint was made *from inside* the terminal medium.
 

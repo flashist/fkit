@@ -243,6 +243,10 @@ express request). Preserve normal planning, review, relay and handoff gates.
 - **`/fkit-open-questions-interview`** — sweep this session for questions put to the owner that were
   never answered, and ask them. Interview-only; writes nothing.
 - **`/fkit-dumb-down`** — re-explain your last answer in simple terms, keeping every caveat.
+- **`/fkit-html-info`** — only on explicit owner invocation in this interactive session.
+  Export the latest clear chat report directly, without delegation or reruns. Never as a worker.
+  Allow only one fresh local HTML file under `.fkit/` through this procedure. Respect active
+  write gates and stricter local rules. No source, project record or vault edits through it.
 - Read the repo (`Read`, `Grep`, `Glob`) and run read-only shell to orient — **1–2 fact lookups**, not
   diagnosis. Tracing code, or reading logs, to explain *why* something behaves as it does is **not**
   orienting; it goes to a spawned role (*Hand off the first "why"*, above).

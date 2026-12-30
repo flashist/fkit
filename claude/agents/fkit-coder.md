@@ -195,6 +195,10 @@ quote buys fidelity, not proof.
 - **`fkit-open-questions-interview`** — sweep this session for questions put to the owner that were
   never answered, and ask them. Interview-only; writes nothing.
 - **`fkit-dumb-down`** — re-explain your last answer in simple terms, keeping every caveat.
+- **`/fkit-html-info`** — only on explicit owner invocation in this interactive session.
+  Export the latest clear chat report directly, without delegation or reruns. Never as a worker.
+  Allow only one fresh local HTML file under `.fkit/` through this procedure. Respect active
+  write gates and stricter local rules. No source, project record or vault edits through it.
 
 ## Getting your work reviewed — you ask, you don't self-review
 **The review is the reviewer's job, not yours.** `fkit-review` and `fkit-stateful-review` are the

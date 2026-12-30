@@ -24,7 +24,7 @@ built** — described where the roles are (§4.1), not counted among them.
 This repository **is the framework**. Its "source" is:
 
 - **agent definitions** — markdown + YAML frontmatter (`claude/agents/fkit-*.md`, 7 files)
-- **skill playbooks** — markdown procedures (`claude/skills/fkit-*/SKILL.md`, 29 dirs)
+- **skill playbooks** — markdown procedures (`claude/skills/fkit-*/SKILL.md`, 30 dirs)
 - **POSIX shell** — the installer, the launcher, the per-project setup
 - **Node.js** — the public CLI and role server (`codex/`), board reader and release tooling (`bin/`)
 - **a scaffold** — `claude/scaffold/`, the `ai-agents/` tree a consuming project receives
@@ -76,7 +76,7 @@ fkit/
 ├── codex/                         public CLI, role server, adapters and Codex-specific procedures
 ├── claude/                        shared definitions, scaffold and standalone Claude runtime
 │   ├── agents/fkit-*.md             7 Claude Code subagent definitions (frontmatter + system prompt)
-│   ├── skills/fkit-*/SKILL.md       29 /fkit-* skills — the role procedures
+│   ├── skills/fkit-*/SKILL.md       30 /fkit-* skills — the role procedures
 │   ├── scaffold/                    what a consuming project gets: ai-agents/, CLAUDE.md, AGENTS.md
 │   ├── structure-spec.md            what should exist in a consuming project + what each path means (0243)
 │   ├── structure-manifest.tsv       every shipped blob per path — the touched-or-not layer (0244)
@@ -115,7 +115,7 @@ inherits the full Claude Code tool set. Only the adversarial reviewer keeps an e
 | `fkit-producer` | *(none — inherits all)* | product & sprint planning, task briefs. **No source writes.** Owns the task movers **exclusively** — only the producer may invoke them (ADR-033, reversing ADR-025). |
 | `fkit-coder` | *(none — inherits all)* | **Sole source-write authority.** Plan-gated. |
 | `fkit-architect` | *(none — inherits all)* | design specs, ADRs, surveys. **Never implements; never writes the wiki.** |
-| `fkit-reviewer` | *(none — inherits all)* | review-only; writes **only** under `ai-agents/reviews/`. |
+| `fkit-reviewer` | *(none — inherits all)* | review ledgers in task folders or `ai-agents/sprints/reviews/`, scratch prompts and interactive HTML exports. Never edits source. |
 | `fkit-wiki` | *(none — inherits all)* | **exclusive write gateway** for `ai-agents/wiki-vault/` (ADR-005). |
 | `fkit-lead` | *(none — inherits all)* | the **lead + orchestrating conductor** (ADR-031). **Routes** ("who do I need?") **and drives**: spawns/sequences peers, holds the owner channel, relays owner decisions live. Owns `sprint-ship-loop` (ADR-032). **Writes no source, never reviews, never diagnoses** — each role's work runs in its own fresh spawned context, so separation-of-authority holds. |
 | `fkit-adversarial-reviewer` | `Read, Grep, Glob, Bash, Skill` | findings only. **Structurally write-free — a leaf, and the one deliberate tool wall.** |
@@ -147,7 +147,7 @@ role still cannot run another role's *procedure*.
 > the whole built team; this note is the plan. When the tester ships, it becomes an eighth table row —
 > until then, "seven roles" is the fact and "eight" would be a claim about code that is not there.
 
-### 4.2 The 29 skills — where the procedures live
+### 4.2 The 30 skills — where the procedures live
 
 Skills (`claude/skills/fkit-*/SKILL.md`) are the durable, role-owned **procedures**; the agent
 prompts are the role's *character*. Every role-specific skill opens with a `⛔ Owner:` banner naming
@@ -165,7 +165,13 @@ universal skills — `fkit-query` and `fkit-team` — carry no banner; both are 
 | adversarial reviewer | `adversarial-review` |
 | wiki | `wiki-ingest`, `wiki-lint`, `wiki-sync` |
 | everyone | `team` (the roster/signpost), `query` (read-only wiki reads — ADR-005) |
-| the six Claude-side roles *(all but `adversarial-reviewer`)* | `open-questions-interview` (ask the owner what this session left unanswered), `dumb-down` (re-explain the last answer simply). Excluded from the adversarial reviewer: it reviews on Codex under a restricted allowlist (ADR-022) and has no owner channel. |
+| the six Claude-side roles *(all but `adversarial-reviewer`)* | `open-questions-interview` (ask the owner what this session left unanswered), `dumb-down` (re-explain the last answer simply), `html-info` (interactive local export). Excluded from the adversarial reviewer: it reviews on Codex under a restricted allowlist (ADR-022) and has no owner channel. |
+
+On explicit invocation, each of those six sessions can write one private offline HTML report
+under `.fkit/` using the skill’s Bash helper. This exception grants no project record, source
+or vault edits. The session selects and redacts chat content. The helper accepts only text
+records and checks Git exclusion in worktrees. Role checks govern loading. The ban on
+worker exports is instructional.
 
 Both runtimes read `skills_for_role()` in `claude/skills-for-role.sh`.
 `codex/materialize.mjs` also supplies interactive Codex Lead’s `fkit-language`

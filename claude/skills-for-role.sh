@@ -25,13 +25,13 @@
 # A mover's SKILL.md cannot grant what this map denies: change the skills, the mirrors and this file together.
 skills_for_role() {
   case "$1" in
-    lead)      echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-sprint-ship-loop" ;;
-    producer)  echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-initiate-project fkit-task-brief fkit-task-done fkit-task-cancelled fkit-sprint-done fkit-sprint-cancelled fkit-status fkit-heal" ;;
-    coder)     echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-plan-task fkit-process-review fkit-process-stateful-review fkit-task-ship-loop fkit-reduce-comments" ;;
-    architect) echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-survey-project fkit-inspect fkit-design-spec fkit-evaluate-approach fkit-record-decision" ;;
-    reviewer)  echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-review fkit-stateful-review" ;;
+    lead)      echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-sprint-ship-loop" ;;
+    producer)  echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-initiate-project fkit-task-brief fkit-task-done fkit-task-cancelled fkit-sprint-done fkit-sprint-cancelled fkit-status fkit-heal" ;;
+    coder)     echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-plan-task fkit-process-review fkit-process-stateful-review fkit-task-ship-loop fkit-reduce-comments" ;;
+    architect) echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-survey-project fkit-inspect fkit-design-spec fkit-evaluate-approach fkit-record-decision" ;;
+    reviewer)  echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-review fkit-stateful-review" ;;
     adversarial-reviewer) echo "fkit-team fkit-query fkit-adversarial-review" ;;
-    wiki)      echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-wiki-ingest fkit-wiki-lint fkit-wiki-sync" ;;
+    wiki)      echo "fkit-team fkit-query fkit-open-questions-interview fkit-dumb-down fkit-html-info fkit-wiki-ingest fkit-wiki-lint fkit-wiki-sync" ;;
     *)         echo "" ;;
   esac
 }

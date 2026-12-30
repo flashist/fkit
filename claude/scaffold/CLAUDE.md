@@ -25,7 +25,7 @@ roster and which role you're in.
 | **architect** | architecture, design specs, ADRs, feasibility | implement features; write the wiki | `/fkit-survey-project`, `/fkit-inspect`, `/fkit-design-spec`, `/fkit-evaluate-approach`, `/fkit-record-decision` |
 | **reviewer** | code review (own pass + Codex second opinion), the review ledger | edit source code — ever | `/fkit-review`, `/fkit-stateful-review` |
 | **adversarial-reviewer** | hostile second opinion on Codex, findings only | edit anything | `/fkit-adversarial-review` |
-| **wiki** | the wiki — ingest / lint / sync; **exclusive write gateway** | write outside `ai-agents/wiki-vault/` | `/fkit-wiki-ingest`, `/fkit-wiki-lint`, `/fkit-wiki-sync` |
+| **wiki** | the wiki — ingest / lint / sync; **exclusive write gateway** | write outside `ai-agents/wiki-vault/` except the interactive HTML export | `/fkit-wiki-ingest`, `/fkit-wiki-lint`, `/fkit-wiki-sync` |
 
 Every role also has `/fkit-query` (wiki reads) and `/fkit-team`. **The four movers** —
 `/fkit-task-done` and `/fkit-task-cancelled` for a task folder, `/fkit-sprint-done` and
@@ -34,8 +34,11 @@ and a `PreToolUse` hook denies a mover call from any non-producer identity at an
 other role **routes its closes through the producer** and closes nothing itself; a producer **spawned**
 to close still writes the `(agent-closed — not owner-verified)` marker. **The six Claude-side roles** — all
 but `adversarial-reviewer`, which reviews on Codex under a restricted allowlist — also have
-`/fkit-open-questions-interview` (ask the owner about questions this session left unanswered) and
-`/fkit-dumb-down` (re-explain the last answer in simple terms). The **lead & conductor**
+`/fkit-open-questions-interview` (ask the owner about questions this session left unanswered),
+`/fkit-dumb-down` (re-explain the last answer in simple terms) and `/fkit-html-info` (on explicit
+interactive request, save the latest clear chat report as a new private offline page under `.fkit/`).
+Only sessions may export. Workers must decline even when their role can load the skill.
+The **lead & conductor**
 (`fkit-lead`) owns **`/fkit-sprint-ship-loop`** (drive a whole sprint's eligible tasks brief→closed by
 spawning role workers and relaying decisions) beyond the shared skills — it routes, and drives the team
 when you hand it a goal.

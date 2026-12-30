@@ -53,7 +53,7 @@ terminals needs Accessibility permissions that fail worse than pressing Cmd-T.)
 `skills-for-role.sh`, sourced by both `fkit-claude.sh` and the `PreToolUse` skill-ownership hook
 below. That function is the single source of truth.
 
-| Role | Its procedures (plus `/fkit-query` + `/fkit-team`, which everyone has; and `/fkit-open-questions-interview` + `/fkit-dumb-down`, which the six Claude-side roles have — all but `adversarial-reviewer`, which reviews on Codex under a restricted allowlist). **The four movers are the producer's alone** — the two task movers (ADR-033, reversing ADR-025's grant to every role but `adversarial-reviewer`) and the two sprint movers (ADR-047 §4) — every other role routes its closes through the producer |
+| Role | Its procedures (plus `/fkit-query` + `/fkit-team`, which everyone has; and `/fkit-open-questions-interview` + `/fkit-dumb-down` + `/fkit-html-info`, which the six Claude-side roles have — all but `adversarial-reviewer`, which reviews on Codex under a restricted allowlist). **The four movers are the producer's alone** — the two task movers (ADR-033, reversing ADR-025's grant to every role but `adversarial-reviewer`) and the two sprint movers (ADR-047 §4) — every other role routes its closes through the producer |
 |---|---|
 | producer | `initiate-project` · `task-brief` · `task-done` · `task-cancelled` · `sprint-done` · `sprint-cancelled` · `status` · `heal` (structure check + consent-gated repair) |
 | coder | `plan-task` · `process-review` · `process-stateful-review` · `task-ship-loop` · `reduce-comments` |
@@ -62,6 +62,14 @@ below. That function is the single source of truth.
 | adversarial-reviewer | `adversarial-review` |
 | wiki | `wiki-ingest` · `wiki-lint` · `wiki-sync` |
 | lead | `/fkit-sprint-ship-loop` (drives a sprint) — plus the shared skills; it routes and conducts |
+
+In any of those six interactive roles, invoke `/fkit-html-info` alone to save the latest clear
+report from this chat, including a relay. Ambiguous or missing reports need clarification first.
+The session redacts sensitive text before rendering one private offline page directly in the
+existing `.fkit/`. Git worktrees must ignore the destination. No publication, record changes or
+worker exports. Worker exclusion is an instruction in addition to role-based skill checks.
+Refresh with normal setup and start a fresh session. Claude replaces reserved
+`.claude/skills/fkit-*/` directories on refresh. Move personal skills out of that namespace first.
 
 A close made by a spawned agent rather than by the owner in a standalone Producer session carries an
 `(agent-closed — not owner-verified)` marker.
@@ -110,7 +118,7 @@ interactive init.
 |---|---|---|
 | fkit-producer | Read, Grep, Glob, Bash, Write, Edit, **Agent**, AskUserQuestion | product & sprint planning, task briefs, lifecycle. Consults the architect. |
 | fkit-coder | Read, Grep, Glob, Bash, Write, Edit, **Agent**, EnterPlanMode, ExitPlanMode, AskUserQuestion | implementation — sole source-write authority. Consults architect/producer. **Not for background delegation:** its plan/fix approval gates need the owner present, so run it as a session. |
-| fkit-reviewer | Read, Grep, Glob, Bash, Write, Edit, **Agent**, AskUserQuestion | two-pass review (own + Codex via CLI); writes only review ledgers (a task folder's `review.md`, or `ai-agents/sprints/reviews/`). Consults the architect on design intent. |
+| fkit-reviewer | Read, Grep, Glob, Bash, Write, Edit, **Agent**, AskUserQuestion | two-pass review (own + Codex via CLI); writes local exports on request and review ledgers (a task folder's `review.md`, or `ai-agents/sprints/reviews/`). Consults the architect on design intent. |
 | fkit-adversarial-reviewer | Read, Grep, Glob, Bash | findings-only hostile pass on Codex. **Structurally write-free; a leaf.** |
 | fkit-architect | Read, Grep, Glob, Bash, Write, Edit, **Agent**, AskUserQuestion | architecture, design specs, ADRs, surveys. Consults the producer for product context. |
 | fkit-wiki | Read, Grep, Glob, Bash, Write, Edit, AskUserQuestion | the wiki role — **exclusive write gateway** (ingest / lint / sync). **A leaf.** |

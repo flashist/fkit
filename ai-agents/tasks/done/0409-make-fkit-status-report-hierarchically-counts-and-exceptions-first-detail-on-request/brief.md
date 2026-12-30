@@ -125,7 +125,7 @@ different owners and different verification, each shippable alone:
 | | Surface | Task | Owner |
 |---|---|---|---|
 | **This one** | **`/fkit-status`** — a shipped skill plus a deterministic shell script with a stdout contract | `0409` | `fkit-coder` |
-| **The sibling** | **Agents' free-prose replies** to the owner across all seven roles — a behavioural convention, not a script | [`0410`](../../backlog/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md) | `fkit-producer` |
+| **The sibling** | **Agents' free-prose replies** to the owner across all seven roles — a behavioural convention, not a script | [`0410`](../../done/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md) | `fkit-producer` |
 
 ⛔ **They are not merged**, because a fix to a script is verifiable by running it and a fix to agent
 behaviour is not, and because `0410` touches the owner's own output-style preferences and therefore
@@ -220,7 +220,7 @@ brief or a folder, it has crossed into the freeze and must stop and escalate.**
   this lands** — see the confound section in `## Context`. That is a step-level gate the canonical
   dependency form cannot express.
 - **Sibling:**
-  [`0410`](../../backlog/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md)
+  [`0410`](../../done/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md)
   — the same owner sentence, the other surface. ⛔ **Neither subsumes the other.**
 - **Owner: `fkit-coder`** — the deliverable is a shipped skill plus a shell script with a stdout
   contract, which is a source surface.

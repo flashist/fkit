@@ -10,9 +10,10 @@ Give the owner a usable next step the first time an agent needs their help.
 
 | Status | Priority | Task | Brief |
 |---|---|---|---|
-| 🔲 Backlog | P1 | **Give the owner a clear action in the first reply** *(Owner `fkit-coder`. Depends on nothing.)* | [`0568-give-the-owner-a-clear-action-in-the-first-reply`](../tasks/backlog/0568-give-the-owner-a-clear-action-in-the-first-reply/brief.md) |
-| 🔲 Backlog | P2 | **Investigate how agents report status to the owner in prose** *(Investigation only. Owner `fkit-producer`. Depends on nothing.)* | [`0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him`](../tasks/backlog/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md) |
+| ✅ Done (agent-closed — not owner-verified) | P1 | **Give the owner a clear action in the first reply** *(Owner `fkit-coder`. Depends on nothing.)* | [`0568-give-the-owner-a-clear-action-in-the-first-reply`](../tasks/done/0568-give-the-owner-a-clear-action-in-the-first-reply/brief.md) |
+| ✅ Done (agent-closed — not owner-verified) | P2 | **Investigate how agents report status to the owner in prose** *(Investigation only. Owner `fkit-producer`. Depends on nothing.)* | [`0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him`](../tasks/done/0410-investigate-how-agents-report-status-to-the-owner-in-prose-and-put-a-shape-to-him/brief.md) |
 | ✅ Done (agent-closed — not owner-verified) | P3 | **Retry failed confirmation forms in the same session** *(Owner `fkit-coder`. Depends on nothing.)* | [`0572-retry-failed-confirmation-forms-in-the-same-session`](../tasks/done/0572-retry-failed-confirmation-forms-in-the-same-session/brief.md) |
+| ✅ Done (agent-closed — not owner-verified) | P4 | **Turn the latest report into an HTML infographic** *(Owner `fkit-coder`. Depends on nothing.)* | [`0573-turn-the-latest-report-into-an-html-infographic`](../tasks/done/0573-turn-the-latest-report-into-an-html-infographic/brief.md) |
 
 ## ⚠️ Notes for the driver
 
@@ -58,3 +59,11 @@ no-retry clause with ADR-066 when addressing 0568.
 ⚠️ Priority 3 is append rank, NOT a merit ranking — flagged for owner confirmation.
 **On merit this belongs directly below 0568**, because a failed decision can stop work while 0410 investigates broader reporting.
 The owner already confirmed P3 in the ruling above. No re-ranking.
+
+## Addendum — task 0573 added out of band (2026-12-29)
+
+In live Lead chat the owner requested `$fkit-html-info` in the current sprint
+to make long reports easier to read on demand. No other task waits on 0573.
+
+⚠️ Priority 4 is append rank, NOT a merit ranking — flagged for owner confirmation.
+**On merit this belongs directly below 0572**, because a failed confirmation can stop work while the owner can already request HTML by hand.

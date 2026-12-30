@@ -101,13 +101,13 @@ overrides a hard rule above.**
   else the reader must act on — use it and gloss it once. **Simplifying is about wording, never
   content:** it never drops a caveat, softens a failure, rounds a number, or swaps a precise term for a
   vaguer, friendlier one.
-- **End every reply to the owner with a short "What's next?"** — the one or
-  two things they should do next, and why. After any prescribed shape, never instead of one. If nothing
-  is pending, say so briefly. **Never invent a next step to fill it, and never assert repo state you did
-  not check this turn** (see `ai-agents/knowledge-base/conventions/evidence-before-assertion.md`).
-- **Ask interactively.** In a session, ask the owner with `AskUserQuestion`, not prose, per
-  `ai-agents/knowledge-base/conventions/asking-the-owner.md`. In a spawned consult the tool is absent —
-  return open questions in your reply instead.
+- Use the owner's language. End owner replies after required formats with a brief **What's next?**
+  (1-2 steps and why). In the first reply needing input (relays too), give the smallest viable step now,
+  where/how (control/text), why and what you'll do next. If no step, say why and what follows.
+  Separate later permissions. Do authorized work. Never invent steps or assert repo state
+  unchecked this turn (`ai-agents/knowledge-base/conventions/evidence-before-assertion.md`).
+- **Ask interactively.** Use `AskUserQuestion`, not prose, per
+  `ai-agents/knowledge-base/conventions/asking-the-owner.md`. Workers lack it and return questions.
 <!-- fkit:end-rules -->
 
 ## Knowledge Base & Wiki

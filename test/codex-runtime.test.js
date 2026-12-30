@@ -124,7 +124,8 @@ test('Lead binds a writing intent in project state once through the dispatcher',
 });
 
 async function checkSetup(t) {
-  const { root, cliAsync } = fixture(t);
+  const project = fixture(t);
+  const { root, cliAsync } = project;
   writeFileSync(join(root, 'AGENTS.md'), '# Owner instructions\n');
   await cliAsync('setup');
   const brief = join(root, 'ai-agents/tasks/backlog/fixture.md');
@@ -140,6 +141,18 @@ async function checkSetup(t) {
     assert.equal(preview.settings.runtime, 'codex');
     assert.equal(preview.settings.model, null);
     assert.deepEqual(preview.skills, skills);
+    const allowed = role !== 'adversarial-reviewer';
+    const name = 'fkit-html-info';
+    assert.equal(preview.skills.includes(name), allowed);
+    const path = join(root, '.agents/skills', name, 'SKILL.md');
+    const flags = launchArgs(root, role, loadSettings(root), '', false);
+    const picker = flags.find(flag => flag.startsWith('skills.config='));
+    assert.ok(picker.includes(`{path=${JSON.stringify(path)},enabled=${allowed}}`));
+    const session = await ownerSession(t, project, { role, forms: false });
+    const reply = await session.result(session.start({ name }, 'fkit_skill'));
+    assert.equal(reply.isError === true, !allowed, role);
+    if (allowed) assert.equal(reply.content[0].text, readFileSync(path, 'utf8'));
+    session.server.stdin.end();
     assert.equal(preview.skills.includes('fkit-language'), role === 'lead');
     assert.equal(preview.sandbox, role === 'adversarial-reviewer' ? 'read-only' : 'workspace-write');
   }
@@ -157,6 +170,233 @@ async function checkSetup(t) {
     }
   }
 }
+
+test('installed HTML reports are inert, private and preserve unrelated entries on failure', async t => {
+  const { root, env, cliAsync } = fixture(t);
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('GIT_')) delete env[key];
+  }
+  const gitEnv = { ...env, PATH: process.env.PATH };
+  await cliAsync('setup');
+  const state = join(root, '.fkit');
+  const helper = '.agents/skills/fkit-html-info/render.sh';
+  const input = [
+    'title 🟡 Check', 'warning Partial — [redacted]', 'summary 42.00 ms', 'action Review',
+    'section Findings', 'text </p><script>bad()</script> & $(touch unexpected)',
+    'table Runs', 'column Name', 'column Result', 'cell A', 'cell Skipped', 'end', 'done', '',
+  ].join('\n');
+  const name = /^report-[0-9]+-[0-9]+-[0-9]+\.html$/;
+  const render = (data = input, args = [helper], cwd = root) =>
+    spawnSync('bash', args, { cwd, input: data, encoding: 'utf8',
+      env: { ...env, FIXTURE_PATH: process.env.PATH } });
+  const run = command => render(input, ['-c', command, 'fixture', helper]);
+  function save() {
+    const result = render();
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^\.fkit\/report-[\d-]+\.html\n$/);
+    const path = join(root, result.stdout.trim());
+    assert.equal(lstatSync(path).mode & 0o777, 0o600);
+    assert.equal(lstatSync(path).nlink, 1);
+    return path;
+  }
+  const first = save();
+  const html = readFileSync(first, 'utf8');
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /🟡 Check.*Partial — \[redacted\].*42\.00 ms.*Findings.*<table>.*Skipped/s);
+  assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt; &amp; \$\(touch unexpected\)/);
+  assert.doesNotMatch(html, /<script|href=|src=/i);
+  assert.equal(existsSync(join(root, 'unexpected')), false);
+
+  gitTimelineProject(root, true, gitEnv);
+  const git = join(root, 'bin/git');
+  writeFileSync(git, `#!/bin/sh
+echo 'first use diagnostic' >&2
+PATH="$FIXTURE_PATH" exec git "$@"
+`, { mode: 0o755 });
+  Object.assign(env, {
+    TERM: 'xterm-256color', CLICOLOR: '1', CLICOLOR_FORCE: '1',
+    LS_COLWIDTHS: '24:1:1:1:1:1:1:1', BLOCKSIZE: '1',
+  });
+  const second = save();
+  assert.notEqual(second, first);
+  const unrelated = join(state, 'keep');
+  writeFileSync(unrelated, 'unrelated');
+  const before = readdirSync(state).sort();
+  function failure(result, pattern) {
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, pattern);
+    assert.equal(readFileSync(unrelated, 'utf8'), 'unrelated');
+    for (const path of [first, second]) assert.equal(readFileSync(path, 'utf8'), html);
+  }
+  function refused(result, pattern) {
+    failure(result, pattern);
+    assert.doesNotMatch(result.stderr, /cleanup|remain|retained/i);
+    assert.deepEqual(readdirSync(state).sort(), before);
+  }
+  function retained(result, pattern) {
+    failure(result, pattern);
+    const added = readdirSync(state).filter(entry => !before.includes(entry));
+    assert.equal(added.length, 1);
+    assert.match(added[0], name);
+    before.push(added[0]);
+    before.sort();
+    const path = join(state, added[0]);
+    assert.equal(lstatSync(path).mode & 0o777, 0o600);
+    return path;
+  }
+
+  refused(render(input.replace('cell A\n', '')), /Invalid/);
+  refused(render(input.replace('section', 'unknown')), /Invalid/);
+  const folded = ['-O', 'nocasematch', helper];
+  refused(render(input.replace('title', 'TITLE'), folded), /Invalid/);
+  const limited = 'trap "" XFSZ; ulimit -f 1; exec bash "$1"';
+  const long = input.replace('table Runs', 'text Valid record\n'.repeat(4096) + 'table Runs');
+  refused(render(long, ['-c', limited, 'fixture', helper]), /^Cannot prepare report input\. Cause unknown\.\n$/);
+  const partial = retained(run(limited),
+    /^Cannot write complete report\. Cause unknown\.\nA private file .*may remain/);
+  assert.ok(lstatSync(partial).size < Buffer.byteLength(html));
+  if (process.platform === 'linux') assert.equal(lstatSync(partial).size, 0);
+  for (const command of ['exec bash "$1" >&-', 'set -o pipefail; bash "$1" | :']) {
+    const complete = retained(run(command), /^Cannot deliver report path\. The verified file was retained/);
+    assert.equal(readFileSync(complete, 'utf8'), html);
+  }
+
+  if (process.platform === 'darwin') {
+    const acl = 'everyone allow read,file_inherit';
+    assert.equal(spawnSync('chmod', ['+a', acl, state]).status, 0);
+    refused(render(), /privacy/);
+    assert.equal(spawnSync('chmod', ['-a', acl, state]).status, 0);
+  }
+  if (process.getuid() !== 0) {
+    const mode = lstatSync(state).mode & 0o777;
+    chmodSync(state, 0o500);
+    try {
+      refused(render(), /^Cannot create report file\. Cause unknown\.\n$/);
+    } finally {
+      chmodSync(state, mode);
+    }
+  }
+
+  const fixed = ['-c', 'unset RANDOM; RANDOM=7; source "$1"', 'fixture', join(root, helper)];
+  const target = 'report-7-7-7.html';
+  const collision = join(state, target);
+  before.push(target);
+  before.sort();
+  writeFileSync(collision, 'previous');
+  refused(render(input, fixed), /already exists/);
+  assert.equal(readFileSync(collision, 'utf8'), 'previous');
+  unlinkSync(collision);
+  symlinkSync('missing', collision);
+  refused(render(input, fixed), /already exists/);
+  assert.ok(lstatSync(collision).isSymbolicLink());
+  unlinkSync(collision);
+  before.splice(before.indexOf(target), 1);
+
+  const ignore = join(root, '.gitignore');
+  const negated = '.fkit/\n!.fkit/\n';
+  writeFileSync(ignore, negated);
+  refused(render(), /Git exclusion/);
+  assert.equal(readFileSync(ignore, 'utf8'), negated);
+  writeFileSync(ignore, '');
+  mkdirSync(join(root, 'git'));
+  writeFileSync(join(root, 'git/ignore'), '.fkit/\n');
+  refused(run('GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0="$PWD/git/ignore" exec bash "$1"'),
+    /Git exclusion/);
+  refused(run('XDG_CONFIG_HOME="$PWD" exec bash "$1"'), /Git exclusion/);
+  writeFileSync(ignore, '.fkit/\n');
+  refused(run('GIT_CONFIG_COUNT=0 exec bash "$1"'), /Git exclusion/);
+  refused(run('GIT_CONFIG_NOSYSTEM=1 exec bash "$1"'), /Git exclusion/);
+  refused(run('GIT_LITERAL_PATHSPECS=1 exec bash "$1"'), /Git exclusion/);
+  const sub = join(root, 'Project[1]');
+  mkdirSync(join(sub, '.fkit'), { recursive: true });
+  const nested = render(input, fixed, sub);
+  assert.equal(nested.status, 0, nested.stderr);
+  assert.equal(nested.stdout, `.fkit/${target}\n`);
+  const nestedFile = join(sub, '.fkit', target);
+  assert.equal(readFileSync(nestedFile, 'utf8'), html);
+  unlinkSync(nestedFile);
+  for (const alias of ['Project[1]/.fkit', 'PROJECT[1]/.FKIT']) {
+    const dir = join(root, alias);
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, target);
+    writeFileSync(path, 'tracked');
+    const stage = spawnSync('git', ['--literal-pathspecs', 'add', '-f', '--', path], { cwd: root, env: gitEnv });
+    assert.equal(stage.status, 0, stage.stderr.toString());
+    const indexed = spawnSync('git', ['ls-files', '--cached'], { cwd: root, env: gitEnv, encoding: 'utf8' });
+    assert.equal(indexed.stdout.trim(), `${alias}/${target}`);
+    unlinkSync(path);
+    refused(render(input, fixed, sub), /Git exclusion/);
+    assert.deepEqual(readdirSync(join(sub, '.fkit')), []);
+    assert.equal(spawnSync('git', ['read-tree', '--empty'], { cwd: root, env: gitEnv }).status, 0);
+  }
+
+  const listing = join(root, 'bin/ls');
+  writeFileSync(listing, `#!/bin/sh
+set -e
+export PATH="$FIXTURE_PATH"
+case "$2" in
+  report-*.html)
+    if [ -s "$2" ]; then
+      changed=$(sed 's/42[.]00 ms/42.00 MS/' "$2")
+      printf '%s' "$changed" > "$2"
+    fi ;;
+esac
+exec ls "$@"
+`, { mode: 0o755 });
+  const changed = retained(render(input, folded), /Cannot verify report bytes.*may remain/s);
+  assert.equal(readFileSync(changed, 'utf8'), process.platform === 'linux' ? '' : html.replace('42.00 ms', '42.00 MS'));
+  unlinkSync(listing);
+
+  for (const late of [false, true]) {
+    writeFileSync(listing, `#!/bin/sh
+set -e
+export PATH="$FIXTURE_PATH"
+case "$2" in
+  report-*.html)
+    ${late ? '[ -s "$2" ] || exec ls "$@"' : ''}
+    if [ ! -e ../original ]; then
+      mv "$2" ../original
+      printf unrelated > "$2"
+    fi ;;
+esac
+exec ls "$@"
+`, { mode: 0o755 });
+    const swapped = retained(render(), /identity.*may remain/s);
+    unlinkSync(listing);
+    assert.equal(readFileSync(swapped, 'utf8'), 'unrelated');
+    const original = join(root, 'original');
+    assert.equal(readFileSync(original, 'utf8'), late && process.platform !== 'linux' ? html : '');
+    unlinkSync(original);
+  }
+
+  writeFileSync(git, `#!/bin/sh
+set -e
+export PATH="$FIXTURE_PATH"
+if [ "$3" = ls-files ]; then
+  mv ../.fkit ../pinned
+  mkdir -m 0700 ../.fkit
+  printf unrelated > ../.fkit/keep
+fi
+exec git "$@"
+`);
+  const replaced = render();
+  unlinkSync(git);
+  const replacement = join(root, 'replacement');
+  renameSync(state, replacement);
+  renameSync(join(root, 'pinned'), state);
+  refused(replaced, /location changed/);
+  assert.deepEqual(readdirSync(replacement), ['keep']);
+  assert.equal(readFileSync(join(replacement, 'keep'), 'utf8'), 'unrelated');
+
+  mkdirSync(join(state, '.git'));
+  before.push('.git');
+  before.sort();
+  refused(render(), /Git exclusion/);
+  renameSync(state, join(root, 'original'));
+  symlinkSync('original', state);
+  refused(render(), /real \.fkit/);
+});
 
 test('review dispatcher rejects foreign skills and treats selectors as requests only', async t => {
   const { root, env, cli } = fixture(t);
@@ -251,8 +491,8 @@ async function pollConsult(t) {
 const timelineDirectory = root => join(root, '.fkit/consult-timeline');
 const workerExecutable = root => join(root, 'bin/codex');
 
-function gitTimelineProject(root, ignored = true) {
-  const init = spawnSync('git', ['init', '-q'], { cwd: root, encoding: 'utf8' });
+function gitTimelineProject(root, ignored = true, env = process.env) {
+  const init = spawnSync('git', ['init', '-q'], { cwd: root, env, encoding: 'utf8' });
   assert.equal(init.status, 0, init.stderr);
   if (ignored) writeFileSync(join(root, '.gitignore'), '.fkit/\n');
 }

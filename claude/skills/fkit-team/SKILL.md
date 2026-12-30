@@ -25,7 +25,7 @@ Report the roster and how to reach it. Keep it short and scannable — this is a
    | **architect** | architecture, design specs, ADRs, feasibility | implement features; write the wiki |
    | **reviewer** | code review — its own pass + a Codex second opinion | edit source code — ever |
    | **adversarial-reviewer** | hostile second opinion on Codex, findings only | edit anything |
-   | **wiki** | the wiki — ingest / lint / sync; **exclusive write gateway** | write outside `ai-agents/wiki-vault/` |
+   | **wiki** | the wiki — ingest / lint / sync; **exclusive write gateway** | write outside `ai-agents/wiki-vault/` except the interactive HTML export |
 
 3. **Explain how to reach a role:**
    - **`fkit <role>`** *(in a terminal)* — starts a session **locked** to that role. Bare `fkit` opens
@@ -66,10 +66,11 @@ Report the roster and how to reach it. Keep it short and scannable — this is a
    spawn depth. Every other role **routes its closes through the producer** and closes nothing itself;
    a producer **spawned** to close still writes the `(agent-closed — not owner-verified)` marker.
    **The six Claude-side roles** —
-   everyone above **except `adversarial-reviewer`** — also have two more:
+   everyone above **except `adversarial-reviewer`** — also share three procedures:
    `/fkit-open-questions-interview` (sweep this session for questions the owner never answered, and ask
-   them) and `/fkit-dumb-down` (re-explain your last answer in simple terms). The adversarial reviewer
-   is excluded from both because it reviews on Codex under a restricted allowlist (ADR-022).
+   them), `/fkit-dumb-down` (re-explain your last answer in simple terms) and `/fkit-html-info`
+   (on explicit request in an interactive session, save the latest clear chat report as a fresh
+   offline page under `.fkit/`). Workers must never export. The adversarial reviewer has none of these.
 
 5. **Note how the team coordinates:** through **files**, not chat — task briefs
    (`ai-agents/tasks/`), the sprint plan (`ai-agents/sprints/`), the review ledger

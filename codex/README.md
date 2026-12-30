@@ -39,6 +39,21 @@ The `fkit_roles` MCP server checks the caller's fixed role on every skill reques
 In a Lead session, `$fkit-status` asks the Producer for a status report and
 `$fkit-wiki-sync` asks the Wiki role to sync. Both accept their usual arguments.
 
+### Save a report for offline reading
+
+In a fresh Lead, Producer, Coder, Architect, Reviewer or Wiki session, enter
+`$fkit-html-info` alone after a report. The session uses the latest complete chat report,
+including a relay, skips acknowledgements and asks if the source is missing or ambiguous.
+It redacts sensitive text before calling the installed Bash renderer, then returns a new
+local path under `.fkit/` or explains why it could not save. In a Git worktree the destination
+must be ignored. No reruns, publishing or project record changes. Workers are instructed
+never to export. Role checks exclude the adversarial reviewer from loading the skill.
+
+Run `fkit setup` or refresh on startup. Codex refuses an unmarked
+`.agents/skills/fkit-html-info/SKILL.md` or a nonempty directory missing that file.
+Keep personal files outside generated skill directories. Refresh replaces managed helpers,
+and Claude replaces reserved `.claude/skills/fkit-*/` directories.
+
 ### Reduce redundant code comments
 
 Start `fkit coder` and enter `$fkit-reduce-comments src`. Supply project-relative files or

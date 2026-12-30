@@ -11,6 +11,11 @@ This file starts after v0.3.1. Earlier releases have tags but no written notes â
 
 ## Unreleased
 
+- Enter `$fkit-html-info` in any interactive role except the adversarial reviewer to save
+  the latest clear chat report as a private offline page under `.fkit/`. Refresh setup
+  and start a fresh session. Move personal skills out of the reserved name first.
+  Codex refuses an unowned skill directory and Claude replaces managed skill directories.
+
 - Bare `fkit` now opens Lead without prompting for a role. Fresh projects still run intake
   first. Use `fkit <role>` to open a specific role directly.
 
